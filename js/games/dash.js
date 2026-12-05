@@ -144,7 +144,7 @@
       if (s.shieldGift > 0) s.shieldGift -= dt;
       if (s.deadT > 0) {
         s.deadT -= dt;
-        if (s.deadT <= 0) { s.respawn(E); E.text(E.W / 2, E.H / 2, T({ ja: 'ここから再開！', en: 'Back in!' }), '#fff', 36); E.sfx(523, 0.15, 'square', 0.05); }
+        if (s.deadT <= 0) { s.respawn(E); var m = Math.floor(s.sd / s.PX); E.text(E.W / 2, E.H / 2, T({ ja: m + 'm から再スタート！', en: 'Restart from ' + m + 'm!' }), '#fff', 30); E.sfx(523, 0.15, 'square', 0.05); }
         return;
       }
       if (s.superT > 0) s.superT -= dt; if (s.magnet > 0) s.magnet -= dt; if (p.inv > 0) p.inv -= dt;
