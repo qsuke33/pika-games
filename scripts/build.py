@@ -22,6 +22,12 @@ GAMES = [
      {"ja": "財布でお金をキャッチ。お札も降ってくる！ コンボ25でフィーバー。請求書や氷に注意。", "en": "Catch money with your wallet — bills too! A 25 combo starts FEVER. Watch out for invoices and ice."}),
     ("dash", "🏃", {"ja": "タップダッシュ", "en": "Tap Dash"},
      {"ja": "タップでジャンプ。草原から宇宙まで、景色も障害物も変わる！ アイテムを使ってゴールへ。", "en": "Tap to jump. From meadows to outer space, scenery and obstacles keep changing! Grab items and reach the goal."}),
+    ("stack", "🏗️", {"ja": "タワースタック", "en": "Tower Stack"},
+     {"ja": "動くブロックをタップで落として積み上げる。ぴったり重ねて PERFECT！ 空の上まで積み上げよう。", "en": "Tap to drop sliding blocks and build a tower. Line them up for PERFECT — stack all the way to space!"}),
+    ("beat", "🥁", {"ja": "ビートタップ", "en": "Beat Tap"},
+     {"ja": "流れてくるノーツを線の上でタップ。リズムに乗って曲を演奏しきろう！ テンポもどんどん上がる。", "en": "Tap the notes as they cross the line. Ride the rhythm and play the whole song — the tempo keeps rising!"}),
+    ("shooter", "🚀", {"ja": "スターブラスター", "en": "Star Blaster"},
+     {"ja": "自動で撃ちまくる宇宙シューティング。敵を倒してボスに挑め！ 指で機体が隠れない操作。", "en": "An auto-firing space shooter. Blast the waves and take on the boss! Controls that never hide your ship."}),
 ]
 BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "5acc8ae70fee4fbda4fb04f641d2e52f"}\'></script>'
 e = html.escape
