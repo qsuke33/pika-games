@@ -3,7 +3,7 @@
    戦略の要素：
      ・出てくる向き（交互 → 同じ側から続けて）と速さ（遅い／普通／速い）が変わる。次の階は画面左上に予告
      ・動き方：ふつう／ふりこ（端でゆっくり・真ん中で速い）／フェイント（途中で一度だけ折り返す）
-     ・キープ：今の階を1つ取っておいて、あとで入れ替えられる（1階ごとに1回）
+     ・やり直し：ギリギリで細く積めてしまったとき、ハートを1つ払って直前の1段をやり直せる（STAGE 2から）
      ・特別な階：ゴールド（ぴったりで大ボーナス）、ワイド（置くと幅が少し戻る）
      ・ぴったり（PERFECT）が続くほど得点の倍率が上がり、3連続で幅が少し広がる */
 (function () {
@@ -25,11 +25,11 @@
   E.run({
     id: 'stack', emoji: '🏗️', STAGES: 10,
     name: { ja: 'タワースタック', en: 'Tower Stack' },
-    howto: { ja: '左右に動く階を、タップ（スペースキー）で落としてビルを積み上げよう。はみ出した分は切れて落ちます。<br>次に来る階の向きと速さは左上に予告。右上の「キープ」をタップすると、今の階を取っておいて入れ替えられます。<br>マンション・デパート・オフィスビル・ホテル・電波塔を建てて、全10ステージ！', en: 'Tap (or Space) to drop each sliding floor and build your tower. Anything hanging over is sliced off.<br>The next floor\'s side and speed are shown at top left. Tap KEEP (top right) to hold the current floor and swap it in later.<br>Build an apartment, a department store, an office tower, a hotel and a radio tower — 10 stages in all!' },
+    howto: { ja: '左右に動く階を、タップ（スペースキー）で落としてビルを積み上げよう。はみ出した分は切れて落ちます。<br>次に来る階の向きと速さは左上に予告。細く積めてしまったら、右上の「やり直す」でハートを1つ払って直前の1段をやり直せます。<br>マンション・デパート・オフィスビル・ホテル・電波塔を建てて、全10ステージ！', en: 'Tap (or Space) to drop each sliding floor and build your tower. Anything hanging over is sliced off.<br>The next floor\'s side and speed are shown at top left. Landed a thin floor? Tap UNDO (top right) to spend a heart and retry that floor.<br>Build an apartment, a department store, an office tower, a hotel and a radio tower — 10 stages in all!' },
     tapStart: true,
     newItems: function (E) {
       var k = E.stage, out = [], box = function (col) { return function (c, x, y) { c.fillStyle = col; c.fillRect(x - 13, y - 7, 26, 14); }; };
-      if (k === 2) out.push({ text: T({ ja: 'キープ：右上をタップで階を取っておける', en: 'KEEP: tap top right to hold a floor' }), icon: function (c, x, y) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(x - 12, y - 9, 24, 18); } }, { text: T({ ja: 'ワイド：置くと幅が少し戻る', en: 'Wide floor: regains some width' }), icon: box('#69db7c') });
+      if (k === 2) out.push({ text: T({ ja: 'やり直す：♥1つで直前の1段をやり直し', en: 'UNDO: spend a ♥ to retry the last floor' }), icon: function (c, x, y) { E.drawHeart(c, x, y, 9, true); } }, { text: T({ ja: 'ワイド：置くと幅が少し戻る', en: 'Wide floor: regains some width' }), icon: box('#69db7c') });
       if (k === 3) out.push({ text: T({ ja: '同じ側から続けて来る！ 左上の予告を見よう', en: 'Floors may come from the same side — check NEXT' }), icon: function (c, x, y) { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x - 12, y); c.lineTo(x - 2, y - 7); c.lineTo(x - 2, y + 7); c.fill(); c.beginPath(); c.moveTo(x + 2, y); c.lineTo(x + 12, y - 7); c.lineTo(x + 12, y + 7); c.fill(); } }, { text: T({ ja: 'ゴールド：ぴったり置くと大ボーナス', en: 'Gold floor: a PERFECT drop pays big' }), icon: box('#ffd43b') });
       if (k === 4) out.push({ text: T({ ja: '速さが変わる：遅い・普通・速い', en: 'Speeds vary: slow, normal, fast' }), icon: box('#ff8787') });
       if (k === 5) out.push({ text: T({ ja: 'ふりこ：端でゆっくり、真ん中で速い', en: 'Swing: slow at the edges, fast in the middle' }), icon: box('#b197fc') });
@@ -43,7 +43,7 @@
       s.goal = [5, 6, 6, 7, 8, 9, 10, 11, 12, 14][k - 1]; // 序盤は少なめ、後半ほど高く
       s.tower = [{ x: E.W / 2 - w0 / 2, w: w0 }];
       s.chips = []; s.perfectRun = 0; s.perfects = 0; s.missHere = 0; s.cam = 0; s.done = 0; s.lightT = 0;
-      s.speed = Math.min(MAX_SPEED, 150 + k * 13); s.side = 1; s.run = 0; s.keep = null; s.keepUsed = false; s.cur = null; s.spawnT = 0;
+      s.speed = Math.min(MAX_SPEED, 150 + k * 13); s.side = 1; s.run = 0; s.undo = null; s.cur = null; s.spawnT = 0;
       s.next = s.makeSpec(E); s.spawn(E);
     },
     goalText: function (E) { return T(THEMES[themeIdx(E.stage)].name) + T({ ja: 'を' + this.goal + '階まで建てよう！', en: ': build ' + this.goal + ' floors!' }); },
@@ -65,21 +65,25 @@
       var top = this.top(), w = top.w;
       return { spec: sp, x: sp.side < 0 ? -w : E.W, w: w, dir: -sp.side, feinted: false, feintAt: E.rnd(0.35, 0.65) };
     },
-    spawn: function (E) { var s = this; s.cur = s.makeBlock(E, s.next); s.next = s.makeSpec(E); s.keepUsed = false; },
-    // キープ：今の階とキープを入れ替える（1階に1回まで）
-    doKeep: function (E) {
-      var s = this; if (!s.cur || s.keepUsed || E.stage < 2) return;
-      var now = s.cur.spec; s.keepUsed = true;
-      if (s.keep) { s.cur = s.makeBlock(E, s.keep); s.keep = now; }
-      else { s.keep = now; s.cur = s.makeBlock(E, s.next); s.next = s.makeSpec(E); }
-      s.keepUsed = true; E.sfx(740, 0.1, 'triangle', 0.06, 1.3); E.text(E.W - 60, E.HUD_H + 92, T({ ja: 'キープ！', en: 'KEPT!' }), '#a5d8ff', 18);
+    spawn: function (E) { var s = this; s.cur = s.makeBlock(E, s.next); s.next = s.makeSpec(E); },
+    // やり直し：ハートを1つ払って、直前に積んだ1段を取り消し、同じブロックでもう一度
+    canUndo: function (E) { return E.stage >= 2 && E.state === 'play' && !!this.undo && this.lives > 1 && !this.done; },
+    doUndo: function (E) {
+      var s = this, u = s.undo; if (!s.canUndo(E)) return;
+      s.undo = null; s.tower.length = u.n; s.lives--; s.missHere++; s.perfectRun = u.perfectRun; s.perfects = u.perfects;
+      E.addScore(u.score - E.score, true);
+      if (s.cur) s.next = s.cur.spec; // 流れていたブロックは次に回す
+      s.cur = s.makeBlock(E, u.spec); s.spawnT = 0;
+      E.sfx(520, 0.25, 'triangle', 0.07, 0.6); E.flash('#a5d8ff', 0.2);
+      E.text(E.W / 2, 320, T({ ja: 'やり直し！ ♥-1', en: 'UNDO! ♥-1' }), '#a5d8ff', 24);
     },
-    keepBox: function (E) { return { x: E.W - 104, y: E.HUD_H + 8, w: 94, h: 56 }; },
+    undoBox: function (E) { return { x: E.W - 104, y: E.HUD_H + 8, w: 94, h: 56 }; },
     drop: function (E) {
       var s = this, b = s.cur; if (!b || E.state !== 'play') return;
       var top = s.top(), L = Math.max(b.x, top.x), R = Math.min(b.x + b.w, top.x + top.w), lv = s.tower.length, sp = b.spec;
       var yTop = BASE_Y - lv * FH, sy = yTop + s.cam;
-      s.cur = null;
+      var snap = { n: s.tower.length, score: E.score, perfectRun: s.perfectRun, perfects: s.perfects, spec: sp };
+      s.cur = null; s.undo = null;
       if (R - L <= 0) { // 完全に外した
         s.chips.push({ x: b.x, w: b.w, y: yTop, vy: 0, vx: b.dir * 60, rot: 0, vr: b.dir * 2, th: themeIdx(E.stage) });
         s.lives--; s.missHere++; s.perfectRun = 0;
@@ -112,6 +116,7 @@
       }
       nf.x = Math.max(-40, Math.min(E.W + 40 - nf.w, nf.x));
       s.tower.push(nf);
+      snap.lost = 1 - nf.w / top.w; s.undo = snap; // 次の1段を落とすまで、やり直せる
       if (s.tower.length - 1 >= s.goal) {
         var r = s.missHere === 0 && s.perfects >= s.goal / 3 ? 3 : s.missHere <= 1 ? 2 : 1, fb = 0;
         if (s.lives < 3) { s.lives++; E.text(E.W / 2, 440, T({ ja: 'ライフ +1', en: 'LIFE +1' }), '#ff8aa0', 26); }
@@ -123,8 +128,8 @@
       }
       s.spawnT = 0.12;
     },
-    onDown: function (x, y, E) { var kb = this.keepBox(E); if (E.stage >= 2 && x > kb.x && x < kb.x + kb.w && y > kb.y && y < kb.y + kb.h) return this.doKeep(E); this.drop(E); },
-    onKey: function (k, E) { if (k === ' ' || k === 'Enter' || k === 'ArrowDown') this.drop(E); if (k === 'k' || k === 'K' || k === 'ArrowUp') this.doKeep(E); },
+    onDown: function (x, y, E) { var kb = this.undoBox(E); if (E.stage >= 2 && x > kb.x && x < kb.x + kb.w && y > kb.y - 14 && y < kb.y + kb.h) return this.doUndo(E); this.drop(E); }, // ボタンの範囲はブロックを落とさない
+    onKey: function (k, E) { if (k === ' ' || k === 'Enter' || k === 'ArrowDown') this.drop(E); if (k === 'u' || k === 'U' || k === 'ArrowUp' || k === 'Backspace') this.doUndo(E); },
     update: function (dt, E) {
       var s = this, b = s.cur;
       var want = Math.max(0, (s.tower.length - 8) * FH);
@@ -255,14 +260,19 @@
         if (sp.move === 'feint' && !b.feinted) E.outlined(c, '!?', b.x + b.w / 2, y - 12, 14, '#ffa94d');
       }
       if (E.state === 'play' || E.state === 'intro') {
-        // 次の階の予告とキープ
+        // 次の階の予告とやり直しボタン
         E.outlined(c, 'NEXT', 14 + 47, E.HUD_H + 4, 11, 'rgba(255,255,255,.8)');
         s.drawSpecIcon(c, E, s.next, 14, E.HUD_H + 10, 94);
         if (k >= 2) {
-          var kb = s.keepBox(E);
-          E.outlined(c, T({ ja: 'キープ（タップ）', en: 'KEEP (tap)' }), kb.x + kb.w / 2, E.HUD_H + 4, 11, s.keepUsed ? 'rgba(255,255,255,.35)' : '#a5d8ff');
-          if (s.keep) s.drawSpecIcon(c, E, s.keep, kb.x, kb.y + 2, kb.w);
-          else { c.strokeStyle = 'rgba(165,216,255,.7)'; c.setLineDash([5, 5]); c.lineWidth = 2; c.strokeRect(kb.x, kb.y + 2, kb.w, 56); c.setLineDash([]); E.outlined(c, T({ ja: '空き', en: 'empty' }), kb.x + kb.w / 2, kb.y + 30, 12, 'rgba(255,255,255,.6)'); }
+          var kb = s.undoBox(E), ok = s.canUndo(E), big = ok && s.undo.lost >= 0.3, glow = big ? 0.5 + 0.5 * Math.sin(E.t * 8) : 0;
+          c.globalAlpha = ok ? 1 : 0.35;
+          c.fillStyle = big ? 'rgba(165,216,255,' + (0.25 + 0.25 * glow) + ')' : 'rgba(255,255,255,.12)'; c.fillRect(kb.x, kb.y + 2, kb.w, 56);
+          c.strokeStyle = big ? '#a5d8ff' : 'rgba(255,255,255,.5)'; c.lineWidth = big ? 3 : 2; c.strokeRect(kb.x, kb.y + 2, kb.w, 56);
+          E.outlined(c, T({ ja: '↶ やり直す', en: '↶ UNDO' }), kb.x + kb.w / 2, kb.y + 22, 15, '#fff');
+          E.drawHeart(c, kb.x + kb.w / 2 - 12, kb.y + 44, 8, true); E.outlined(c, '-1', kb.x + kb.w / 2 + 8, kb.y + 44, 13, '#ffa8a8');
+          c.globalAlpha = 1;
+          if (big) E.outlined(c, T({ ja: '細くなった！やり直す？', en: 'Too thin? Undo?' }), kb.x + kb.w / 2 - 20, kb.y + 76, 12, '#a5d8ff');
+          if (s.undo && s.lives <= 1 && !s.done) E.outlined(c, T({ ja: '♥が1つの時は使えない', en: 'Needs 2+ hearts' }), kb.x + kb.w / 2 - 20, kb.y + 76, 11, 'rgba(255,255,255,.6)');
         }
         if (s.perfectRun > 1) E.outlined(c, 'PERFECT ×' + (1 + Math.min(10, s.perfectRun - 1) * 0.5).toFixed(1), E.W / 2, E.HUD_H + 86, 16, '#ffe066');
         if (s.tower.length === 1 && s.cur && E.state === 'play') E.outlined(c, T({ ja: '画面のどこでもタップで落とす', en: 'Tap anywhere to drop' }), E.W / 2, E.HUD_H + 120, 16, '#fff');
