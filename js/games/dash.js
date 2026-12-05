@@ -53,7 +53,7 @@
     },
     setupStage: function (E) {
       var k = E.stage;
-      this.L = 100 + k * 25; this.Lpx = this.L * this.PX;
+      this.L = [120, 140, 125, 150, 130, 145, 125, 155, 135, 160][k - 1]; this.Lpx = this.L * this.PX; // ステージで長さは上下するが、どんどん長くはならない（難しさは速さと障害物で上げる）
       this.speed0 = 300 + k * 24; this.speed = this.speed0;
       this.gapP = Math.min(0.42, 0.1 + k * 0.032); this.gapMax = 110 + k * 7;
       this.reset(E);
