@@ -108,8 +108,10 @@
   E.text = function (x, y, s, color, size) { E.texts.push({ x: x, y: y, s: s, c: color || '#fff', size: size || 22, life: 0.9 }); };
   E.shake = function (a) { E.shakeAmt = Math.max(E.shakeAmt, a); };
   E.flash = function (c, a) { E.flashC = c || '#fff'; E.flashA = a || 0.35; };
-  E.addScore = function (n) { E.score += n; $score.textContent = E.score.toLocaleString(); bump($score); };
-  function bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  // quiet=true は走行距離など細かく増える点数用（数字だけ更新して弾ませない）
+  E.addScore = function (n, quiet) { E.score += n; $score.textContent = E.score.toLocaleString(); if (!quiet) bump($score); };
+  var bumpAt = 0;
+  function bump(el) { var now = performance.now(); if (now - bumpAt < 260) return; bumpAt = now; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 
   function stepFx(dt) {
     for (var i = E.parts.length - 1; i >= 0; i--) {

@@ -64,6 +64,13 @@
       this.sd = 0; this.obs = []; this.stars = []; this.items = []; this.ground = [{ x: -50, w: E.W + 450 }]; this.groundEnd = E.W + 400;
       this.trailT = 0; this.deadT = 0; this.got = 0; this.spawned = 0; this.acc = 0; this.magnet = 0; this.superT = 0; this.shieldGift = 0;
     },
+    // ミスしたら、その場所から少し（10m）戻って再開。星の集計は引き継ぐ
+    respawn: function (E) {
+      var sd = Math.max(0, this.sd - 10 * this.PX), got = this.got, spawned = this.spawned;
+      this.reset(E); this.sd = sd; this.got = got; this.spawned = spawned;
+      this.ground = [{ x: -50, w: E.W + 150 }]; this.groundEnd = E.W + 100;
+      this.p.inv = 1.2;
+    },
     newItems: function (E) {
       var out = [], k = E.stage, x;
       for (x in OBST_NOTE) if (OBST_FROM[x] === k) (function (x) { out.push({ text: T(OBST_NOTE[x]), icon: function (c, cx, cy) { c.fillStyle = theme(k).obs; if (x === 'spikes') { c.beginPath(); for (var i = 0; i < 3; i++) { c.moveTo(cx - 12 + i * 8, cy + 8); c.lineTo(cx - 8 + i * 8, cy - 8); c.lineTo(cx - 4 + i * 8, cy + 8); } c.fill(); } else if (x === 'tunnel') { c.fillRect(cx - 12, cy - 12, 24, 6); c.fillRect(cx - 8, cy + 2, 16, 10); } else if (x === 'double') { c.fillRect(cx - 13, cy - 6, 10, 16); c.fillRect(cx + 3, cy - 6, 10, 16); } else { c.fillRect(cx - 9, cy - 9 + Math.sin(E.t * 4) * 3, 18, 18); } } }); })(x);
@@ -137,13 +144,13 @@
       if (s.shieldGift > 0) s.shieldGift -= dt;
       if (s.deadT > 0) {
         s.deadT -= dt;
-        if (s.deadT <= 0) { s.reset(E); E.text(E.W / 2, E.H / 2, T({ ja: 'もう一度！', en: 'Try again!' }), '#fff', 36); E.sfx(523, 0.15, 'square', 0.05); }
+        if (s.deadT <= 0) { s.respawn(E); E.text(E.W / 2, E.H / 2, T({ ja: 'ここから再開！', en: 'Back in!' }), '#fff', 36); E.sfx(523, 0.15, 'square', 0.05); }
         return;
       }
       if (s.superT > 0) s.superT -= dt; if (s.magnet > 0) s.magnet -= dt; if (p.inv > 0) p.inv -= dt;
       s.speed = Math.min(s.speed0 + 120, s.speed0 + s.sd / 60) * (s.superT > 0 ? 1.3 : 1);
       var mv = s.speed * dt; s.sd += mv;
-      s.acc += mv / 10; if (s.acc >= 1) { var add = Math.floor(s.acc); s.acc -= add; E.addScore(add); }
+      s.acc += mv / 10; if (s.acc >= 1) { var add = Math.floor(s.acc); s.acc -= add; E.addScore(add, true); }
       [s.ground, s.obs, s.stars, s.items].forEach(function (a) { a.forEach(function (o) { o.x -= mv; }); });
       s.groundEnd -= mv; s.ground = s.ground.filter(function (g) { return g.x + g.w > -50; });
       s.obs = s.obs.filter(function (o) { return o.x + (o.w || 30) > -50; }); s.stars = s.stars.filter(function (o) { return o.x > -30 && !o.got; });
