@@ -43,3 +43,12 @@ a { color: var(--acc); }
 .ov-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #3aa37f; }
 .ov-link { font-size: .9rem; }
 @media (max-width: 480px) { .bar .ttl { display: none; } .bar { justify-content: space-between; } .bar .lang strong { display: none; } }
+/* スコアが増えたときにぴょこっと動く */
+.bar .sc span { display: inline-block; }
+.bump { animation: bump .25s ease-out; }
+@keyframes bump { 40% { transform: scale(1.35); color: var(--acc2); } }
+.ov-stages { margin: 0; padding: 4px 14px; border-radius: 999px; background: rgba(255,209,102,.15); color: var(--acc2); font-weight: 800; font-size: .9rem; }
+.ov-reach { margin: 0 0 6px; font-size: 1.3rem; font-weight: 900; color: var(--acc); }
+.ov-win { color: var(--acc2); font-size: 2.2rem !important; }
+#ov.win { background: rgba(10,8,25,.55); }
+#ov.win { backdrop-filter: none; }

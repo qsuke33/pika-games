@@ -8,20 +8,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://qsuke33.github.io/pika-games/"
 SITE = {"ja": "PIKA GAMES｜爽快ブラウザゲーム", "en": "PIKA GAMES | Satisfying Browser Games"}
 LEAD = {
-    "ja": "インストール不要、すぐ遊べる無料のミニゲーム集。ルールはシンプル、遊ぶと気持ちいい。スマホでもパソコンでも遊べます。",
-    "en": "Free mini games you can play instantly — no install needed. Simple rules, very satisfying. Works on phones and computers.",
+    "ja": "インストール不要、すぐ遊べる無料のミニゲーム集。ルールはシンプル、遊ぶと気持ちいい。どのゲームも全10ステージ。スマホでもパソコンでも遊べます。",
+    "en": "Free mini games you can play instantly — no install needed. Simple rules, very satisfying. Every game has 10 stages. Works on phones and computers.",
 }
 GAMES = [
     ("chain", "💥", {"ja": "連鎖バースト", "en": "Chain Burst"},
      {"ja": "3回のタップで爆発を連鎖させて、画面じゅうの玉をはじけさせよう！", "en": "Three taps. Set off blasts that chain across the screen and pop every orb!"}),
     ("brick", "🧱", {"ja": "ブロッククラッシュ", "en": "Brick Crush"},
-     {"ja": "玉が3倍に増えて、ブロックが一気に砕け散る。", "en": "Triple your balls and smash bricks by the dozen."}),
+     {"ja": "玉が3倍に増えて、ブロックが一気に砕け散る。ステージごとに形が変わる！", "en": "Triple your balls and smash bricks by the dozen. New shapes every stage!"}),
     ("slash", "⚔️", {"ja": "図形スラッシュ", "en": "Shape Slash"},
-     {"ja": "なぞって切る！ 一度にまとめて切るとコンボ。爆弾には注意。", "en": "Swipe to slice! Cut many at once for combos. Watch out for bombs."}),
+     {"ja": "なぞって切る！ まとめて切るとコンボ。爆弾には注意。", "en": "Swipe to slice! Cut many at once for combos. Watch out for bombs."}),
     ("coin", "🪙", {"ja": "コインラッシュ", "en": "Coin Rush"},
      {"ja": "財布でコインをキャッチ。コンボをためて25でフィーバー、コインの雨！", "en": "Catch coins with your wallet. Build a 25 combo for a coin-shower FEVER!"}),
     ("dash", "🏃", {"ja": "タップダッシュ", "en": "Tap Dash"},
-     {"ja": "タップでジャンプ、2段ジャンプも。どこまで走れる？", "en": "Tap to jump, tap again to double-jump. How far can you run?"}),
+     {"ja": "タップでジャンプ、2段ジャンプも。ゴールの旗まで走りきれ！", "en": "Tap to jump, tap again to double-jump. Race to the goal flag!"}),
 ]
 BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "5acc8ae70fee4fbda4fb04f641d2e52f"}\'></script>'
 e = html.escape
