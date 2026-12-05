@@ -4,7 +4,7 @@
    ボスは2ステージごとに入れ替わる5体（弱い順）：ドローン → クラブ → スパイラル → バトルシップ → ダークスター */
 (function () {
   var T = function (o) { return E.T(o); };
-  var SHIP_Y = 540;
+  var SHIP_Y = 540, SHIP_SPEED = 430; // 自機の最高速度（px/秒）
   var ITEM_COL = { power: '#ff922b', shield: '#4dabf7', bomb: '#fa5252', spread: '#ffa94d', laser: '#3bc9db', homing: '#f783ac' };
   var WEAPONS = {
     vulcan: { ja: 'バルカン', en: 'Vulcan', col: '#ffe066' },
@@ -38,7 +38,7 @@
       s.ship = { x: E.W / 2, y: SHIP_Y, inv: 1, shield: s.shieldKeep || false }; s.shieldKeep = false;
       s.shots = []; s.foes = []; s.bullets = []; s.items = []; s.stars = []; s.lasers = []; s.beam = null;
       for (var i = 0; i < 50; i++) s.stars.push({ x: Math.random() * E.W, y: Math.random() * E.H, v: 40 + (i % 3) * 50 });
-      s.goal = 12 + k * 2; s.killed = 0; s.boss = null; s.fireT = 0; s.spawnT = 0.8; s.hitHere = 0; s.bombFx = 0;
+      s.dead = null; s.goal = 12 + k * 2; s.killed = 0; s.boss = null; s.fireT = 0; s.spawnT = 0.8; s.hitHere = 0; s.bombFx = 0;
     },
     goalText: function (E) { var b = BOSSES[Math.floor((E.stage - 1) / 2)]; return T({ ja: '敵を' + this.goal + '機倒して、ボス「' + b.name.ja + '」をやっつけろ！', en: 'Down ' + this.goal + ' enemies, then beat the ' + b.name.en + '!' }); },
     bossRatio: function () { var b = this.boss, h = 0, m = 0; b.parts.forEach(function (p) { h += Math.max(0, p.hp); m += p.max; }); return h / m; },
@@ -52,10 +52,10 @@
     onDown: function (x, y) { this.drag = { x: x, y: y, sx: this.ship ? this.ship.x : 0, sy: this.ship ? this.ship.y : 0 }; },
     onMove: function (x, y, E, hover) {
       var s = this; if (!s.ship || E.state !== 'play') return;
-      if (hover) { s.ship.x = x; s.ship.y = Math.max(E.HUD_H + 160, y); return; }
+      if (hover) { s.ship.tx = x; s.ship.ty = Math.max(E.HUD_H + 160, y); return; }
       if (!E.down) return;
       if (!s.drag) s.drag = { x: x, y: y, sx: s.ship.x, sy: s.ship.y };
-      s.ship.x = s.drag.sx + (x - s.drag.x) * 1.2; s.ship.y = s.drag.sy + (y - s.drag.y) * 1.2;
+      s.ship.tx = s.drag.sx + (x - s.drag.x) * 1.2; s.ship.ty = s.drag.sy + (y - s.drag.y) * 1.2;
     },
     onUp: function () { this.drag = null; },
     spawn: function (E) {
@@ -73,18 +73,18 @@
     fire: function (E) {
       var s = this, x = s.ship.x, y = s.ship.y - 22, lv = s.power, w = s.weapon;
       if (w === 'vulcan') {
-        s.fireT = 0.12;
+        s.fireT = 0.15;
         var xs = lv === 1 ? [0] : lv === 2 ? [-7, 7] : [-12, 0, 12];
         xs.forEach(function (dx) { s.shots.push({ x: x + dx, y: y, vx: dx * 4, vy: -780, dmg: 1, kind: 'v' }); });
         E.sfx(1200, 0.04, 'square', 0.02, 0.6);
       } else if (w === 'spread') {
-        s.fireT = 0.19;
-        var n = 1 + lv * 2;
-        for (var i = 0; i < n; i++) { var a = (i - (n - 1) / 2) * 0.17; s.shots.push({ x: x, y: y, vx: Math.sin(a) * 640, vy: -Math.cos(a) * 640, dmg: 1, kind: 's' }); }
+        s.fireT = 0.22;
+        var n = 2 + lv; // 3〜5発。広がりは控えめ、遠くまでは届かない
+        for (var i = 0; i < n; i++) { var a = (i - (n - 1) / 2) * 0.09; s.shots.push({ x: x, y: y, vx: Math.sin(a) * 640, vy: -Math.cos(a) * 640, dmg: 0.8, kind: 's', life: 0.62 }); }
         E.sfx(900, 0.05, 'square', 0.02, 0.5);
       } else if (w === 'homing') {
-        s.fireT = 0.36;
-        for (i = 0; i < lv + 1; i++) { var d = i % 2 ? 1 : -1; s.shots.push({ x: x + d * 12, y: y + 6, vx: d * (180 + i * 40), vy: -260, dmg: 2.2, kind: 'h', life: 2.5 }); }
+        s.fireT = 0.42;
+        for (i = 0; i < lv + 1; i++) { var d = i % 2 ? 1 : -1; s.shots.push({ x: x + d * 12, y: y + 6, vx: d * (180 + i * 40), vy: -260, dmg: 1.6, kind: 'h', life: 2.5 }); }
         E.sfx(500, 0.08, 'sawtooth', 0.02, 1.6);
       }
     },
@@ -136,6 +136,7 @@
       var s = this, b = s.boss; if (!b || p.hp <= 0) return;
       if (p.core && p.locked) { p.hit = 0.5; return; }
       if (p.core && b.id === 2 && b.parts.some(function (o) { return o.orb !== undefined && o.hp > 0; })) dmg *= 0.3; // スパイラル：子機が残っているとコアは硬い
+      dmg *= 1.25; // 自機の攻撃を弱めたぶん、ボス戦が長引きすぎないように
       p.hp -= dmg; p.hit = 1;
       if (p.hp <= 0 && !p.core) {
         var q = s.partPos(p); E.burst(q.x, q.y, '#ffd43b', 40, 380, 5); E.ring(q.x, q.y, '#fff', 70); E.boom(0.2); E.shake(8); E.addScore(300); E.text(q.x, q.y - 20, '+300', '#ffe066', 18);
@@ -213,7 +214,44 @@
       if (sh.shield) { sh.shield = false; sh.inv = 1; E.ring(sh.x, sh.y, '#4dabf7', 70); E.text(sh.x, sh.y - 50, T({ ja: 'シールドで防いだ！', en: 'Shield saved you!' }), '#a5d8ff', 18); E.sfx(700, 0.2, 'triangle', 0.06, 0.5); return; }
       s.lives--; s.hitHere++; sh.inv = 2; s.power = Math.max(1, s.power - 1); s.bullets = [];
       E.burst(sh.x, sh.y, '#7ef0c6', 40, 400, 5); E.shake(12); E.boom(0.3); E.flash('#ff4d4d', 0.3);
-      if (s.lives <= 0) E.gameOver();
+      if (s.lives <= 0) s.startDeath(E);
+    },
+    /* ---- やられ演出（試作）：一瞬止まる → スローで火花 → 大爆発で機体がバラバラに → ゲームオーバー ---- */
+    startDeath: function (E) {
+      var s = this, sh = s.ship;
+      s.dead = { t: 0, pops: 0, blown: false, debris: [] };
+      E.sfx(880, 0.9, 'sawtooth', 0.06, 0.15); E.flash('#fff', 0.25);
+    },
+    updateDeath: function (dt, E) {
+      var s = this, d = s.dead, sh = s.ship, slow = d.t < 0.22 ? 0 : 0.22; d.t += dt;
+      // 周りの世界はスローモーション
+      s.foes.forEach(function (f) { f.y += f.vy * dt * slow; }); s.bullets.forEach(function (b) { b.x += b.vx * dt * slow; b.y += b.vy * dt * slow; }); s.shots.forEach(function (b) { b.x += b.vx * dt * slow; b.y += b.vy * dt * slow; });
+      s.stars.forEach(function (st) { st.y += st.v * dt * slow; if (st.y > E.H) st.y -= E.H - E.HUD_H; });
+      if (!d.blown) {
+        d.pops -= dt; if (d.t > 0.22 && d.pops <= 0) { d.pops = 0.11; var px = sh.x + E.rnd(-18, 18), py = sh.y + E.rnd(-18, 18); E.burst(px, py, E.pick(['#ffd43b', '#ff922b', '#fff']), 10, 200, 3); E.sfx(E.rnd(120, 260), 0.12, 'square', 0.05, 0.4); E.shake(3); }
+        if (d.t > 1.25) { // 大爆発
+          d.blown = true; E.boom(0.5); E.shake(18); E.flash('#ffe8cc', 0.5);
+          E.ring(sh.x, sh.y, '#fff', 160); E.ring(sh.x, sh.y, '#ff922b', 110); E.burst(sh.x, sh.y, '#ffd43b', 60, 520, 5); E.burst(sh.x, sh.y, '#7ef0c6', 30, 380, 4);
+          for (var i = 0; i < 9; i++) { var a = i / 9 * 6.283 + E.rnd(-0.3, 0.3), v = E.rnd(160, 330); d.debris.push({ x: sh.x, y: sh.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, r: E.rnd(0, 6), vr: E.rnd(-10, 10), s: E.rnd(5, 10), c: i % 3 ? '#7ef0c6' : WEAPONS[s.weapon].col }); }
+          s.bullets.forEach(function (b) { E.burst(b.x, b.y, '#ffa8a8', 3, 80, 2); }); s.bullets = []; s.lasers = [];
+        }
+      } else {
+        d.debris.forEach(function (p) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.r += p.vr * dt; if (Math.random() < dt * 14) E.parts.push({ x: p.x, y: p.y, vx: 0, vy: -20, life: 0.5, max: 0.5, c: 'rgba(160,160,160,.7)', s: 4, g: 0 }); });
+        if (d.t > 2.35 && !d.over) { d.over = true; E.gameOver({ quiet: true }); }
+      }
+    },
+    drawDeath: function (c, E) {
+      var s = this, d = s.dead, sh = s.ship;
+      if (!d.blown) { // 回りながら点滅する機体
+        c.save(); c.translate(sh.x, sh.y); c.rotate(d.t * d.t * 9); c.translate(-sh.x, -sh.y);
+        if (Math.sin(d.t * 50) > -0.3) s.drawShip(c, E, sh.x, sh.y);
+        c.restore();
+        c.fillStyle = 'rgba(255,255,255,' + Math.min(0.7, d.t * 0.5) + ')'; c.beginPath(); c.arc(sh.x, sh.y, 10 + d.t * 14, 0, 6.283); c.fill();
+      } else {
+        d.debris.forEach(function (p) { c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.beginPath(); c.moveTo(-p.s, p.s * 0.6); c.lineTo(p.s, p.s * 0.8); c.lineTo(0, -p.s); c.closePath(); c.fill(); c.restore(); });
+      }
+      // 画面のまわりを暗く
+      var v = Math.min(0.55, d.t * 0.3), g = c.createRadialGradient(sh.x, sh.y, 60, sh.x, sh.y, 520); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(20,0,10,' + v + ')'); c.fillStyle = g; c.fillRect(0, 0, E.W, E.H);
     },
     hitFoe: function (E, j, dmg, x, y) {
       var s = this, f = s.foes[j]; f.hp -= dmg; f.hit = 1;
@@ -221,13 +259,21 @@
     },
     update: function (dt, E) {
       var s = this, sh = s.ship, k = E.stage, i, j, b, f;
+      if (s.dead) return s.updateDeath(dt, E);
+      if (sh.tx !== undefined) { // 目標へ最大 SHIP_SPEED で近づく（指にぴったりは付いてこない）
+        sh.tx = Math.max(20, Math.min(E.W - 20, sh.tx)); sh.ty = Math.max(E.HUD_H + 160, Math.min(E.H - 60, sh.ty));
+        var mdx = sh.tx - sh.x, mdy = sh.ty - sh.y, md = Math.hypot(mdx, mdy), mv = SHIP_SPEED * dt;
+        if (md <= mv) { sh.x = sh.tx; sh.y = sh.ty; } else { sh.x += mdx / md * mv; sh.y += mdy / md * mv; }
+        sh.tilt = Math.max(-1, Math.min(1, mdx / 40));
+      }
+      if (E.keys.ArrowLeft || E.keys.ArrowRight || E.keys.ArrowUp || E.keys.ArrowDown) sh.tx = undefined;
       if (E.keys.ArrowLeft) sh.x -= 380 * dt; if (E.keys.ArrowRight) sh.x += 380 * dt; if (E.keys.ArrowUp) sh.y -= 380 * dt; if (E.keys.ArrowDown) sh.y += 380 * dt;
       sh.x = Math.max(20, Math.min(E.W - 20, sh.x)); sh.y = Math.max(E.HUD_H + 160, Math.min(E.H - 60, sh.y));
       if (sh.inv > 0) sh.inv -= dt; if (s.bombFx > 0) s.bombFx -= dt;
       s.stars.forEach(function (st) { st.y += st.v * dt; if (st.y > E.H) st.y -= E.H - E.HUD_H; });
       // 武器
       if (s.weapon === 'laser') {
-        var bw = 8 + s.power * 6, dps = 9 + s.power * 5, top = E.HUD_H;
+        var bw = 8 + s.power * 6, dps = 6 + s.power * 4, top = E.HUD_H;
         s.beam = { x: sh.x, w: bw };
         for (j = s.foes.length - 1; j >= 0; j--) { f = s.foes[j]; if (f.y < sh.y && Math.abs(f.x - sh.x) < f.r + bw / 2) { if (Math.random() < 0.3) E.burst(f.x, f.y + f.r, '#c5f6fa', 2, 120, 2.5); s.hitFoe(E, j, dps * dt); } }
         if (s.boss) s.boss.parts.forEach(function (p) { var q = s.partPos(p); if (p.hp > 0 && q.y < sh.y && Math.abs(q.x - sh.x) < p.w / 2 + bw / 2) { s.damagePart(E, p, dps * dt); if (Math.random() < 0.3) E.burst(sh.x, q.y + p.h / 2, '#c5f6fa', 2, 140, 2.5); } });
@@ -238,6 +284,7 @@
       for (i = s.shots.length - 1; i >= 0; i--) {
         b = s.shots[i]; var gone = false;
         if (b.kind === 'h') { b.life -= dt; var tg = s.nearestTarget(b.x, b.y); var sp = Math.hypot(b.vx, b.vy); if (tg) { var want = Math.atan2(tg.y - b.y, tg.x - b.x), cur = Math.atan2(b.vy, b.vx), d = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)); cur += Math.max(-5 * dt, Math.min(5 * dt, d)); sp = Math.min(560, sp + 700 * dt); b.vx = Math.cos(cur) * sp; b.vy = Math.sin(cur) * sp; } if (Math.random() < 0.5) E.parts.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 0.25, max: 0.25, c: '#f783ac', s: 3, g: 0 }); if (b.life <= 0) gone = true; }
+        if (b.kind === 's') { b.life -= dt; if (b.life <= 0) gone = true; }
         b.x += b.vx * dt; b.y += b.vy * dt;
         for (j = s.foes.length - 1; j >= 0 && !gone; j--) { f = s.foes[j]; if (Math.abs(b.x - f.x) < f.r && Math.abs(b.y - f.y) < f.r) { gone = true; s.hitFoe(E, j, b.dmg, b.x, b.y); } }
         if (!gone && s.boss) { var p = s.bossPartAt(b.x, b.y); if (p) { gone = true; s.damagePart(E, p, b.dmg); E.burst(b.x, b.y, p.locked ? '#888' : '#ffd43b', 4, 160, 2.5); } }
@@ -380,7 +427,8 @@
       }
       s.bullets.forEach(function (b) { var r = b.big ? 10 : 6; c.fillStyle = b.big ? '#b197fc' : '#ff6b6b'; c.beginPath(); c.arc(b.x, b.y, r, 0, 6.283); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(b.x, b.y, r * 0.4, 0, 6.283); c.fill(); });
       var sh = s.ship;
-      if (!(sh.inv > 0 && Math.sin(E.t * 40) > 0) || E.state !== 'play') s.drawShip(c, E, sh.x, sh.y);
+      if (s.dead) s.drawDeath(c, E);
+      else if (!(sh.inv > 0 && Math.sin(E.t * 40) > 0) || E.state !== 'play') s.drawShip(c, E, sh.x, sh.y);
       if (sh.shield) { c.strokeStyle = 'rgba(165,216,255,' + (0.6 + 0.3 * Math.sin(E.t * 6)) + ')'; c.lineWidth = 3; c.beginPath(); c.arc(sh.x, sh.y, 30, 0, 6.283); c.stroke(); }
       if (s.bombFx > 0) { c.fillStyle = 'rgba(255,255,255,' + s.bombFx * 0.5 + ')'; c.beginPath(); c.arc(sh.x, sh.y, (0.6 - s.bombFx) * 1400, 0, 6.283); c.fill(); }
       if (E.state === 'play') {

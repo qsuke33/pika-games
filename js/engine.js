@@ -324,10 +324,11 @@
     if (E.score > best()) { localStorage.setItem('pika-best-' + G.id, String(E.score)); E._newBest = true; $best.textContent = E.score.toLocaleString(); }
     E.state = win ? 'won' : 'over'; showOverlay(win ? 'win' : 'over');
   }
-  E.gameOver = function () {
+  // o.quiet：ゲーム側で自前のやられ演出をした後に呼ぶとき（爆発音などを重ねない）
+  E.gameOver = function (o) {
     if (E.state !== 'play') return;
-    E.state = 'dying'; E.boom(0.35); E.shake(14); E.flash('#ff4d4d', 0.4);
-    setTimeout(function () { finish(false); }, 900);
+    E.state = 'dying'; if (!(o && o.quiet)) { E.boom(0.35); E.shake(14); E.flash('#ff4d4d', 0.4); }
+    setTimeout(function () { finish(false); }, o && o.quiet ? 400 : 900);
   };
 
   function frame(ts) {

@@ -40,7 +40,7 @@
     baseW: function (k) { return k >= 7 ? 160 - (k - 7) * 8 : 196; },
     setupStage: function (E) {
       var k = E.stage, s = this, w0 = s.baseW(k);
-      s.goal = [6, 7, 8, 10, 11, 13, 14, 16, 18, 20][k - 1]; // 序盤は少なめ、後半ほど高く
+      s.goal = [5, 6, 6, 7, 8, 9, 10, 11, 12, 14][k - 1]; // 序盤は少なめ、後半ほど高く
       s.tower = [{ x: E.W / 2 - w0 / 2, w: w0 }];
       s.chips = []; s.perfectRun = 0; s.perfects = 0; s.missHere = 0; s.cam = 0; s.done = 0; s.lightT = 0;
       s.speed = Math.min(MAX_SPEED, 150 + k * 13); s.side = 1; s.run = 0; s.keep = null; s.keepUsed = false; s.cur = null; s.spawnT = 0;
@@ -246,7 +246,10 @@
       if (s.cur) {
         var b = s.cur, y = BASE_Y - s.tower.length * FH + cam, top = s.top(), sp = b.spec;
         c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(top.x, y, top.w, FH);
-        s.drawFloor(c, E, b.x, y, b.w, ti, s.tower.length, ti >= 3, sp.special === 'gold', b.flashT > 0 ? b.flashT * 2 : 0);
+        // 動いている間は無地のブロック（窓などの絵は、止めて積んだときに付く）
+        var th = THEMES[ti]; c.fillStyle = sp.special === 'gold' ? '#ffd43b' : th.wall; c.fillRect(b.x, y, b.w, FH);
+        c.fillStyle = sp.special === 'gold' ? '#e0a800' : th.wall2; c.fillRect(b.x, y + FH - 4, b.w, 4);
+        c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(b.x, y, b.w, 3);
         var ec = sp.special === 'gold' ? '#ffd43b' : sp.special === 'wide' ? '#69db7c' : sp.speed > 1 ? '#ff8787' : null;
         if (ec) { c.strokeStyle = ec; c.globalAlpha = 0.6 + 0.4 * Math.sin(E.t * 10); c.lineWidth = 3; c.strokeRect(b.x - 2, y - 2, b.w + 4, FH + 4); c.globalAlpha = 1; }
         if (sp.move === 'feint' && !b.feinted) E.outlined(c, '!?', b.x + b.w / 2, y - 12, 14, '#ffa94d');
