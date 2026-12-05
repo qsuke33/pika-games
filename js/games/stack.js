@@ -29,7 +29,7 @@
     tapStart: true,
     newItems: function (E) {
       var k = E.stage, out = [], box = function (col) { return function (c, x, y) { c.fillStyle = col; c.fillRect(x - 13, y - 7, 26, 14); }; };
-      if (k === 2) out.push({ text: T({ ja: 'やり直す：♥1つで直前の1段をやり直し', en: 'UNDO: spend a ♥ to retry the last floor' }), icon: function (c, x, y) { E.drawHeart(c, x, y, 9, true); } }, { text: T({ ja: 'ワイド：置くと幅が少し戻る', en: 'Wide floor: regains some width' }), icon: box('#69db7c') });
+      if (k === 2) out.push({ text: T({ ja: 'やり直す：♥1つで直前の1段をやり直し', en: 'UNDO: spend a ♥ to retry the last floor' }), icon: function (c, x, y) { E.drawHeart(c, x, y + 3, 22, true); } }, { text: T({ ja: 'ワイド：置くと幅が少し戻る', en: 'Wide floor: regains some width' }), icon: box('#69db7c') });
       if (k === 3) out.push({ text: T({ ja: '同じ側から続けて来る！ 左上の予告を見よう', en: 'Floors may come from the same side — check NEXT' }), icon: function (c, x, y) { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x - 12, y); c.lineTo(x - 2, y - 7); c.lineTo(x - 2, y + 7); c.fill(); c.beginPath(); c.moveTo(x + 2, y); c.lineTo(x + 12, y - 7); c.lineTo(x + 12, y + 7); c.fill(); } }, { text: T({ ja: 'ゴールド：ぴったり置くと大ボーナス', en: 'Gold floor: a PERFECT drop pays big' }), icon: box('#ffd43b') });
       if (k === 4) out.push({ text: T({ ja: '速さが変わる：遅い・普通・速い', en: 'Speeds vary: slow, normal, fast' }), icon: box('#ff8787') });
       if (k === 5) out.push({ text: T({ ja: 'ふりこ：端でゆっくり、真ん中で速い', en: 'Swing: slow at the edges, fast in the middle' }), icon: box('#b197fc') });
@@ -269,7 +269,7 @@
           c.fillStyle = big ? 'rgba(165,216,255,' + (0.25 + 0.25 * glow) + ')' : 'rgba(255,255,255,.12)'; c.fillRect(kb.x, kb.y + 2, kb.w, 56);
           c.strokeStyle = big ? '#a5d8ff' : 'rgba(255,255,255,.5)'; c.lineWidth = big ? 3 : 2; c.strokeRect(kb.x, kb.y + 2, kb.w, 56);
           E.outlined(c, T({ ja: '↶ やり直す', en: '↶ UNDO' }), kb.x + kb.w / 2, kb.y + 22, 15, '#fff');
-          E.drawHeart(c, kb.x + kb.w / 2 - 12, kb.y + 44, 8, true); E.outlined(c, '-1', kb.x + kb.w / 2 + 8, kb.y + 44, 13, '#ffa8a8');
+          E.drawHeart(c, kb.x + kb.w / 2 - 14, kb.y + 48, 24, true); E.outlined(c, '-1', kb.x + kb.w / 2 + 14, kb.y + 45, 17, '#ffa8a8');
           c.globalAlpha = 1;
           if (big) E.outlined(c, T({ ja: '細くなった！やり直す？', en: 'Too thin? Undo?' }), kb.x + kb.w / 2 - 20, kb.y + 76, 12, '#a5d8ff');
           if (s.undo && s.lives <= 1 && !s.done) E.outlined(c, T({ ja: '♥が1つの時は使えない', en: 'Needs 2+ hearts' }), kb.x + kb.w / 2 - 20, kb.y + 76, 11, 'rgba(255,255,255,.6)');
