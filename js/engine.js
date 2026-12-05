@@ -37,6 +37,8 @@
     g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.setValueAtTime((vol || 0.08), t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(a.destination); o.start(a.currentTime); o.stop(t + dur + 0.02);
   };
+  // 音楽を自前で合成するゲーム用（消音中は null）
+  E.audioCtx = function () { return muted ? null : audio(); };
   E.boom = function (vol) {
     if (muted) return; var a = audio(); if (!a) return;
     var n = a.sampleRate * 0.35, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);

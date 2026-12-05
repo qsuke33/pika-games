@@ -2,11 +2,11 @@
 E.run({
   id: 'slash', emoji: '⚔️', STAGES: 10,
   name: { ja: '図形スラッシュ', en: 'Shape Slash' },
-  howto: { ja: '画面をなぞって、飛んでくる図形をスパッと切ろう！<br>決まった数を切るとステージクリア。一度に何個も切るとコンボ。<br>光るアイテムを切るとパワーアップ（スロー・ラッシュ・雷・ハート・大きな刃）。<br>💣を切るか、図形を3つ落とすと終わり。全10ステージ！', en: 'Swipe to slice the flying shapes!<br>Slice the target number to clear the stage. Cut several at once for a combo.<br>Slice glowing items to power up (slow-mo, rush, lightning, heart, big blade).<br>Slice a bomb or miss 3 shapes and it\'s over. 10 stages in all!' },
+  howto: { ja: '画面をなぞって、飛んでくる図形をスパッと切ろう！<br>決まった数を切るとステージクリア。一度に何個も切るとコンボ。<br>光るアイテムを切るとパワーアップ（スロー・ラッシュ・雷・ハート・大きな刃）。<br>図形を3つ落とすと終わり。全10ステージ！', en: 'Swipe to slice the flying shapes!<br>Slice the target number to clear the stage. Cut several at once for a combo.<br>Slice glowing items to power up (slow-mo, rush, lightning, heart, big blade).<br>Miss 3 shapes and it\'s over. 10 stages in all!' },
   // アイテム（切ると発動）：出始めるステージと効果の説明
   ITEMS: {
     slow: { from: 2, col: '#9775fa', ja: 'スロー！', en: 'SLOW-MO!', note: { ja: 'スロー：しばらく全部ゆっくりに', en: 'Slow-mo: everything slows down' } },
-    rush: { from: 3, col: '#ff922b', ja: 'ラッシュ！', en: 'RUSH!', note: { ja: 'ラッシュ：図形がどっさり、爆弾なし', en: 'Rush: a flood of shapes, no bombs' } },
+    rush: { from: 3, col: '#ff922b', ja: 'ラッシュ！', en: 'RUSH!', note: { ja: 'ラッシュ：図形がどっさり飛んでくる', en: 'Rush: a flood of shapes' } },
     bolt: { from: 4, col: '#fcc419', ja: 'カミナリ！', en: 'LIGHTNING!', note: { ja: '雷：画面の図形をまとめて切る', en: 'Lightning: slices every shape on screen' } },
     heart: { from: 5, col: '#ff6b8b', ja: 'ライフ +1', en: 'LIFE +1', note: { ja: 'ハート：ライフ+1（満タンなら得点）', en: 'Heart: +1 life (points if full)' } },
     blade: { from: 6, col: '#3bc9db', ja: 'ビッグブレード！', en: 'BIG BLADE!', note: { ja: '大きな刃：しばらく切れる幅が広く', en: 'Big blade: a much wider cut for a while' } }
@@ -21,7 +21,7 @@ E.run({
     var k = E.stage;
     this.objs = []; this.halves = []; this.trail = []; this.bolts = []; this.slowT = 0; this.rushT = 0; this.bladeT = 0; this.spawnT = 0.3; this.swipeN = 0; this.cut = 0; this.st = 0; this.missHere = 0;
     this.goal = 8 + k * 3;
-    this.interval = Math.max(0.75, 1.55 - k * 0.08); this.maxN = Math.min(5, 1 + Math.floor((k + 1) / 2)); this.bombP = k === 1 ? 0 : Math.min(0.25, 0.05 + k * 0.02);
+    this.interval = Math.max(0.75, 1.55 - k * 0.08); this.maxN = Math.min(5, 1 + Math.floor((k + 1) / 2)); this.bombP = 0; // 爆弾は出さない（オーナー判断：ストレスになるため）
   },
   goalText: function (E) { return E.T({ ja: this.goal + '個 切ろう！', en: 'Slice ' + this.goal + '!' }); },
   progress: function (E) { var left = Math.max(0, this.goal - this.cut); return { v: this.cut / this.goal, text: E.T({ ja: 'あと ' + left + '個', en: left + ' to go' }) }; },

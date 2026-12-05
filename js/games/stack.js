@@ -1,146 +1,268 @@
-/* タワースタック：左右に動くブロックをタップで落として積み上げる。はみ出した分は切れて落ちる。
-   ステージごとに決まった階数を積むとクリア。全10ステージ（高さで空の景色が変わる）。
-   ぴったり置くと PERFECT（3連続でブロックが少し広がる）。ゴールドブロックをぴったり置くと大ボーナス。 */
+/* タワースタック：左右に動く「階」をタップで落として、ビルを積み上げる。はみ出した分は切れて落ちる。
+   2ステージごとに建てるものが変わる：マンション → デパート → オフィスビル → ホテル → 電波塔。
+   戦略の要素：
+     ・出てくる向き（交互 → 同じ側から続けて）と速さ（遅い／普通／速い）が変わる。次の階は画面左上に予告
+     ・動き方：ふつう／ふりこ（端でゆっくり・真ん中で速い）／フェイント（途中で一度だけ折り返す）
+     ・キープ：今の階を1つ取っておいて、あとで入れ替えられる（1階ごとに1回）
+     ・特別な階：ゴールド（ぴったりで大ボーナス）、ワイド（置くと幅が少し戻る）
+     ・ぴったり（PERFECT）が続くほど得点の倍率が上がり、3連続で幅が少し広がる */
 (function () {
   var T = function (o) { return E.T(o); };
-  var FH = 28;            // 1段の高さ
-  var BASE_Y = 600;       // 土台の上面（画面の座標、カメラ0のとき）
-  var SKIES = [
-    ['#7fd3ff', '#d9f3ff'], ['#69b7ff', '#ffe6b0'], ['#ff9a6b', '#ffd08a'], ['#7b4bb8', '#ff8a7a'], ['#2b2d6e', '#a05ab8'],
-    ['#151a4a', '#43327a'], ['#0b1030', '#2b1d5a'], ['#060818', '#1d1240'], ['#03030c', '#140a2e'], ['#000000', '#0f0726']
+  var FH = 30;            // 1階の高さ
+  var BASE_Y = 590;       // 1階（土台）の上端（カメラ0のとき）
+  var MAX_SPEED = 330;    // 速すぎないように上限
+  var THEMES = [
+    { name: { ja: 'マンション', en: 'Apartment' }, sky: ['#6cc4ff', '#dff4ff'], wall: '#f1e3c8', wall2: '#d9c6a3', win: '#7cb7e0', trim: '#b08d57' },
+    { name: { ja: 'デパート', en: 'Department Store' }, sky: ['#7aa7ff', '#ffe3b3'], wall: '#f3eee6', wall2: '#d8cfc2', win: '#4f6d8f', trim: '#c0392b' },
+    { name: { ja: 'オフィスビル', en: 'Office Tower' }, sky: ['#ff9a6b', '#ffd29a'], wall: '#3d6f9e', wall2: '#2c5378', win: '#9fd3ff', trim: '#cfe8ff' },
+    { name: { ja: 'ホテル', en: 'Hotel' }, sky: ['#2b2d6e', '#b0588a'], wall: '#8c3b2e', wall2: '#6e2b21', win: '#ffd875', trim: '#e8c07a' },
+    { name: { ja: '電波塔', en: 'Radio Tower' }, sky: ['#05061a', '#2a1250'], wall: '#e8590c', wall2: '#f1f3f5', win: '#ffffff', trim: '#ffd43b' }
   ];
+  function themeIdx(k) { return Math.min(4, Math.floor(((k || 1) - 1) / 2)); }
+  var SPEED_TXT = { 0.75: { ja: '遅い', en: 'SLOW' }, 1: { ja: '普通', en: 'NORMAL' }, 1.3: { ja: '速い', en: 'FAST' } };
+  var MOVE_TXT = { ease: { ja: 'ふりこ', en: 'SWING' }, feint: { ja: 'フェイント', en: 'FEINT' } };
+
   E.run({
     id: 'stack', emoji: '🏗️', STAGES: 10,
     name: { ja: 'タワースタック', en: 'Tower Stack' },
-    howto: { ja: '左右に動くブロックを、タップ（スペースキー）で落として積み上げよう。<br>はみ出した分は切れて落ちるので、ぴったり重ねるのがコツ。PERFECTが3回続くとブロックが広がる！<br>決まった高さまで積むとステージクリア。ブロックを落とすとライフが減ります。全10ステージ！', en: 'Tap (or Space) to drop the sliding block onto the tower.<br>Anything hanging over gets sliced off, so line it up! Three PERFECTs in a row widen your block.<br>Reach the target height to clear the stage. Miss the tower and you lose a life. 10 stages in all!' },
+    howto: { ja: '左右に動く階を、タップ（スペースキー）で落としてビルを積み上げよう。はみ出した分は切れて落ちます。<br>次に来る階の向きと速さは左上に予告。右上の「キープ」をタップすると、今の階を取っておいて入れ替えられます。<br>マンション・デパート・オフィスビル・ホテル・電波塔を建てて、全10ステージ！', en: 'Tap (or Space) to drop each sliding floor and build your tower. Anything hanging over is sliced off.<br>The next floor\'s side and speed are shown at top left. Tap KEEP (top right) to hold the current floor and swap it in later.<br>Build an apartment, a department store, an office tower, a hotel and a radio tower — 10 stages in all!' },
     tapStart: true,
     newItems: function (E) {
-      var out = [];
-      if (E.stage === 3) out.push({ text: T({ ja: 'ゴールド：ぴったり置くと大ボーナス', en: 'Gold block: a PERFECT drop pays big' }), icon: function (c, x, y) { c.fillStyle = '#ffd43b'; c.fillRect(x - 13, y - 7, 26, 14); c.fillStyle = '#fff3bf'; c.fillRect(x - 13, y - 7, 26, 4); } });
-      if (E.stage === 5) out.push({ text: T({ ja: '気まぐれブロック：速さが変わる', en: 'Moody blocks: their speed changes' }), icon: function (c, x, y) { c.fillStyle = '#ff8ad8'; c.fillRect(x - 13, y - 7, 26, 14); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 8, y); c.lineTo(x - 2, y - 4); c.lineTo(x + 2, y + 4); c.lineTo(x + 8, y); c.stroke(); } });
-      if (E.stage === 7) out.push({ text: T({ ja: '細い土台：最初から幅がせまい', en: 'Narrow base: you start thinner' }), icon: function (c, x, y) { c.fillStyle = '#74c0fc'; c.fillRect(x - 6, y - 7, 12, 14); } });
+      var k = E.stage, out = [], box = function (col) { return function (c, x, y) { c.fillStyle = col; c.fillRect(x - 13, y - 7, 26, 14); }; };
+      if (k === 2) out.push({ text: T({ ja: 'キープ：右上をタップで階を取っておける', en: 'KEEP: tap top right to hold a floor' }), icon: function (c, x, y) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(x - 12, y - 9, 24, 18); } }, { text: T({ ja: 'ワイド：置くと幅が少し戻る', en: 'Wide floor: regains some width' }), icon: box('#69db7c') });
+      if (k === 3) out.push({ text: T({ ja: '同じ側から続けて来る！ 左上の予告を見よう', en: 'Floors may come from the same side — check NEXT' }), icon: function (c, x, y) { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x - 12, y); c.lineTo(x - 2, y - 7); c.lineTo(x - 2, y + 7); c.fill(); c.beginPath(); c.moveTo(x + 2, y); c.lineTo(x + 12, y - 7); c.lineTo(x + 12, y + 7); c.fill(); } }, { text: T({ ja: 'ゴールド：ぴったり置くと大ボーナス', en: 'Gold floor: a PERFECT drop pays big' }), icon: box('#ffd43b') });
+      if (k === 4) out.push({ text: T({ ja: '速さが変わる：遅い・普通・速い', en: 'Speeds vary: slow, normal, fast' }), icon: box('#ff8787') });
+      if (k === 5) out.push({ text: T({ ja: 'ふりこ：端でゆっくり、真ん中で速い', en: 'Swing: slow at the edges, fast in the middle' }), icon: box('#b197fc') });
+      if (k === 7) out.push({ text: T({ ja: 'フェイント：途中で一度だけ折り返す', en: 'Feint: turns back once along the way' }), icon: box('#ffa94d') });
       return out;
     },
     init: function (E) { this.lives = 3; },
+    baseW: function (k) { return k >= 7 ? 160 - (k - 7) * 8 : 196; },
     setupStage: function (E) {
-      var k = E.stage;
-      this.goal = 8 + k * 2;
-      var w0 = k >= 7 ? 150 - (k - 7) * 8 : 190;
-      this.tower = [{ x: E.W / 2 - w0 / 2, w: w0, h: (k * 40) % 360 }];
-      this.chips = []; this.perfectRun = 0; this.perfects = 0; this.missHere = 0; this.cam = 0; this.camT = 0;
-      this.speed = 150 + k * 18;
-      this.spawn(E);
+      var k = E.stage, s = this, w0 = s.baseW(k);
+      s.goal = 8 + k * 2;
+      s.tower = [{ x: E.W / 2 - w0 / 2, w: w0 }];
+      s.chips = []; s.perfectRun = 0; s.perfects = 0; s.missHere = 0; s.cam = 0; s.done = 0; s.lightT = 0;
+      s.speed = Math.min(MAX_SPEED, 150 + k * 13); s.side = 1; s.run = 0; s.keep = null; s.keepUsed = false; s.cur = null; s.spawnT = 0;
+      s.next = s.makeSpec(E); s.spawn(E);
     },
-    goalText: function (E) { return T({ ja: this.goal + '段 積もう！', en: 'Stack ' + this.goal + ' floors!' }); },
-    progress: function (E) { var n = this.tower.length - 1, left = Math.max(0, this.goal - n); return { v: n / this.goal, text: T({ ja: 'あと ' + left + '段', en: left + ' to go' }) }; },
+    goalText: function (E) { return T(THEMES[themeIdx(E.stage)].name) + T({ ja: 'を' + this.goal + '階まで建てよう！', en: ': build ' + this.goal + ' floors!' }); },
+    progress: function (E) { var n = this.tower.length - 1, left = Math.max(0, this.goal - n); return { v: n / this.goal, text: T({ ja: 'あと ' + left + '階', en: left + ' to go' }) }; },
     hudRight: function (c, E, x, y) { E.drawHearts(c, x, y, this.lives, 3); },
     top: function () { return this.tower[this.tower.length - 1]; },
-    spawn: function (E) {
-      var top = this.top(), n = this.tower.length, k = E.stage, from = n % 2 ? -1 : 1;
-      var gold = k >= 3 && n > 1 && Math.random() < 0.18;
-      this.cur = { x: from < 0 ? -top.w : E.W, w: top.w, dir: -from, h: (top.h + 14) % 360, gold: gold, moody: k >= 5 && Math.random() < 0.4, ph: Math.random() * 6, falling: false };
+    // 次に来る階の中身（向き・速さ・動き・特別）を決める
+    makeSpec: function (E) {
+      var s = this, k = E.stage, sp = { side: 0, speed: 1, move: 'normal', special: null };
+      if (k <= 2) { s.side = -s.side; sp.side = s.side; }
+      else { if (s.run <= 0) { s.side = Math.random() < 0.5 ? -1 : 1; s.run = E.irnd(1, k >= 6 ? 3 : 2); } s.run--; sp.side = s.side; }
+      if (k >= 4) sp.speed = E.pick([0.75, 1, 1, 1.3]);
+      var r = Math.random();
+      if (k >= 7 && r < 0.22) sp.move = 'feint'; else if (k >= 5 && r < 0.5) sp.move = 'ease';
+      if (k >= 3 && Math.random() < 0.14) sp.special = 'gold'; else if (k >= 2 && Math.random() < 0.12) sp.special = 'wide';
+      return sp;
     },
+    makeBlock: function (E, sp) {
+      var top = this.top(), w = top.w;
+      return { spec: sp, x: sp.side < 0 ? -w : E.W, w: w, dir: -sp.side, feinted: false, feintAt: E.rnd(0.35, 0.65) };
+    },
+    spawn: function (E) { var s = this; s.cur = s.makeBlock(E, s.next); s.next = s.makeSpec(E); s.keepUsed = false; },
+    // キープ：今の階とキープを入れ替える（1階に1回まで）
+    doKeep: function (E) {
+      var s = this; if (!s.cur || s.keepUsed || E.stage < 2) return;
+      var now = s.cur.spec; s.keepUsed = true;
+      if (s.keep) { s.cur = s.makeBlock(E, s.keep); s.keep = now; }
+      else { s.keep = now; s.cur = s.makeBlock(E, s.next); s.next = s.makeSpec(E); }
+      s.keepUsed = true; E.sfx(740, 0.1, 'triangle', 0.06, 1.3); E.text(E.W - 60, E.HUD_H + 92, T({ ja: 'キープ！', en: 'KEPT!' }), '#a5d8ff', 18);
+    },
+    keepBox: function (E) { return { x: E.W - 104, y: E.HUD_H + 8, w: 94, h: 56 }; },
     drop: function (E) {
-      var s = this, b = s.cur; if (!b || b.falling || E.state !== 'play') return;
-      var top = s.top(), L = Math.max(b.x, top.x), R = Math.min(b.x + b.w, top.x + top.w), lv = s.tower.length;
-      var yTop = BASE_Y - lv * FH;
+      var s = this, b = s.cur; if (!b || E.state !== 'play') return;
+      var top = s.top(), L = Math.max(b.x, top.x), R = Math.min(b.x + b.w, top.x + top.w), lv = s.tower.length, sp = b.spec;
+      var yTop = BASE_Y - lv * FH, sy = yTop + s.cam;
+      s.cur = null;
       if (R - L <= 0) { // 完全に外した
-        b.falling = true; b.vy = 0; b.y = yTop; s.chips.push({ x: b.x, w: b.w, y: yTop, vy: 0, vx: b.dir * 60, rot: 0, h: b.h, gold: b.gold });
-        s.cur = null; s.lives--; s.missHere++; s.perfectRun = 0;
+        s.chips.push({ x: b.x, w: b.w, y: yTop, vy: 0, vx: b.dir * 60, rot: 0, vr: b.dir * 2, th: themeIdx(E.stage) });
+        s.lives--; s.missHere++; s.perfectRun = 0;
         E.shake(10); E.boom(0.2); E.flash('#ff4d4d', 0.25); E.text(E.W / 2, 300, T({ ja: 'ミス！', en: 'MISS!' }), '#ff6b6b', 34);
         if (s.lives <= 0) return E.gameOver();
         s.spawnT = 0.6; return;
       }
-      var off = Math.abs(b.x - top.x), cx;
+      var off = Math.abs(b.x - top.x), cx, base = s.baseW(E.stage), nf;
       if (off <= 5) { // ぴったり
-        b.x = top.x; s.perfectRun++; s.perfects++;
-        var grow = s.perfectRun >= 3 ? Math.min(14, (k190(E) - top.w)) : 0;
-        var nw = top.w + Math.max(0, grow); if (grow > 0) { b.x = top.x - grow / 2; s.perfectRun = 0; E.text(E.W / 2, yTop + s.cam - 70, T({ ja: 'ブロックが広がった！', en: 'WIDER!' }), '#7ef0c6', 22); }
-        s.tower.push({ x: b.x, w: nw, h: b.h, gold: b.gold, flash: 1 });
-        cx = b.x + nw / 2;
-        var pts = 50 + s.perfectRun * 20 + (b.gold ? 500 : 0); E.addScore(pts);
-        E.text(cx, yTop + s.cam - 30, (b.gold ? 'GOLD ' : '') + 'PERFECT! +' + pts, b.gold ? '#ffd43b' : '#fff', b.gold ? 28 : 22);
-        E.ring(cx, yTop + s.cam + FH / 2, b.gold ? '#ffd43b' : '#ffffff', nw * 0.8); E.burst(cx, yTop + s.cam + FH / 2, b.gold ? '#ffd43b' : '#ffffff', b.gold ? 40 : 20, 320, 4);
-        E.sfx(660 + Math.min(10, s.perfects) * 60, 0.15, 'triangle', 0.08, 1.5); if (b.gold) { E.flash('#fff3b0', 0.3); E.confetti(40); E.sfx(1318, 0.3, 'square', 0.05); }
+        s.perfectRun++; s.perfects++;
+        var nw = top.w, nx = top.x;
+        if (s.perfectRun % 3 === 0 && nw < base) { var g = Math.min(14, base - nw); nw += g; nx -= g / 2; E.text(E.W / 2, sy - 70, T({ ja: '幅が広がった！', en: 'WIDER!' }), '#7ef0c6', 22); }
+        nf = { x: nx, w: nw, gold: sp.special === 'gold', flash: 1 };
+        cx = nx + nw / 2;
+        var mul = 1 + Math.min(10, s.perfectRun - 1) * 0.5, pts = Math.round((60 + (sp.special === 'gold' ? 600 : 0)) * mul); E.addScore(pts);
+        E.text(cx, sy - 30, (sp.special === 'gold' ? 'GOLD ' : '') + 'PERFECT' + (s.perfectRun > 1 ? ' ×' + mul.toFixed(1) : '') + '  +' + pts, sp.special === 'gold' ? '#ffd43b' : '#fff', sp.special === 'gold' ? 26 : 20);
+        E.ring(cx, sy + FH / 2, sp.special === 'gold' ? '#ffd43b' : '#ffffff', nw * 0.8); E.burst(cx, sy + FH / 2, sp.special === 'gold' ? '#ffd43b' : '#ffffff', sp.special === 'gold' ? 40 : 20, 320, 4);
+        E.sfx(660 + Math.min(12, s.perfectRun) * 60, 0.15, 'triangle', 0.08, 1.5); if (sp.special === 'gold') { E.flash('#fff3b0', 0.3); E.confetti(40); E.sfx(1318, 0.3, 'square', 0.05); }
         E.shake(3);
       } else {
         s.perfectRun = 0;
-        var nwid = R - L;
-        // はみ出した部分を切り落とす
-        if (b.x < L) s.chips.push({ x: b.x, w: L - b.x, y: yTop, vy: -60, vx: -90, rot: 0, vr: -2, h: b.h, gold: b.gold });
-        if (b.x + b.w > R) s.chips.push({ x: R, w: b.x + b.w - R, y: yTop, vy: -60, vx: 90, rot: 0, vr: 2, h: b.h, gold: b.gold });
-        s.tower.push({ x: L, w: nwid, h: b.h, gold: false, flash: 0.6 });
-        cx = L + nwid / 2; E.addScore(20);
-        E.burst(b.x < L ? L : R, yTop + s.cam + FH / 2, E.hsl(b.h, 85, 62), 16, 260, 4);
+        var th = themeIdx(E.stage);
+        if (b.x < L) s.chips.push({ x: b.x, w: L - b.x, y: yTop, vy: -60, vx: -90, rot: 0, vr: -2, th: th });
+        if (b.x + b.w > R) s.chips.push({ x: R, w: b.x + b.w - R, y: yTop, vy: -60, vx: 90, rot: 0, vr: 2, th: th });
+        nf = { x: L, w: R - L, flash: 0.6 };
+        if (sp.special === 'wide') { var add = Math.min(40, base - nf.w); if (add > 0) { nf.x -= add / 2; nf.w += add; E.text(E.W / 2, sy - 60, T({ ja: 'ワイド！ 幅が戻った', en: 'WIDE! Width restored' }), '#69db7c', 22); E.sfx(880, 0.2, 'triangle', 0.07, 1.6); } }
+        cx = nf.x + nf.w / 2; E.addScore(20);
+        E.burst(b.x < L ? L : R, sy + FH / 2, THEMES[th].wall, 16, 260, 4);
         E.sfx(330, 0.08, 'square', 0.06, 0.7); E.shake(2);
       }
-      s.cur = null;
+      nf.x = Math.max(-40, Math.min(E.W + 40 - nf.w, nf.x));
+      s.tower.push(nf);
       if (s.tower.length - 1 >= s.goal) {
         var r = s.missHere === 0 && s.perfects >= s.goal / 3 ? 3 : s.missHere <= 1 ? 2 : 1, fb = 0;
-        if (s.lives < 3) { s.lives++; E.text(E.W / 2, 420, T({ ja: 'ライフ +1', en: 'LIFE +1' }), '#ff8aa0', 26); }
-        else { fb = 500 * E.stage; E.text(E.W / 2, 420, T({ ja: 'ライフ満タンボーナス！', en: 'FULL LIFE BONUS!' }), '#ff8aa0', 24); }
-        // 完成したタワーがキラキラ光る
-        s.tower.forEach(function (f, i) { f.flash = 1 + i * 0.04; });
+        if (s.lives < 3) { s.lives++; E.text(E.W / 2, 440, T({ ja: 'ライフ +1', en: 'LIFE +1' }), '#ff8aa0', 26); }
+        else { fb = 500 * E.stage; E.text(E.W / 2, 440, T({ ja: 'ライフ満タンボーナス！', en: 'FULL LIFE BONUS!' }), '#ff8aa0', 24); }
+        s.done = 1; s.lightT = 0; // 完成：下から順に明かりがつき、屋上の飾りが立つ
+        E.text(E.W / 2, 250, T(THEMES[themeIdx(E.stage)].name) + T({ ja: ' 完成！', en: ' COMPLETE!' }), '#ffe066', 30);
         for (var i = 0; i < 4; i++) E.firework(E.rnd(80, E.W - 80), E.rnd(160, 360));
         return E.stageClear(300 * E.stage + s.perfects * 30 + fb, r);
       }
       s.spawnT = 0.12;
     },
-    onDown: function (x, y, E) { this.drop(E); },
-    onKey: function (k, E) { if (k === ' ' || k === 'Enter' || k === 'ArrowDown') this.drop(E); },
+    onDown: function (x, y, E) { var kb = this.keepBox(E); if (E.stage >= 2 && x > kb.x && x < kb.x + kb.w && y > kb.y && y < kb.y + kb.h) return this.doKeep(E); this.drop(E); },
+    onKey: function (k, E) { if (k === ' ' || k === 'Enter' || k === 'ArrowDown') this.drop(E); if (k === 'k' || k === 'K' || k === 'ArrowUp') this.doKeep(E); },
     update: function (dt, E) {
       var s = this, b = s.cur;
-      // カメラ：上の段が画面の中ほどに来るように
-      var want = Math.max(0, (s.tower.length - 9) * FH);
+      var want = Math.max(0, (s.tower.length - 8) * FH);
       s.cam += (want - s.cam) * Math.min(1, dt * 5);
       if (!b) { s.spawnT -= dt; if (s.spawnT <= 0) s.spawn(E); }
       else {
-        var sp = s.speed * (b.moody ? 0.6 + 0.6 * Math.abs(Math.sin(E.t * 1.7 + b.ph)) : 1);
+        var sp = Math.min(MAX_SPEED, s.speed * b.spec.speed), mid = b.x + b.w / 2;
+        if (b.spec.move === 'ease') sp *= 0.35 + 0.95 * Math.max(0, 1 - Math.abs(mid - E.W / 2) / (E.W / 2 + 40));
+        sp = Math.min(MAX_SPEED, sp);
         b.x += b.dir * sp * dt;
+        if (b.spec.move === 'feint' && !b.feinted) {
+          var prog = b.dir > 0 ? (mid + b.w / 2) / (E.W + b.w) : 1 - (mid + b.w / 2) / (E.W + b.w);
+          if (prog > b.feintAt) { b.feinted = true; b.dir = -b.dir; b.flashT = 0.4; E.sfx(520, 0.08, 'square', 0.04, 0.6); }
+        }
+        if (b.flashT > 0) b.flashT -= dt;
         if (b.x + b.w > E.W + 30 && b.dir > 0) b.dir = -1;
         if (b.x < -30 && b.dir < 0) b.dir = 1;
       }
-      s.chips.forEach(function (c) { c.vy += 1200 * dt; c.y += c.vy * dt; c.x += c.vx * dt; c.rot += (c.vr || 1) * dt; });
+      s.chips.forEach(function (c) { c.vy += 1200 * dt; c.y += c.vy * dt; c.x += c.vx * dt; c.rot += c.vr * dt; });
       s.chips = s.chips.filter(function (c) { return c.y + s.cam < E.H + 200; });
       s.tower.forEach(function (f) { if (f.flash > 0) f.flash -= dt * 2; });
     },
-    drawBlock: function (c, E, x, y, w, h, gold, flash) {
-      var top = gold ? '#fff3bf' : E.hsl(h, 90, 72), face = gold ? '#ffd43b' : E.hsl(h, 80, 56), side = gold ? '#e0a800' : E.hsl(h, 75, 42);
-      c.fillStyle = face; c.fillRect(x, y, w, FH);
-      c.fillStyle = top; c.fillRect(x, y, w, 6);
-      c.fillStyle = side; c.fillRect(x, y + FH - 5, w, 5);
+    /* ---- 建物の描き方（窓は画面の座標にそろえるので、切れた階でも窓の列がまっすぐ並ぶ） ---- */
+    drawFloor: function (c, E, x, y, w, ti, i, lit, gold, flash) {
+      var th = THEMES[ti], j;
+      c.save(); c.beginPath(); c.rect(x, y, w, FH); c.clip();
+      if (ti === 4) { // 電波塔：赤白の鉄骨
+        c.fillStyle = (i % 4 < 2) ? th.wall : th.wall2; c.fillRect(x, y, w, FH);
+        c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 2;
+        for (j = Math.floor(x / 30) * 30; j < x + w; j += 30) { c.beginPath(); c.moveTo(j, y); c.lineTo(j + 30, y + FH); c.moveTo(j + 30, y); c.lineTo(j, y + FH); c.stroke(); }
+        c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x, y, w, 3);
+        if (lit && i % 5 === 0) { c.fillStyle = '#ff4d4d'; c.beginPath(); c.arc(x + 6, y + 6, 3, 0, 6.283); c.arc(x + w - 6, y + 6, 3, 0, 6.283); c.fill(); }
+      } else {
+        c.fillStyle = gold ? '#ffd43b' : th.wall; c.fillRect(x, y, w, FH);
+        c.fillStyle = gold ? '#e0a800' : th.wall2; c.fillRect(x, y + FH - 4, w, 4);
+        for (j = Math.floor(x / 24) * 24 + 6; j < x + w; j += 24) {
+          var on = lit && ((j * 7 + i * 13) % 5 > 1);
+          if (ti === 0) { // マンション：窓とベランダ
+            c.fillStyle = on ? '#ffe9a8' : th.win; c.fillRect(j, y + 5, 12, 14);
+            c.strokeStyle = th.trim; c.lineWidth = 2; c.beginPath(); c.moveTo(j - 3, y + 21); c.lineTo(j + 15, y + 21); c.stroke();
+            c.lineWidth = 1; for (var q = 0; q < 4; q++) { c.beginPath(); c.moveTo(j - 1 + q * 5, y + 21); c.lineTo(j - 1 + q * 5, y + 26); c.stroke(); }
+          } else if (ti === 1) { // デパート：大きな窓と赤い帯
+            c.fillStyle = on ? '#fff3bf' : th.win; c.fillRect(j - 2, y + 6, 18, 16);
+            c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(j - 2, y + 6, 18, 3);
+          } else if (ti === 2) { // オフィス：ガラス張り
+            c.fillStyle = on ? '#fff6c8' : th.win; c.globalAlpha = 0.85; c.fillRect(j - 4, y + 3, 22, FH - 8); c.globalAlpha = 1;
+            c.fillStyle = th.trim; c.fillRect(j + 18, y, 2, FH);
+          } else { // ホテル：縦長の窓、明かりがまばら
+            c.fillStyle = on ? th.win : '#3b1d17'; c.fillRect(j + 1, y + 5, 10, 18);
+            c.fillStyle = th.trim; c.fillRect(j - 1, y + 23, 14, 2);
+          }
+        }
+        if (ti === 1 && i % 4 === 1) { c.fillStyle = th.trim; c.fillRect(x, y, w, 5); }
+        if (ti === 2) { c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.moveTo(x, y + FH); c.lineTo(x + 30, y); c.lineTo(x + 46, y); c.lineTo(x + 16, y + FH); c.fill(); }
+      }
+      c.restore();
+      c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, FH - 1);
       if (flash > 0) { c.fillStyle = 'rgba(255,255,255,' + Math.min(0.8, flash) + ')'; c.fillRect(x, y, w, FH); }
     },
+    // 1階：入り口
+    drawLobby: function (c, E, f, y, ti) {
+      var th = THEMES[ti], cx = f.x + f.w / 2;
+      c.fillStyle = ti === 4 ? '#495057' : th.wall2; c.fillRect(f.x, y, f.w, FH);
+      if (ti === 4) { c.fillStyle = '#adb5bd'; c.fillRect(cx - 30, y + 6, 60, FH - 6); return; }
+      c.fillStyle = '#2b2d42'; c.fillRect(cx - 16, y + 8, 32, FH - 8); c.fillStyle = '#ffe9a8'; c.fillRect(cx - 14, y + 10, 13, FH - 10); c.fillRect(cx + 1, y + 10, 13, FH - 10);
+      c.fillStyle = th.trim; c.fillRect(cx - 26, y + 3, 52, 5);
+      if (ti === 1) { c.fillStyle = '#c0392b'; c.fillRect(f.x + 6, y + 8, 22, 16); c.fillRect(f.x + f.w - 28, y + 8, 22, 16); }
+    },
+    // 完成したときの屋上の飾り
+    drawRoof: function (c, E, f, y, ti) {
+      var cx = f.x + f.w / 2;
+      if (ti === 0) { c.fillStyle = '#adb5bd'; c.fillRect(cx + 20, y - 26, 26, 22); c.fillStyle = '#868e96'; c.fillRect(cx + 24, y - 6, 4, 6); c.fillRect(cx + 38, y - 6, 4, 6); c.fillStyle = '#e9ecef'; c.fillRect(cx - 40, y - 4, 50, 4); }
+      else if (ti === 1) { c.fillStyle = '#c0392b'; c.fillRect(cx - 44, y - 24, 88, 22); E.outlined(c, 'DEPT', cx, y - 13, 14, '#fff'); }
+      else if (ti === 2) { c.fillStyle = '#cfe8ff'; c.fillRect(cx - 4, y - 40, 3, 40); c.fillStyle = Math.sin(E.t * 4) > 0 ? '#ff4d4d' : '#7a1f1f'; c.beginPath(); c.arc(cx - 2, y - 42, 4, 0, 6.283); c.fill(); }
+      else if (ti === 3) { c.fillStyle = '#495057'; c.beginPath(); c.ellipse(cx, y - 3, 34, 6, 0, 0, 6.283); c.fill(); E.outlined(c, 'H', cx, y - 4, 12, '#fff'); }
+      else { c.strokeStyle = '#e8590c'; c.lineWidth = 4; c.beginPath(); c.moveTo(cx - 12, y); c.lineTo(cx, y - 70); c.lineTo(cx + 12, y); c.stroke(); c.fillStyle = Math.sin(E.t * 5) > 0 ? '#ff4d4d' : '#ffd43b'; c.beginPath(); c.arc(cx, y - 74, 6, 0, 6.283); c.fill(); }
+    },
+    drawSpecIcon: function (c, E, sp, x, y, w) {
+      var col = sp.special === 'gold' ? '#ffd43b' : sp.special === 'wide' ? '#69db7c' : '#fff';
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x, y, w, 56);
+      c.fillStyle = col; c.globalAlpha = 0.9; c.fillRect(x + 14, y + 8, w - 28, 12); c.globalAlpha = 1;
+      // 向きの矢印（来る方向）
+      c.fillStyle = '#fff'; c.beginPath();
+      var ax = sp.side < 0 ? x + 9 : x + w - 9; c.moveTo(ax + (sp.side < 0 ? 6 : -6), y + 14); c.lineTo(ax + (sp.side < 0 ? -2 : 2), y + 9); c.lineTo(ax + (sp.side < 0 ? -2 : 2), y + 19); c.fill();
+      var t = T(SPEED_TXT[sp.speed]) + (sp.move !== 'normal' ? '・' + T(MOVE_TXT[sp.move]) : '');
+      E.outlined(c, t, x + w / 2, y + 36, 11, sp.speed > 1 ? '#ff8787' : sp.speed < 1 ? '#a5d8ff' : '#fff');
+      if (sp.special) E.outlined(c, sp.special === 'gold' ? 'GOLD' : 'WIDE', x + w / 2, y + 49, 10, col);
+    },
     draw: function (c, E) {
-      var s = this, k = E.stage || 1, sky = SKIES[k - 1];
-      var g = c.createLinearGradient(0, 0, 0, E.H); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); c.fillStyle = g; c.fillRect(-20, -20, E.W + 40, E.H + 40);
+      var s = this, k = E.stage || 1, ti = themeIdx(k), th = THEMES[ti];
+      var g = c.createLinearGradient(0, 0, 0, E.H); g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]); c.fillStyle = g; c.fillRect(-20, -20, E.W + 40, E.H + 40);
       if (!s.tower) return;
-      var cam = s.cam;
-      // 背景：低いステージは雲、高いステージは星（決まった並びで流れるだけ）
-      if (k <= 4) { c.fillStyle = 'rgba(255,255,255,.55)'; for (var i = 0; i < 6; i++) { var cy = ((i * 137 + cam * 0.4) % 760) - 40; c.beginPath(); c.ellipse((i * 89) % E.W + 30, cy, 46, 14, 0, 0, 6.283); c.fill(); } }
+      var cam = s.cam, i;
+      // 背景：昼は雲、夜は星（決まった並びで流れるだけ）
+      if (ti <= 2) { c.fillStyle = 'rgba(255,255,255,.55)'; for (i = 0; i < 6; i++) { var cy = ((i * 137 + cam * 0.4) % 760) - 40; c.beginPath(); c.ellipse((i * 89) % E.W + 30, cy, 46, 14, 0, 0, 6.283); c.fill(); } }
       else { c.fillStyle = '#fff'; for (i = 0; i < 40; i++) { c.globalAlpha = 0.3 + (i % 3) * 0.2; c.fillRect((i * 97) % E.W, ((i * 61 + cam * 0.2) % 620) + E.HUD_H, 2, 2); } c.globalAlpha = 1; }
-      // 地面
-      var gy = BASE_Y + FH + cam; if (gy < E.H) { c.fillStyle = '#2d1b4e'; c.fillRect(0, gy, E.W, E.H - gy); c.fillStyle = '#7ef0c6'; c.fillRect(0, gy, E.W, 5); }
-      // ゴールの高さの線
+      // 遠くの街並み（地面の近くだけ）
+      var gy = BASE_Y + FH + cam;
+      if (gy - 160 < E.H) {
+        c.fillStyle = ti >= 3 ? 'rgba(20,16,50,.8)' : 'rgba(60,80,120,.35)';
+        for (i = 0; i < 14; i++) { var bw = 26 + (i * 17) % 30, bh = 40 + (i * 53) % 110, bx = i * 32 - 10; c.fillRect(bx, gy - bh, bw, bh); if (ti >= 3) { c.fillStyle = 'rgba(255,214,102,.5)'; for (var wy = gy - bh + 8; wy < gy - 8; wy += 12) if ((wy + i) % 3) c.fillRect(bx + 6, wy, 4, 5); c.fillStyle = 'rgba(20,16,50,.8)'; } }
+        c.fillStyle = '#3b3b4f'; c.fillRect(0, gy, E.W, E.H - gy); c.fillStyle = '#8ce99a'; c.fillRect(0, gy, E.W, 5);
+      }
+      // ゴールの高さ
       var goalY = BASE_Y - s.goal * FH + cam;
-      if (goalY > E.HUD_H - 10 && goalY < E.H) {
-        c.strokeStyle = 'rgba(255,230,102,.8)'; c.setLineDash([10, 8]); c.lineWidth = 2; c.beginPath(); c.moveTo(0, goalY); c.lineTo(E.W, goalY); c.stroke(); c.setLineDash([]);
-        E.outlined(c, 'GOAL', E.W - 12, goalY - 12, 14, '#ffe066', 'right');
+      if (goalY > E.HUD_H - 10 && goalY < E.H && !s.done) {
+        c.strokeStyle = 'rgba(255,230,102,.85)'; c.setLineDash([10, 8]); c.lineWidth = 2; c.beginPath(); c.moveTo(0, goalY); c.lineTo(E.W, goalY); c.stroke(); c.setLineDash([]);
+        E.outlined(c, 'GOAL', 12, goalY - 12, 14, '#ffe066', 'left');
       }
-      s.tower.forEach(function (f, i) { var y = BASE_Y - i * FH + cam; if (y < E.HUD_H - FH || y > E.H) return; s.drawBlock(c, E, f.x, y, f.w, f.h, f.gold, f.flash); });
-      s.chips.forEach(function (ch) { c.save(); c.translate(ch.x + ch.w / 2, ch.y + cam + FH / 2); c.rotate(ch.rot); s.drawBlock(c, E, -ch.w / 2, -FH / 2, ch.w, ch.h, ch.gold, 0); c.restore(); });
+      if (s.done) s.lightT += 1 / 60;
+      var litN = s.done ? Math.floor(s.lightT * 30) : -1;
+      s.tower.forEach(function (f, i) {
+        var y = BASE_Y - i * FH + cam; if (y < E.HUD_H - FH - 80 || y > E.H) return;
+        if (i === 0) s.drawLobby(c, E, f, y, ti); else s.drawFloor(c, E, f.x, y, f.w, ti, i, ti >= 3 || i <= litN, f.gold, f.flash);
+        if (s.done && i === s.tower.length - 1 && litN >= i) s.drawRoof(c, E, f, y, ti);
+      });
+      s.chips.forEach(function (ch) { c.save(); c.translate(ch.x + ch.w / 2, ch.y + cam + FH / 2); c.rotate(ch.rot); s.drawFloor(c, E, -ch.w / 2, -FH / 2, ch.w, ch.th, 3, false, false, 0); c.restore(); });
       if (s.cur) {
-        var b = s.cur, y = BASE_Y - s.tower.length * FH + cam, top = s.top();
-        // 下の段の位置の目安（うっすら）
-        c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(top.x, y, top.w, FH);
-        s.drawBlock(c, E, b.x, y, b.w, b.h, b.gold, 0);
-        if (b.gold) { c.strokeStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * Math.sin(E.t * 10)) + ')'; c.lineWidth = 2; c.strokeRect(b.x - 2, y - 2, b.w + 4, FH + 4); }
-        if (b.moody) { c.strokeStyle = 'rgba(255,138,216,.9)'; c.lineWidth = 2; c.strokeRect(b.x - 1, y - 1, b.w + 2, FH + 2); }
+        var b = s.cur, y = BASE_Y - s.tower.length * FH + cam, top = s.top(), sp = b.spec;
+        c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(top.x, y, top.w, FH);
+        s.drawFloor(c, E, b.x, y, b.w, ti, s.tower.length, ti >= 3, sp.special === 'gold', b.flashT > 0 ? b.flashT * 2 : 0);
+        var ec = sp.special === 'gold' ? '#ffd43b' : sp.special === 'wide' ? '#69db7c' : sp.speed > 1 ? '#ff8787' : null;
+        if (ec) { c.strokeStyle = ec; c.globalAlpha = 0.6 + 0.4 * Math.sin(E.t * 10); c.lineWidth = 3; c.strokeRect(b.x - 2, y - 2, b.w + 4, FH + 4); c.globalAlpha = 1; }
+        if (sp.move === 'feint' && !b.feinted) E.outlined(c, '!?', b.x + b.w / 2, y - 12, 14, '#ffa94d');
       }
-      if (E.state === 'play' && s.tower.length === 1 && s.cur) E.outlined(c, T({ ja: '画面のどこでもタップで落とす', en: 'Tap anywhere to drop' }), E.W / 2, E.HUD_H + 60, 17, '#fff');
-      if (s.perfectRun > 0 && E.state === 'play') E.outlined(c, 'PERFECT ×' + s.perfectRun, 14, E.HUD_H + 22, 16, '#ffe066', 'left');
+      if (E.state === 'play' || E.state === 'intro') {
+        // 次の階の予告とキープ
+        E.outlined(c, 'NEXT', 14 + 47, E.HUD_H + 4, 11, 'rgba(255,255,255,.8)');
+        s.drawSpecIcon(c, E, s.next, 14, E.HUD_H + 10, 94);
+        if (k >= 2) {
+          var kb = s.keepBox(E);
+          E.outlined(c, T({ ja: 'キープ（タップ）', en: 'KEEP (tap)' }), kb.x + kb.w / 2, E.HUD_H + 4, 11, s.keepUsed ? 'rgba(255,255,255,.35)' : '#a5d8ff');
+          if (s.keep) s.drawSpecIcon(c, E, s.keep, kb.x, kb.y + 2, kb.w);
+          else { c.strokeStyle = 'rgba(165,216,255,.7)'; c.setLineDash([5, 5]); c.lineWidth = 2; c.strokeRect(kb.x, kb.y + 2, kb.w, 56); c.setLineDash([]); E.outlined(c, T({ ja: '空き', en: 'empty' }), kb.x + kb.w / 2, kb.y + 30, 12, 'rgba(255,255,255,.6)'); }
+        }
+        if (s.perfectRun > 1) E.outlined(c, 'PERFECT ×' + (1 + Math.min(10, s.perfectRun - 1) * 0.5).toFixed(1), E.W / 2, E.HUD_H + 86, 16, '#ffe066');
+        if (s.tower.length === 1 && s.cur && E.state === 'play') E.outlined(c, T({ ja: '画面のどこでもタップで落とす', en: 'Tap anywhere to drop' }), E.W / 2, E.HUD_H + 120, 16, '#fff');
+      }
     }
   });
-  // ブロックが広がる上限（土台の幅）
-  function k190(E) { return E.stage >= 7 ? 150 - (E.stage - 7) * 8 : 190; }
 })();
