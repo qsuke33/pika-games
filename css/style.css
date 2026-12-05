@@ -1,0 +1,45 @@
+:root { --bg: #0e0b1f; --card: #1c1736; --fg: #f4f1ff; --muted: #a9a3c9; --acc: #7ef0c6; --acc2: #ffd166; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif; -webkit-text-size-adjust: 100%; }
+a { color: var(--acc); }
+/* トップ */
+.top { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+.top-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.logo { margin: 0; font-size: 1.7rem; font-weight: 900; letter-spacing: .02em; background: linear-gradient(90deg, #7ef0c6, #ffd166, #ff8ad8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lang { font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.lang a, .lang strong { padding: 4px 8px; border-radius: 999px; text-decoration: none; }
+.lang strong { background: var(--card); color: var(--fg); }
+.lead { color: var(--muted); margin: 10px 0 22px; line-height: 1.7; }
+.games { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.games a { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 18px; border-radius: 16px; background: var(--card); color: var(--fg); text-decoration: none; border: 2px solid transparent; transition: transform .12s, border-color .12s; }
+.games a:hover, .games a:focus-visible { transform: translateY(-3px); border-color: var(--acc); }
+.games .em { font-size: 2.6rem; line-height: 1; }
+.games strong { font-size: 1.15rem; }
+.games span.d { font-size: .9rem; color: var(--muted); line-height: 1.6; }
+.games .play { margin-top: auto; align-self: flex-start; padding: 6px 16px; border-radius: 999px; background: var(--acc); color: #10261f; font-weight: 800; font-size: .9rem; }
+.foot { margin-top: 36px; font-size: .8rem; color: var(--muted); text-align: center; line-height: 1.8; }
+/* ゲーム画面 */
+.game-body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none; }
+.bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #15112b; font-size: .9rem; }
+.bar .home { color: var(--fg); text-decoration: none; font-weight: 800; white-space: nowrap; }
+.bar .ttl { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .sc { font-variant-numeric: tabular-nums; font-weight: 800; white-space: nowrap; }
+.bar .sc small { color: var(--muted); font-weight: 600; margin-right: 3px; }
+.bar button { background: none; border: 0; font-size: 1.1rem; cursor: pointer; padding: 2px 4px; }
+.bar .lang a, .bar .lang strong { padding: 2px 6px; }
+.stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+#cv { display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: 6px; }
+#ov { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; text-align: center; background: rgba(10,8,25,.72); backdrop-filter: blur(3px); }
+#ov[hidden] { display: none; }
+#ov h1 { margin: 0; font-size: 2rem; font-weight: 900; }
+.ov-emoji { font-size: 4rem; line-height: 1; animation: bob 1.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px) rotate(-6deg); } }
+.howto { margin: 0; color: #dcd8f5; line-height: 1.8; max-width: 26em; }
+.ov-label { margin: 0; color: var(--muted); font-weight: 700; letter-spacing: .1em; }
+.ov-score { margin: 0; font-size: 3.6rem; font-weight: 900; line-height: 1.1; color: var(--acc2); font-variant-numeric: tabular-nums; }
+.ov-new { margin: 0; font-weight: 900; color: #ff8ad8; animation: bob 1s ease-in-out infinite; }
+.ov-best { margin: 0; color: var(--muted); }
+.ov-btn { margin-top: 8px; padding: 14px 48px; border: 0; border-radius: 999px; background: var(--acc); color: #10261f; font: inherit; font-size: 1.2rem; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #3aa37f; }
+.ov-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #3aa37f; }
+.ov-link { font-size: .9rem; }
+@media (max-width: 480px) { .bar .ttl { display: none; } .bar { justify-content: space-between; } .bar .lang strong { display: none; } }

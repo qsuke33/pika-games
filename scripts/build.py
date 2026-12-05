@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""日本語版と英語版のページをまとめて生成する。ゲームを足すときは GAMES に1件追加して実行する。
+   python3 scripts/build.py"""
+import os, html
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE = "https://qsuke33.github.io/pika-games/"
+SITE = {"ja": "PIKA GAMES｜爽快ブラウザゲーム", "en": "PIKA GAMES | Satisfying Browser Games"}
+LEAD = {
+    "ja": "インストール不要、すぐ遊べる無料のミニゲーム集。ルールはシンプル、遊ぶと気持ちいい。スマホでもパソコンでも遊べます。",
+    "en": "Free mini games you can play instantly — no install needed. Simple rules, very satisfying. Works on phones and computers.",
+}
+GAMES = [
+    ("chain", "💥", {"ja": "連鎖バースト", "en": "Chain Burst"},
+     {"ja": "タップは1回だけ。爆発が次々に連鎖して、画面じゅうの玉がはじける！", "en": "One tap. Watch the blast chain across the screen and pop every orb!"}),
+    ("brick", "🧱", {"ja": "ブロッククラッシュ", "en": "Brick Crush"},
+     {"ja": "玉が3倍に増えて、ブロックが一気に砕け散る。", "en": "Triple your balls and smash bricks by the dozen."}),
+    ("slash", "⚔️", {"ja": "図形スラッシュ", "en": "Shape Slash"},
+     {"ja": "なぞって切る！ 一度にまとめて切るとコンボ。爆弾には注意。", "en": "Swipe to slice! Cut many at once for combos. Watch out for bombs."}),
+    ("coin", "🪙", {"ja": "コインラッシュ", "en": "Coin Rush"},
+     {"ja": "財布でコインをキャッチ。25連続でフィーバー、コインの雨！", "en": "Catch coins with your wallet. 25 in a row starts a coin-shower FEVER!"}),
+    ("dash", "🏃", {"ja": "タップダッシュ", "en": "Tap Dash"},
+     {"ja": "タップでジャンプ、2段ジャンプも。どこまで走れる？", "en": "Tap to jump, tap again to double-jump. How far can you run?"}),
+]
+BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "5acc8ae70fee4fbda4fb04f641d2e52f"}\'></script>'
+e = html.escape
+
+def url(lang, slug=""):
+    return BASE + ("en/" if lang == "en" else "") + (slug + "/" if slug else "")
+
+def head(lang, title, desc, slug, prefix):
+    alts = "".join(f'<link rel="alternate" hreflang="{l}" href="{url(l, slug)}">' for l in ("ja", "en"))
+    return f"""<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{url(lang, slug)}">{alts}<link rel="alternate" hreflang="x-default" href="{url('ja', slug)}">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="{url(lang, slug)}">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0e0b1f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💥</text></svg>">
+<link rel="stylesheet" href="{prefix}css/style.css">
+</head>
+"""
+
+def langsw(lang, slug, prefix):
+    # prefix = サイトのルートへの相対パス
+    ja = prefix + (slug + "/" if slug else "")
+    en = prefix + "en/" + (slug + "/" if slug else "")
+    a = '<strong>日本語</strong>' if lang == "ja" else f'<a href="{ja}" hreflang="ja">日本語</a>'
+    b = '<strong>English</strong>' if lang == "en" else f'<a href="{en}" hreflang="en">English</a>'
+    return f'<span class="lang">{a}{b}</span>'
+
+def write(path, s):
+    full = os.path.join(ROOT, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w", encoding="utf-8") as f:
+        f.write(s)
+
+for lang in ("ja", "en"):
+    lp = "" if lang == "ja" else "en/"
+    prefix = "" if lang == "ja" else "../"
+    cards = "".join(
+        f'<li><a href="{slug}/"><span class="em">{em}</span><strong>{e(n[lang])}</strong><span class="d">{e(d[lang])}</span><span class="play">{"あそぶ" if lang == "ja" else "PLAY"}</span></a></li>'
+        for slug, em, n, d in GAMES)
+    foot = ("ベスト記録と音の設定はこの端末の中だけに保存され、どこにも送信しません。" if lang == "ja"
+            else "Best scores and sound settings are saved only on this device and never sent anywhere.")
+    write(lp + "index.html", head(lang, SITE[lang], LEAD[lang], "", prefix) + f"""<body>
+<main class="top">
+  <div class="top-head"><h1 class="logo">PIKA GAMES</h1>{langsw(lang, "", prefix)}</div>
+  <p class="lead">{e(LEAD[lang])}</p>
+  <ul class="games">{cards}</ul>
+  <p class="foot">{foot}<br>&copy; qsuke33</p>
+</main>
+{BEACON}
+</body>
+</html>
+""")
+    for slug, em, n, d in GAMES:
+        gp = "../" + prefix
+        title = f"{n[lang]}｜PIKA GAMES" if lang == "ja" else f"{n[lang]} | PIKA GAMES"
+        desc = d[lang] + (" 無料・登録不要、ブラウザですぐ遊べます。" if lang == "ja" else " Free, no sign-up — play right in your browser.")
+        write(lp + slug + "/index.html", head(lang, title, desc, slug, gp) + f"""<body class="game-body">
+<header class="bar">
+  <a class="home" href="../" aria-label="{'ゲーム一覧へ' if lang == 'ja' else 'All games'}">◀ PIKA</a>
+  <span class="ttl">{em} {e(n[lang])}</span>
+  <span class="sc"><small>{'スコア' if lang == 'ja' else 'SCORE'}</small><span id="score">0</span></span>
+  <span class="sc"><small>{'ベスト' if lang == 'ja' else 'BEST'}</small><span id="best">0</span></span>
+  <button id="mute" type="button">🔊</button>
+  {langsw(lang, slug, gp)}
+</header>
+<div class="stage"><canvas id="cv" aria-label="{e(n[lang])}"></canvas><div id="ov" hidden></div></div>
+<script src="{gp}js/engine.js"></script>
+<script src="{gp}js/games/{slug}.js"></script>
+{BEACON}
+</body>
+</html>
+""")
+
+urls = [url(l, s) for l in ("ja", "en") for s in [""] + [g[0] for g in GAMES]]
+write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+      + "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n")
+print("built", len(urls), "pages")
