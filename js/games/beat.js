@@ -12,7 +12,7 @@
   // 難易度：レーン数・ノーツの最小間隔（秒）・長押しになる長さ（秒、0はなし）・同時押しの間隔（小節、0はなし）
   var DIFF = [
     [3, 0.62, 0, 0], [3, 0.5, 0, 0], [3, 0.42, 1.1, 0], [3, 0.36, 1.0, 4], [3, 0.32, 0.9, 4],
-    [4, 0.28, 0.9, 2], [4, 0.27, 0.8, 2], [4, 0.24, 0.8, 2], [4, 0.25, 0.75, 2], [4, 0.19, 0.75, 2]];
+    [4, 0.28, 0.9, 2], [4, 0.27, 0.8, 2], [4, 0.27, 0.8, 2], [4, 0.25, 0.75, 2], [4, 0.19, 0.75, 2]];
   // 曲データ：mel は「音名/長さ（単位）」、R は休み。upb は1拍あたりの単位数、bpb は1小節の拍数。chords は1小節ごと（, で半分ずつ）
   var SONGS = [
     { t: { ja: '家路（ドヴォルザーク「新世界より」）', en: 'Going Home (Dvořák, New World)' }, bpm: 72, upb: 4, bpb: 4, lead: 'box', layers: ['bass', 'pad'],
@@ -33,6 +33,9 @@
     { t: { ja: '交響曲第5番「運命」（ベートーヴェン）', en: 'Symphony No. 5 (Beethoven)' }, bpm: 104, upb: 2, bpb: 2, lead: 'brass', layers: ['bass', 'timpani', 'pad', 'chords', 'drums'],
       mel: 'R/1 G4/1 G4/1 G4/1 D#4/4 R/4 R/1 F4/1 F4/1 F4/1 D4/8 R/1 G4/1 G4/1 G4/1 D#4/1 G#4/1 G#4/1 G#4/1 G4/1 D#5/1 D#5/1 D#5/1 C5/4 R/1 G4/1 G4/1 G4/1 D4/1 G#4/1 G#4/1 G#4/1 G4/1 F5/1 F5/1 F5/1 D5/4 R/1 G5/1 G5/1 G5/1 D#5/4 R/1 F5/1 F5/1 F5/1 D5/4 G5/2 G4/2 C5/4',
       chords: 'Cm Cm Cm G G G Cm G# Cm Cm G G G G Cm Cm G G G Cm' },
+    { t: { ja: '白鳥の湖（チャイコフスキー）', en: 'Swan Lake (Tchaikovsky)' }, bpm: 84, upb: 2, bpb: 4, lead: 'strings', layers: ['bass', 'pad', 'timpani', 'chords'],
+      mel: 'F#5/8 B4/1 C#5/1 D5/1 E5/1 F#5/3 D5/1 F#5/3 D5/1 F#5/3 B4/1 D5/1 B4/1 G4/1 D5/1 B4/4 F#5/8 B4/1 C#5/1 D5/1 E5/1 F#5/3 D5/1 F#5/3 D5/1 F#5/3 B4/1 D5/1 B4/1 G4/1 D5/1 B4/4 F#5/8 B4/1 C#5/1 D5/1 E5/1 F#5/3 D5/1 F#5/3 D5/1 F#5/3 B4/1 D5/1 B4/1 G4/1 D5/1 B4/12',
+      chords: 'Bm Bm D G,Bm Bm Bm D G,Bm Bm Bm D G,Bm Bm' },
     { t: { ja: '山の魔王の宮殿にて（グリーグ）', en: 'In the Hall of the Mountain King (Grieg)' }, bpm: 116, upb: 2, bpb: 4, lead: 'square', layers: ['bass', 'drums', 'guitar', 'chords'],
       mel: 'B4/1 C#5/1 D5/1 E5/1 F#5/1 D5/1 F#5/2 F5/1 C#5/1 F5/2 E5/1 C5/1 E5/2 B4/1 C#5/1 D5/1 E5/1 F#5/1 D5/1 F#5/1 B5/1 A5/1 F#5/1 D5/1 F#5/1 A5/4 B4/1 C#5/1 D5/1 E5/1 F#5/1 D5/1 F#5/2 F5/1 C#5/1 F5/2 E5/1 C5/1 E5/2 B4/1 C#5/1 D5/1 E5/1 F#5/1 D5/1 F#5/1 B5/1 A5/1 F#5/1 D5/1 F#5/1 A5/4 B5/1 C#6/1 D6/1 E6/1 F#6/1 D6/1 F#6/2 F6/1 C#6/1 F6/2 E6/1 C6/1 E6/2 B5/1 C#6/1 D6/1 E6/1 F#6/1 D6/1 F#6/1 B6/1 A6/1 F#6/1 D6/1 F#6/1 A6/4 B5/1 C#6/1 D6/1 E6/1 F#6/1 D6/1 F#6/2 F6/1 C#6/1 F6/2 E6/1 C6/1 E6/2 B5/1 C#6/1 D6/1 E6/1 F#6/1 D6/1 F#6/1 B6/1 A6/1 F#6/1 D6/1 F#6/1 B6/4',
       chords: 'Bm F# Bm F#,Bm Bm F# Bm F#,Bm Bm F# Bm F#,Bm Bm F# Bm F#,Bm' },
@@ -41,10 +44,7 @@
       chords: 'Am Am E Am Am Em Am E Am Am E Am Am Em Am E' },
     { t: { ja: '天国と地獄（オッフェンバック）', en: 'Can-Can (Offenbach)' }, bpm: 128, upb: 2, bpb: 4, lead: 'brass', layers: ['bass', 'drums', 'guitar', 'chords', 'timpani'],
       mel: 'C5/4 D5/1 F5/1 E5/1 D5/1 G5/2 G5/2 G5/1 A5/1 E5/1 F5/1 D5/2 D5/2 D5/1 F5/1 E5/1 D5/1 C5/1 C6/1 B5/1 A5/1 G5/1 F5/1 E5/1 D5/1 C5/4 D5/1 F5/1 E5/1 D5/1 G5/2 G5/2 G5/1 A5/1 E5/1 F5/1 D5/2 D5/2 D5/1 F5/1 E5/1 D5/1 C5/1 G5/1 D5/1 E5/1 C5/4 C5/4 D5/1 F5/1 E5/1 D5/1 G5/2 G5/2 G5/1 A5/1 E5/1 F5/1 D5/2 D5/2 D5/1 F5/1 E5/1 D5/1 C5/1 C6/1 B5/1 A5/1 G5/1 F5/1 E5/1 D5/1 C5/4 D5/1 F5/1 E5/1 D5/1 G5/2 G5/2 G5/1 A5/1 E5/1 F5/1 D5/2 D5/2 D5/1 F5/1 E5/1 D5/1 C5/1 G5/1 D5/1 E5/1 C5/4',
-      chords: 'C C G G,C C C G C C C G G,C C C G C' },
-    { t: { ja: 'ウィリアム・テル序曲（ロッシーニ）', en: 'William Tell Overture (Rossini)' }, bpm: 76, upb: 4, bpb: 2, lead: 'brass', layers: ['bass', 'pad', 'timpani', 'drums', 'chords'],
-      mel: 'E5/2 E5/1 E5/1 E5/2 E5/1 E5/1 E5/2 E5/1 E5/1 A5/2 B5/2 C#6/4 E5/2 E5/1 E5/1 E5/2 E5/1 E5/1 C#6/2 A5/2 B5/2 G#5/2 E5/4 E5/2 E5/1 E5/1 E5/2 E5/1 E5/1 E5/2 E5/1 E5/1 A5/2 B5/2 C#6/2 B5/2 A5/4 E5/2 E5/1 E5/1 E5/2 E5/1 E5/1 E5/2 E5/1 E5/1 A5/2 B5/2 C#6/4 E5/2 E5/1 E5/1 E5/2 E5/1 E5/1 C#6/2 A5/2 B5/2 G#5/2 E5/4 E5/2 E5/1 E5/1 E5/2 E5/1 E5/1 E5/2 E5/1 E5/1 A5/2 B5/2 C#6/2 B5/2 A5/4',
-      chords: 'A A A A E E A E,A A A A A E E A E,A' }
+      chords: 'C C G G,C C C G C C C G G,C C C G C' }
   ];
   var NAMES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   function midi(n) { var m = /^([A-G])(#?)(\d)$/.exec(n); return 12 * (+m[3] + 1) + NAMES[m[1]] + (m[2] ? 1 : 0); }
@@ -104,7 +104,7 @@
       if (k === 3) out.push({ text: T({ ja: '長押しノーツ：終わりまで押し続けよう', en: 'Hold notes: keep pressing to the end' }), icon: holdIcon });
       if (k === 4) out.push({ text: T({ ja: '同時押しノーツ：2つ一緒にタップ', en: 'Double notes: tap both together' }), icon: dblIcon });
       if (k === 6) out.push({ text: T({ ja: '4レーンに増える！', en: 'Now with 4 lanes!' }), icon: icon('#ff8ad8') });
-      if (k === 7) out.push({ text: T({ ja: 'バンド風の演奏に', en: 'The band kicks in' }), icon: icon('#ffa94d') });
+      if (k === 8) out.push({ text: T({ ja: 'バンド風の演奏に', en: 'The band kicks in' }), icon: icon('#ffa94d') });
       if (k === 9) out.push({ text: T({ ja: 'オーケストラ風の演奏に', en: 'The orchestra takes over' }), icon: icon('#ffd43b') });
       return out;
     },
@@ -163,7 +163,7 @@
     },
     // 伴奏の楽器を1拍ぶん鳴らす（lv：鳴らす楽器の数）
     playBeat: function (ac, when, ev, lv, dest) {
-      var s = this, on = s.layers.slice(0, lv), k = E.stage, root = 36 + ev.ch.root, third = ev.ch.minor ? 3 : 4, bt = s.beat, band = k >= 7 && k <= 8, orch = k >= 9;
+      var s = this, on = s.layers.slice(0, lv), k = E.stage, root = 36 + ev.ch.root, third = ev.ch.minor ? 3 : 4, bt = s.beat, band = k === 8, orch = k >= 9;
       var V = function (f, d, o) { voice(ac, when + (o.off || 0), f, d, o, dest); }, H = function (kind, off) { hit(ac, when + (off || 0), kind, dest); };
       if (on.indexOf('bass') >= 0) {
         if (band) { V(hz(root), bt * 0.45, { type: 'sawtooth', vol: 0.12, cut: 700 }); V(hz(root + 12), bt * 0.4, { type: 'sawtooth', vol: 0.1, cut: 700, off: bt / 2 }); }
