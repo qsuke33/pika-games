@@ -151,6 +151,15 @@
     c.lineWidth = Math.max(3, size / 6); c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineJoin = 'round'; c.strokeText(s, x, y); c.fillStyle = color || '#fff'; c.fillText(s, x, y);
   }
   E.outlined = outlined;
+  var NAV = [{ x: 178, d: -1 }, { x: 222, d: 1 }];
+  function navHit(x, y) { if (y > 44 || ['play', 'intro', 'clear'].indexOf(E.state) < 0) return 0; for (var i = 0; i < NAV.length; i++) if (Math.abs(x - NAV[i].x) < 20) return NAV[i].d; return 0; }
+  // ステージを移動する（ライフや得点はそのまま）
+  E.jumpStage = function (n) {
+    if (n < 1 || n > G.STAGES) return;
+    starSoundT.forEach(clearTimeout); starSoundT = [];
+    E.parts = []; E.texts = []; E.rings = []; E.shakeAmt = 0; E.flashA = 0;
+    E.stage = n; beginStage();
+  };
   function drawHud(c) {
     var N = G.STAGES, st = E.stage, pr = G.progress ? G.progress(E) : { v: 0, text: '' };
     var g = c.createLinearGradient(0, 0, 0, HUD_H); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,.2)');
@@ -160,6 +169,14 @@
     c.fillText('STAGE ' + st, 14, 22); var w = c.measureText('STAGE ' + st).width;
     c.font = '700 13px system-ui, sans-serif'; c.fillStyle = 'rgba(255,255,255,.6)'; c.fillText('/ ' + N, 20 + w, 23);
     if (G.hudRight) G.hudRight(c, E, W - 12, 22);
+    // 開発中の便利機能：前・次のステージへ移動するボタン
+    NAV.forEach(function (n) {
+      var on = n.d < 0 ? st > 1 : st < N; c.fillStyle = on ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.06)';
+      c.beginPath(); c.arc(n.x, 22, 14, 0, 6.283); c.fill();
+      c.fillStyle = on ? '#fff' : 'rgba(255,255,255,.25)'; c.beginPath();
+      if (n.d < 0) { c.moveTo(n.x + 5, 14); c.lineTo(n.x - 6, 22); c.lineTo(n.x + 5, 30); } else { c.moveTo(n.x - 5, 14); c.lineTo(n.x + 6, 22); c.lineTo(n.x - 5, 30); }
+      c.fill();
+    });
     // 2段目：ロードマップ（全ステージの道のり）
     var x0 = 22, x1 = W - 26, y = 50, step = (x1 - x0) / (N - 1);
     for (var i = 0; i < N - 1; i++) {
@@ -283,15 +300,23 @@
         (E._newBest ? '<p class="ov-new">' + E.T({ ja: 'ベスト記録更新！', en: 'NEW BEST!' }) + '</p>' : '') +
         '<p class="ov-best">' + E.T({ ja: 'ベスト', en: 'BEST' }) + ' ' + b.toLocaleString() + '</p>';
     }
-    h += '<button class="ov-btn" type="button">' + E.T(kind === 'title' ? { ja: 'あそぶ', en: 'PLAY' } : { ja: 'もう一回', en: 'RETRY' }) + '</button>';
+    if (kind === 'over') h += '<button class="ov-btn ov-cont" type="button">' + E.T({ ja: 'STAGE ' + E.stage + ' から続ける', en: 'Continue from STAGE ' + E.stage }) + '</button>';
+    h += '<button class="ov-btn' + (kind === 'over' ? ' ov-sub' : '') + '" type="button">' + E.T(kind === 'title' ? { ja: 'あそぶ', en: 'PLAY' } : { ja: '最初から', en: 'START OVER' }) + '</button>';
     if (kind !== 'title') h += '<a class="ov-link" href="../">' + E.T({ ja: 'ほかのゲームで遊ぶ', en: 'Play other games' }) + '</a>';
     ov.innerHTML = h; ov.hidden = false; ov.className = kind === 'win' ? 'win' : '';
-    ov.querySelector('.ov-btn').addEventListener('click', start);
+    var btns = ov.querySelectorAll('.ov-btn');
+    btns[btns.length - 1].addEventListener('click', start);
+    if (kind === 'over') btns[0].addEventListener('click', cont);
   }
   function start() {
     audio(); ov.hidden = true; E.score = 0; $score.textContent = '0';
     E.parts = []; E.texts = []; E.rings = []; E.shakeAmt = 0; E.flashA = 0; E._newBest = false; E.stage = 1;
     G.init(E); beginStage();
+  }
+  // ゲームオーバーのあと、ライフを戻して同じステージからやり直す（得点はそのまま）
+  function cont() {
+    audio(); ov.hidden = true; E.parts = []; E.texts = []; E.rings = []; E.shakeAmt = 0; E.flashA = 0; E._newBest = false;
+    var st = E.stage; G.init(E); E.stage = st; beginStage();
   }
   function finish(win) {
     if (E.score > best()) { localStorage.setItem('pika-best-' + G.id, String(E.score)); E._newBest = true; $best.textContent = E.score.toLocaleString(); }
@@ -338,13 +363,13 @@
     mb.addEventListener('click', function () { muted = !muted; localStorage.setItem('pika-mute', muted ? '1' : '0'); setMute(); });
     setMute();
     fit(); window.addEventListener('resize', fit);
-    cv.addEventListener('pointerdown', function (e) { e.preventDefault(); var p = pt(e); E.down = true; E.px = p.x; E.py = p.y; try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (E.state === 'intro') { startFromIntro(); return; } if (E.state === 'play' && G.onDown) G.onDown(p.x, p.y, E); });
+    cv.addEventListener('pointerdown', function (e) { e.preventDefault(); var p = pt(e); E.down = true; E.px = p.x; E.py = p.y; try { cv.setPointerCapture(e.pointerId); } catch (x) {} var nv = navHit(p.x, p.y); if (nv) { E.skipUp = true; E.down = false; E.jumpStage(E.stage + nv); return; } if (E.state === 'intro') { startFromIntro(); return; } if (E.state === 'play' && G.onDown) G.onDown(p.x, p.y, E); });
     cv.addEventListener('pointermove', function (e) { var p = pt(e); E.px = p.x; E.py = p.y; if ((E.state === 'play' || E.state === 'intro') && G.onMove) G.onMove(p.x, p.y, E, e.pointerType === 'mouse' && !E.down); });
     var up = function (e) { var p = pt(e); E.down = false; if (E.skipUp) { E.skipUp = false; return; } if (E.state === 'play' && G.onUp) G.onUp(p.x, p.y, E); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     E.keys = {};
     document.addEventListener('keydown', function (e) {
-      if (E.state !== 'play') { if ((e.key === 'Enter' || e.key === ' ') && E.state === 'intro') { e.preventDefault(); startFromIntro(); return; } if ((e.key === 'Enter' || e.key === ' ') && !ov.hidden) { e.preventDefault(); start(); } return; }
+      if (E.state !== 'play') { if ((e.key === 'Enter' || e.key === ' ') && E.state === 'intro') { e.preventDefault(); startFromIntro(); return; } if ((e.key === 'Enter' || e.key === ' ') && !ov.hidden) { e.preventDefault(); if (E.state === 'over') cont(); else start(); } return; }
       E.keys[e.key] = true; if (G.onKey) G.onKey(e.key, E);
       if (/^Arrow/.test(e.key) || e.key === ' ') e.preventDefault();
     });
