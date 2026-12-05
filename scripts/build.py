@@ -15,7 +15,7 @@ GAMES = [
     ("chain", "💥", {"ja": "連鎖バースト", "en": "Chain Burst"},
      {"ja": "3回のタップで連鎖スタート。十字はビーム、星は光線！ 形ごとに爆発が変わる。", "en": "Three taps to start chains. Crosses fire beams, stars shoot rays — every shape blasts differently!"}),
     ("brick", "🧱", {"ja": "ブロッククラッシュ", "en": "Brick Crush"},
-     {"ja": "玉が3倍に増えて、ブロックが一気に砕け散る。ステージごとに形が変わる！", "en": "Triple your balls and smash bricks by the dozen. New shapes every stage!"}),
+     {"ja": "玉が3倍、貫通ファイア、レーザーなどのアイテムでブロックを一気に砕く。ステージごとに形が変わる！", "en": "Triple balls, fireballs, lasers and more — smash bricks by the dozen. New shapes every stage!"}),
     ("slash", "⚔️", {"ja": "図形スラッシュ", "en": "Shape Slash"},
      {"ja": "なぞって切る！ まとめて切るとコンボ。爆弾には注意。", "en": "Swipe to slice! Cut many at once for combos. Watch out for bombs."}),
     ("coin", "🪙", {"ja": "コインラッシュ", "en": "Coin Rush"},

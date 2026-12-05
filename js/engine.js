@@ -79,6 +79,15 @@
     c.fillStyle = on ? '#ff4d6d' : 'rgba(255,255,255,.2)'; c.fill(); c.restore();
   };
   E.drawHearts = function (c, right, y, n, max) { for (var i = 0; i < max; i++) E.drawHeart(c, right - 10 - (max - 1 - i) * 24, y, 19, i < n); };
+  // 画面下の操作エリア（指でバーを隠さないため、バーより下をなぞって操作する）
+  E.drawTouchZone = function (c, top, active) {
+    var W = E.W, H = E.H;
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, top, W, H - top);
+    c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.moveTo(0, top); c.lineTo(W, top); c.stroke(); c.setLineDash([]);
+    c.fillStyle = 'rgba(255,255,255,' + (active ? 0.22 : 0.4) + ')'; c.font = '700 15px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(E.T({ ja: '◀  ここを指でなぞって操作  ▶', en: '◀  Slide here to move  ▶' }), W / 2, top + 34);
+    if (E.down && E.py > top) { c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(E.px, E.py, 30, 0, 6.283); c.fill(); }
+  };
   E.drawDots = function (c, right, y, n, max, color) {
     for (var i = 0; i < max; i++) { c.fillStyle = i < n ? (color || '#ffd166') : 'rgba(255,255,255,.2)'; c.beginPath(); c.arc(right - 8 - (max - 1 - i) * 22, y, 7, 0, 6.283); c.fill(); }
   };
@@ -236,7 +245,7 @@
     starSoundT.forEach(clearTimeout); starSoundT = [];
     for (var i = 0; i < E.clearRating; i++) (function (i) { starSoundT.push(setTimeout(function () { E.sfx(880 + i * 220, 0.18, 'triangle', 0.07, 1.5); }, (0.2 + i * 0.1) * E.phaseMax * 1000 + 120)); })(i);
   };
-  function beginStage() { G.setupStage(E); E.state = 'intro'; E.waitTap = !!(G.newItems && G.newItems(E).length); E.phaseMax = E.phaseT = E.waitTap ? 1 : 1.4; E.sfx(392, 0.12, 'square', 0.05); E.sfx(523, 0.22, 'square', 0.05, 0, 0.13); }
+  function beginStage() { G.setupStage(E); E.state = 'intro'; E.waitTap = !!(G.tapStart || (G.newItems && G.newItems(E).length)); E.phaseMax = E.phaseT = E.waitTap ? 1 : 1.4; E.sfx(392, 0.12, 'square', 0.05); E.sfx(523, 0.22, 'square', 0.05, 0, 0.13); }
 
   /* ---- 画面・UI ---- */
   var cv, ctx, ov, $score, $best, G, last = 0, scale = 1, dpr = 1;

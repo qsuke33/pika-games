@@ -64,10 +64,12 @@
     }
   }
 
+  var PY = 560; // 財布の高さ（指で隠れないよう高めに置き、下は操作エリア）
   E.run({
     id: 'coin', emoji: '🪙', STAGES: 10,
     name: { ja: 'コインラッシュ', en: 'Coin Rush' },
-    howto: { ja: '指（マウス・←→キー）で財布を動かしてお金をキャッチ！<br>目標の金額を貯めるとステージクリア。コンボ25でフィーバー、一万円札も降ってくる！<br>爆弾・請求書・氷・ニセコインに注意。全10ステージ！', en: 'Move the wallet with your finger, mouse or ← → and catch the money!<br>Save the target amount to clear the stage. A 25 combo starts FEVER — even ¥10,000 bills fall!<br>Watch out for bombs, invoices, ice and fake coins. 10 stages in all!' },
+    tapStart: true,
+    howto: { ja: '財布の下の操作エリアを指でなぞって（マウス・←→キーでもOK）財布を動かし、お金をキャッチ！<br>目標の金額を貯めるとステージクリア。コンボ25でフィーバー、一万円札も降ってくる！<br>爆弾・請求書・氷・ニセコインに注意。全10ステージ！', en: 'Slide your finger in the strip below the wallet (or use a mouse or ← →) to move it and catch the money!<br>Save the target amount to clear the stage. A 25 combo starts FEVER — even ¥10,000 bills fall!<br>Watch out for bombs, invoices, ice and fake coins. 10 stages in all!' },
     init: function (E) { this.x = this.tx = E.W / 2; this.life = 3; this.combo = 0; this.drain = false; this.nextFever = 25; this.fever = 0; },
     setupStage: function (E) {
       var k = E.stage;
@@ -97,7 +99,7 @@
       this.items.push({ type: type, x: E.rnd(30, E.W - 30), y: -24, vy: (this.fall + E.rnd(0, 70)) * (isBill ? 0.62 : 1), rot: Math.random() * 6, sway: isBill ? E.rnd(40, 70) : 0, ph: Math.random() * 6 });
     },
     update: function (dt, E) {
-      var s = this, py = E.H - 70, k = E.stage;
+      var s = this, py = PY, k = E.stage;
       // 財布の移動（凍っているとゆっくり）
       if (E.keys.ArrowLeft) s.tx = s.x - 40; if (E.keys.ArrowRight) s.tx = s.x + 40;
       var follow = s.frozen > 0 ? Math.min(1, dt * 2.2) : 1; if (E.keys.ArrowLeft || E.keys.ArrowRight) follow = s.frozen > 0 ? 0.08 : 0.35;
@@ -123,7 +125,7 @@
         if (it.y > py - 22 && it.y < py + 22 && Math.abs(it.x - s.x) < 44 + rr * 0.4) {
           s.items.splice(i, 1); s.catchItem(it, E, py);
           if (E.state !== 'play') return;
-        } else if (it.y > E.H + 30) { s.items.splice(i, 1); if (MONEY[it.type] && s.fever <= 0 && s.combo > 0) s.drain = true; }
+        } else if (it.y > PY + 50) { s.items.splice(i, 1); if (MONEY[it.type] && s.fever <= 0 && s.combo > 0) s.drain = true; }
       }
     },
     catchItem: function (it, E, py) {
@@ -164,12 +166,12 @@
       }
     },
     clear: function (E) {
-      var s = this, py = E.H - 70, extra = Math.max(0, s.earned - s.goal);
+      var s = this, py = PY, extra = Math.max(0, s.earned - s.goal);
       s.items.forEach(function (it) { if (!MONEY[it.type]) E.burst(it.x, it.y, '#888', 10, 120, 3); else { E.burst(it.x, it.y, '#ffd166', 10, 200, 3); E.addScore(MONEY[it.type].v); } });
       s.items = []; s.frozen = 0; s.fever = 0; E.burst(s.x, py, '#ffe066', 40, 360, 4);
       var fb = 0;
-      if (s.life < 3) { s.life++; E.text(E.W / 2, E.H - 140, T({ ja: 'ライフ +1', en: 'LIFE +1' }), '#ff8aa0', 26); }
-      else { fb = 500 * E.stage; E.text(E.W / 2, E.H - 140, T({ ja: 'ライフ満タンボーナス！', en: 'FULL LIFE BONUS!' }), '#ff8aa0', 24); }
+      if (s.life < 3) { s.life++; E.text(E.W / 2, PY - 90, T({ ja: 'ライフ +1', en: 'LIFE +1' }), '#ff8aa0', 26); }
+      else { fb = 500 * E.stage; E.text(E.W / 2, PY - 90, T({ ja: 'ライフ満タンボーナス！', en: 'FULL LIFE BONUS!' }), '#ff8aa0', 24); }
       E.stageClear(200 * E.stage + extra + fb, s.hitHere === 0 ? 3 : s.hitHere === 1 ? 2 : 1);
     },
     draw: function (c, E) {
@@ -178,12 +180,13 @@
       g.addColorStop(0, fv ? '#5a1650' : '#0f2a2a'); g.addColorStop(1, fv ? '#a8336b' : E.hsl(150 - E.stage * 6, 45, 20)); c.fillStyle = g; c.fillRect(-20, -20, E.W + 40, E.H + 40);
       if (!s.items) return;
       s.items.forEach(function (it) { drawItem(c, it, E.t); });
-      var x = s.x, y = E.H - 70;
+      var x = s.x, y = PY;
       c.save(); if (s.hurt > 0) c.globalAlpha = 0.5 + 0.5 * Math.sin(E.t * 40);
       c.fillStyle = '#e8743b'; c.beginPath(); c.roundRect ? c.roundRect(x - 44, y - 18, 88, 44, 10) : c.rect(x - 44, y - 18, 88, 44); c.fill();
       c.fillStyle = '#c45a26'; c.fillRect(x - 44, y - 18, 88, 12); c.fillStyle = '#ffd166'; c.beginPath(); c.arc(x + 28, y + 6, 6, 0, 6.283); c.fill();
       if (s.frozen > 0) { c.fillStyle = 'rgba(170,225,255,.6)'; c.fillRect(x - 50, y - 24, 100, 56); c.strokeStyle = '#e8f7ff'; c.lineWidth = 2; c.strokeRect(x - 50, y - 24, 100, 56); }
       c.restore();
+      E.drawTouchZone(c, PY + 50, E.down);
       if (E.state === 'title') return;
       var y0 = E.HUD_H + 20, mul = 1 + Math.floor(s.combo / 10);
       E.outlined(c, Math.floor(s.combo) + ' COMBO' + (mul > 1 ? '  ×' + mul : ''), 14, y0, 18, s.drain ? '#ff9a9a' : '#fff', 'left');
