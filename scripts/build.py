@@ -13,7 +13,7 @@ LEAD = {
 }
 GAMES = [
     ("chain", "💥", {"ja": "連鎖バースト", "en": "Chain Burst"},
-     {"ja": "タップは1回だけ。爆発が次々に連鎖して、画面じゅうの玉がはじける！", "en": "One tap. Watch the blast chain across the screen and pop every orb!"}),
+     {"ja": "3回のタップで爆発を連鎖させて、画面じゅうの玉をはじけさせよう！", "en": "Three taps. Set off blasts that chain across the screen and pop every orb!"}),
     ("brick", "🧱", {"ja": "ブロッククラッシュ", "en": "Brick Crush"},
      {"ja": "玉が3倍に増えて、ブロックが一気に砕け散る。", "en": "Triple your balls and smash bricks by the dozen."}),
     ("slash", "⚔️", {"ja": "図形スラッシュ", "en": "Shape Slash"},
