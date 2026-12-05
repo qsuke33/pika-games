@@ -17,7 +17,7 @@ GAMES = [
     ("brick", "🧱", {"ja": "ブロッククラッシュ", "en": "Brick Crush"},
      {"ja": "玉が3倍、貫通ファイア、レーザーなどのアイテムでブロックを一気に砕く。ステージごとに形が変わる！", "en": "Triple balls, fireballs, lasers and more — smash bricks by the dozen. New shapes every stage!"}),
     ("slash", "⚔️", {"ja": "図形スラッシュ", "en": "Shape Slash"},
-     {"ja": "なぞって切る！ まとめて切るとコンボ。爆弾には注意。", "en": "Swipe to slice! Cut many at once for combos. Watch out for bombs."}),
+     {"ja": "なぞって切る！ まとめて切るとコンボ。雷やスローなど光るアイテムも切ってパワーアップ。爆弾には注意。", "en": "Swipe to slice! Cut many at once for combos. Slice glowing items for lightning, slow-mo and more. Watch out for bombs."}),
     ("coin", "🪙", {"ja": "コインラッシュ", "en": "Coin Rush"},
      {"ja": "財布でお金をキャッチ。お札も降ってくる！ コンボ25でフィーバー。請求書や氷に注意。", "en": "Catch money with your wallet — bills too! A 25 combo starts FEVER. Watch out for invoices and ice."}),
     ("dash", "🏃", {"ja": "タップダッシュ", "en": "Tap Dash"},
