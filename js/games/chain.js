@@ -26,7 +26,7 @@
     if (kind === 'ring') { c.arc(x, y, r * 1.1, 0, 6.283); c.moveTo(x + r * 0.55, y); c.arc(x, y, r * 0.55, 0, 6.283, true); return; } // 真ん中に穴のある輪
     if (kind === 'cross') { var w = r * 0.42, l = r * 1.15; c.moveTo(x - w, y - l); c.lineTo(x + w, y - l); c.lineTo(x + w, y - w); c.lineTo(x + l, y - w); c.lineTo(x + l, y + w); c.lineTo(x + w, y + w); c.lineTo(x + w, y + l); c.lineTo(x - w, y + l); c.lineTo(x - w, y + w); c.lineTo(x - l, y + w); c.lineTo(x - l, y - w); c.lineTo(x - w, y - w); c.closePath(); }
   }
-  var TRI_LEN = 150, STAR_R = 92, RING_R = 110, RING_W = 16; // 三角のビームの長さ・星の大きさ（とがった先まで）・輪の広がる半径と太さ
+  var TRI_LEN = 150, STAR_R = 92, RING_R0 = 60, RING_R = 120, RING_W = 16; // 三角のビームの長さ・星の大きさ（とがった先まで）・輪の出はじめと広がりきった半径・輪の太さ
   // 星形の爆発の中にあるか（玉の半径ぶん、少し甘めに判定）
   function inStar(dx, dy, R, rot, pad) {
     var d = Math.hypot(dx, dy); if (d < R * 0.4 + pad) return true; if (d > R + pad) return false;
@@ -113,8 +113,8 @@
           b.len = b.max * Math.min(1, b.t / 0.15); b.alpha = b.t < 0.65 ? 1 : 1 - (b.t - 0.65) / 0.2;
           if (b.t > 0.85) { s.blasts.splice(i, 1); continue; }
         } else {
-          if (b.kind === 'ring') { // 輪：0.7秒で外へ広がり、そのまま消える
-            b.r = RING_R * Math.min(1, b.t / 0.7); b.alpha = b.t < 0.7 ? 1 : 1 - (b.t - 0.7) / 0.25;
+          if (b.kind === 'ring') { // 輪：半径 RING_R0 で現れて0.7秒で外へ広がり、そのまま消える（内側の穴は当たらない）
+            b.r = RING_R0 + (RING_R - RING_R0) * Math.min(1, b.t / 0.7); b.alpha = b.t < 0.7 ? 1 : 1 - (b.t - 0.7) / 0.25;
             if (b.t > 0.95) { s.blasts.splice(i, 1); continue; }
           } else {
             var R = b.kind === 'star' ? STAR_R : b.tap ? s.BR : 44;
