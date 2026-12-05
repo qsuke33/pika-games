@@ -1,19 +1,19 @@
 /* 連鎖バースト：1ステージ3回のタップで爆発を起こし、ただよう玉を連鎖させて割る。全10ステージ。
-   玉の形ごとに爆発の形が違う（丸＝円、十字＝縦横ビーム、星＝5方向の光線、三角＝3方向、ひし形＝大きな四角） */
+   玉の形ごとに爆発の形が違う（丸＝円、十字＝縦横ビーム、星＝星形に広がる、三角＝3方向のビーム、輪＝大きな輪が外へ広がる） */
 (function () {
   var KINDS = {
     circle:  { h: 335, name: { ja: '丸：まるく広がる', en: 'Circle: round blast' } },
     cross:   { h: 190, name: { ja: '十字：縦と横にビーム！', en: 'Cross: beams up, down & sideways!' } },
-    star:    { h: 48,  name: { ja: '星：5方向に光線！', en: 'Star: rays in 5 directions!' } },
+    star:    { h: 48,  name: { ja: '星：星の形に広がる！', en: 'Star: a star-shaped blast!' } },
     tri:     { h: 105, name: { ja: '三角：3方向にビーム', en: 'Triangle: 3-way beams' } },
-    diamond: { h: 280, name: { ja: 'ひし形：大きな爆発', en: 'Diamond: huge blast' } }
+    ring:    { h: 280, name: { ja: '輪：大きな輪が外へ広がる', en: 'Ring: a wide ring spreads out' } }
   };
   // ステージごとの出現割合（新しい形は少しずつ登場）
   function mix(k) {
     if (k <= 2) return { circle: 7, cross: 3 };
     if (k <= 4) return { circle: 5, cross: 3, star: 2 };
-    if (k <= 6) return { circle: 4, cross: 2, star: 2, tri: 2, diamond: 1 };
-    return { circle: 3, cross: 2, star: 2, tri: 2, diamond: 2 };
+    if (k <= 6) return { circle: 4, cross: 2, star: 2, tri: 2, ring: 1 };
+    return { circle: 3, cross: 2, star: 2, tri: 2, ring: 2 };
   }
   function firstStage(kind) { for (var k = 1; k <= 10; k++) if (mix(k)[kind]) return k; }
   function pickKind(k) { var m = mix(k), tot = 0, x; for (x in m) tot += m[x]; var r = Math.random() * tot; for (x in m) { r -= m[x]; if (r < 0) return x; } return 'circle'; }
@@ -23,13 +23,21 @@
     if (kind === 'circle') { c.arc(x, y, r, 0, 6.283); return; }
     if (kind === 'star') { for (var i = 0; i < 10; i++) { var a = rot + i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * 0.5 : r * 1.25; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); return; }
     if (kind === 'tri') { for (i = 0; i < 3; i++) { a = rot + i * 2.094 - Math.PI / 2; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3); } c.closePath(); return; }
-    if (kind === 'diamond') { for (i = 0; i < 4; i++) { a = i * Math.PI / 2; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r * 1.25, y + Math.sin(a) * r * 1.25); } c.closePath(); return; }
+    if (kind === 'ring') { c.arc(x, y, r * 1.1, 0, 6.283); c.moveTo(x + r * 0.55, y); c.arc(x, y, r * 0.55, 0, 6.283, true); return; } // 真ん中に穴のある輪
     if (kind === 'cross') { var w = r * 0.42, l = r * 1.15; c.moveTo(x - w, y - l); c.lineTo(x + w, y - l); c.lineTo(x + w, y - w); c.lineTo(x + l, y - w); c.lineTo(x + l, y + w); c.lineTo(x + w, y + w); c.lineTo(x + w, y + l); c.lineTo(x - w, y + l); c.lineTo(x - w, y + w); c.lineTo(x - l, y + w); c.lineTo(x - l, y - w); c.lineTo(x - w, y - w); c.closePath(); }
+  }
+  var TRI_LEN = 150, STAR_R = 92, RING_R = 110, RING_W = 16; // 三角のビームの長さ・星の大きさ（とがった先まで）・輪の広がる半径と太さ
+  // 星形の爆発の中にあるか（玉の半径ぶん、少し甘めに判定）
+  function inStar(dx, dy, R, rot, pad) {
+    var d = Math.hypot(dx, dy); if (d < R * 0.4 + pad) return true; if (d > R + pad) return false;
+    var a = Math.atan2(dy, dx) - (rot - Math.PI / 2), seg = Math.PI / 5; a = ((a % (2 * seg)) + 2 * seg) % (2 * seg); // とがった先からの角度
+    var f = a <= seg ? a / seg : (2 * seg - a) / seg; // 0：とがった先 → 1：へこみ
+    return d < R + (R * 0.4 - R) * f + pad;
   }
   // 爆発の向き（ビーム系）
   function rays(kind, rot) {
     if (kind === 'cross') return [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
-    var n = kind === 'star' ? 5 : kind === 'tri' ? 3 : 0, out = [];
+    var n = kind === 'tri' ? 3 : 0, out = [];
     for (var i = 0; i < n; i++) out.push(rot - Math.PI / 2 + i * 6.283 / n);
     return out;
   }
@@ -79,7 +87,8 @@
     hits: function (b, o) {
       var dx = o.x - b.x, dy = o.y - b.y;
       if (b.kind === 'circle') return b.r > 4 && dx * dx + dy * dy < (b.r + o.r) * (b.r + o.r);
-      if (b.kind === 'diamond') return b.r > 4 && Math.abs(dx) + Math.abs(dy) < b.r + o.r * 1.4;
+      if (b.kind === 'ring') return b.r > 4 && Math.abs(Math.hypot(dx, dy) - b.r) < RING_W / 2 + o.r; // 輪のふちに触れたら
+      if (b.kind === 'star') return b.r > 4 && inStar(dx, dy, b.r, b.rot, o.r);
       // ビーム：中心から各方向へ長さ b.len、太さ 9
       for (var i = 0; i < b.dirs.length; i++) {
         var ux = Math.cos(b.dirs[i]), uy = Math.sin(b.dirs[i]), t = dx * ux + dy * uy;
@@ -90,8 +99,8 @@
     },
     explode: function (o, E) {
       var s = this, b = { kind: o.kind, x: o.x, y: o.y, r: 0, t: 0, h: o.h, rot: o.rot };
-      if (o.kind === 'cross' || o.kind === 'star' || o.kind === 'tri') {
-        b.dirs = rays(o.kind, o.rot); b.max = o.kind === 'cross' ? 240 : o.kind === 'star' ? 140 : 110; b.len = 0;
+      if (o.kind === 'cross' || o.kind === 'tri') {
+        b.dirs = rays(o.kind, o.rot); b.max = o.kind === 'cross' ? 240 : TRI_LEN; b.len = 0;
         E.sfx(o.kind === 'cross' ? 1200 : 900, 0.18, 'sawtooth', 0.04, 0.4);
       }
       s.blasts.push(b);
@@ -104,11 +113,16 @@
           b.len = b.max * Math.min(1, b.t / 0.15); b.alpha = b.t < 0.65 ? 1 : 1 - (b.t - 0.65) / 0.2;
           if (b.t > 0.85) { s.blasts.splice(i, 1); continue; }
         } else {
-          var R = b.kind === 'diamond' ? 70 : b.tap ? s.BR : 44;
-          b.r = b.t < 0.25 ? R * (b.t / 0.25) : b.t < 1.3 ? R : R * (1 - (b.t - 1.3) / 0.35);
-          if (b.t > 1.65) { s.blasts.splice(i, 1); continue; }
+          if (b.kind === 'ring') { // 輪：0.7秒で外へ広がり、そのまま消える
+            b.r = RING_R * Math.min(1, b.t / 0.7); b.alpha = b.t < 0.7 ? 1 : 1 - (b.t - 0.7) / 0.25;
+            if (b.t > 0.95) { s.blasts.splice(i, 1); continue; }
+          } else {
+            var R = b.kind === 'star' ? STAR_R : b.tap ? s.BR : 44;
+            b.r = b.t < 0.25 ? R * (b.t / 0.25) : b.t < 1.1 ? R : R * (1 - (b.t - 1.1) / 0.35);
+            if (b.t > 1.45) { s.blasts.splice(i, 1); continue; }
+          }
         }
-        if (b.dirs && b.alpha < 0.5) continue;
+        if ((b.dirs || b.kind === 'ring') && b.alpha < 0.5) continue;
         for (var j = s.orbs.length - 1; j >= 0; j--) {
           var o = s.orbs[j];
           if (s.hits(b, o)) {
@@ -149,9 +163,13 @@
           });
           var rg0 = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, 26); rg0.addColorStop(0, '#fff'); rg0.addColorStop(1, 'rgba(0,0,0,0)');
           c.fillStyle = rg0; c.beginPath(); c.arc(b.x, b.y, 26, 0, 6.283); c.fill(); c.globalAlpha = 1;
-        } else if (b.kind === 'diamond') {
-          c.fillStyle = E.hsl(b.h, 90, 55); c.globalAlpha = 0.75; shapePath(c, 'diamond', b.x, b.y, Math.max(1, b.r) / 1.25, 0); c.fill();
-          c.fillStyle = E.hsl(b.h, 100, 85); c.globalAlpha = 0.6; shapePath(c, 'diamond', b.x, b.y, Math.max(1, b.r) / 2.2, 0); c.fill(); c.globalAlpha = 1;
+        } else if (b.kind === 'star') {
+          c.fillStyle = E.hsl(b.h, 95, 55); c.globalAlpha = 0.8; shapePath(c, 'star', b.x, b.y, Math.max(1, b.r) / 1.25, b.rot); c.fill();
+          c.fillStyle = E.hsl(b.h, 100, 88); c.globalAlpha = 0.7; shapePath(c, 'star', b.x, b.y, Math.max(1, b.r) / 2.4, b.rot); c.fill(); c.globalAlpha = 1;
+        } else if (b.kind === 'ring') {
+          c.globalAlpha = Math.max(0, b.alpha);
+          c.strokeStyle = E.hsl(b.h, 95, 58); c.lineWidth = RING_W + 8; c.beginPath(); c.arc(b.x, b.y, Math.max(1, b.r), 0, 6.283); c.stroke();
+          c.strokeStyle = E.hsl(b.h, 100, 88); c.lineWidth = 5; c.beginPath(); c.arc(b.x, b.y, Math.max(1, b.r), 0, 6.283); c.stroke(); c.globalAlpha = 1;
         } else {
           var rg = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, Math.max(1, b.r));
           rg.addColorStop(0, E.hsl(b.h, 100, 85)); rg.addColorStop(0.6, E.hsl(b.h, 90, 55)); rg.addColorStop(1, 'rgba(0,0,0,0)');
