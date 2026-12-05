@@ -25,7 +25,7 @@ GAMES = [
     ("stack", "🏗️", {"ja": "タワースタック", "en": "Tower Stack"},
      {"ja": "動くブロックをタップで落として積み上げる。ぴったり重ねて PERFECT！ 空の上まで積み上げよう。", "en": "Tap to drop sliding blocks and build a tower. Line them up for PERFECT — stack all the way to space!"}),
     ("beat", "🥁", {"ja": "ビートタップ", "en": "Beat Tap"},
-     {"ja": "流れてくるノーツを線の上でタップ。リズムに乗って曲を演奏しきろう！ テンポもどんどん上がる。", "en": "Tap the notes as they cross the line. Ride the rhythm and play the whole song — the tempo keeps rising!"}),
+     {"ja": "流れてくるノーツを線の上でタップして、クラシックの名曲を演奏しよう！ 長押しや同時押しも登場。", "en": "Tap the notes as they cross the line and play famous classical pieces! Hold and double notes join in later."}),
     ("shooter", "🚀", {"ja": "スターブラスター", "en": "Star Blaster"},
      {"ja": "自動で撃ちまくる宇宙シューティング。敵を倒してボスに挑め！ 指で機体が隠れない操作。", "en": "An auto-firing space shooter. Blast the waves and take on the boss! Controls that never hide your ship."}),
 ]

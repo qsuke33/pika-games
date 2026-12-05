@@ -251,7 +251,7 @@
     }
   }
   function introReady() { return E.phaseMax - E.phaseT >= 0.6; }
-  function startFromIntro() { if (E.state !== 'intro' || !E.waitTap || !introReady()) return false; E.waitTap = false; E.state = 'play'; E.skipUp = true; E.sfx(660, 0.1, 'square', 0.05, 1.5); return true; }
+  function startFromIntro() { if (E.state !== 'intro' || !E.waitTap || !introReady()) return false; E.waitTap = false; E.state = 'play'; E.sfx(660, 0.1, 'square', 0.05, 1.5); return true; }
   var starSoundT = [];
   E.stageClear = function (bonus, rating) {
     if (E.state !== 'play') return;
@@ -334,7 +334,7 @@
     var dt = Math.min(0.033, (ts - last) / 1000 || 0); last = ts;
     E.t += dt;
     if (E.state === 'play') G.update(dt, E);
-    else if (E.state === 'intro') { E.phaseT = Math.max(0, E.phaseT - dt); if (E.phaseT <= 0 && !E.waitTap) E.state = 'play'; }
+    else if (E.state === 'intro') { E.phaseT = Math.max(0, E.phaseT - dt); if (G.introUpdate) G.introUpdate(dt, E); if (E.phaseT <= 0 && !E.waitTap) E.state = 'play'; }
     else if (E.state === 'clear') {
       E.phaseT -= dt;
       if (Math.random() < dt * 3) E.firework(E.rnd(60, W - 60), E.rnd(150, 400));
@@ -365,17 +365,17 @@
     mb.addEventListener('click', function () { muted = !muted; localStorage.setItem('pika-mute', muted ? '1' : '0'); setMute(); });
     setMute();
     fit(); window.addEventListener('resize', fit);
-    cv.addEventListener('pointerdown', function (e) { e.preventDefault(); var p = pt(e); E.down = true; E.px = p.x; E.py = p.y; try { cv.setPointerCapture(e.pointerId); } catch (x) {} var nv = navHit(p.x, p.y); if (nv) { E.skipUp = true; E.down = false; E.jumpStage(E.stage + nv); return; } if (E.state === 'intro') { startFromIntro(); return; } if (E.state === 'play' && G.onDown) G.onDown(p.x, p.y, E); });
+    cv.addEventListener('pointerdown', function (e) { e.preventDefault(); var p = pt(e); E.down = true; E.px = p.x; E.py = p.y; try { cv.setPointerCapture(e.pointerId); } catch (x) {} var nv = navHit(p.x, p.y); if (nv) { E.skipUp = true; E.down = false; E.jumpStage(E.stage + nv); return; } if (E.state === 'intro') { if (startFromIntro()) E.skipUp = true; return; } if (E.state === 'play' && G.onDown) G.onDown(p.x, p.y, E, e.pointerId); });
     cv.addEventListener('pointermove', function (e) { var p = pt(e); E.px = p.x; E.py = p.y; if ((E.state === 'play' || E.state === 'intro') && G.onMove) G.onMove(p.x, p.y, E, e.pointerType === 'mouse' && !E.down); });
-    var up = function (e) { var p = pt(e); E.down = false; if (E.skipUp) { E.skipUp = false; return; } if (E.state === 'play' && G.onUp) G.onUp(p.x, p.y, E); };
+    var up = function (e) { var p = pt(e); E.down = false; if (E.skipUp) { E.skipUp = false; return; } if (E.state === 'play' && G.onUp) G.onUp(p.x, p.y, E, e.pointerId); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     E.keys = {};
     document.addEventListener('keydown', function (e) {
       if (E.state !== 'play') { if ((e.key === 'Enter' || e.key === ' ') && E.state === 'intro') { e.preventDefault(); startFromIntro(); return; } if ((e.key === 'Enter' || e.key === ' ') && !ov.hidden) { e.preventDefault(); if (E.state === 'over') cont(); else start(); } return; }
-      E.keys[e.key] = true; if (G.onKey) G.onKey(e.key, E);
+      E.keys[e.key] = true; if (G.onKey) G.onKey(e.key, E, e);
       if (/^Arrow/.test(e.key) || e.key === ' ') e.preventDefault();
     });
-    document.addEventListener('keyup', function (e) { E.keys[e.key] = false; });
+    document.addEventListener('keyup', function (e) { E.keys[e.key] = false; if (E.state === 'play' && G.onKeyUp) G.onKeyUp(e.key, E); });
     if (G.setup) G.setup(E);
     showOverlay('title');
     requestAnimationFrame(frame);
