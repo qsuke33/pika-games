@@ -19,7 +19,7 @@ GAMES = [
     ("slash", "⚔️", {"ja": "図形スラッシュ", "en": "Shape Slash"},
      {"ja": "なぞって切る！ 一度にまとめて切るとコンボ。爆弾には注意。", "en": "Swipe to slice! Cut many at once for combos. Watch out for bombs."}),
     ("coin", "🪙", {"ja": "コインラッシュ", "en": "Coin Rush"},
-     {"ja": "財布でコインをキャッチ。25連続でフィーバー、コインの雨！", "en": "Catch coins with your wallet. 25 in a row starts a coin-shower FEVER!"}),
+     {"ja": "財布でコインをキャッチ。コンボをためて25でフィーバー、コインの雨！", "en": "Catch coins with your wallet. Build a 25 combo for a coin-shower FEVER!"}),
     ("dash", "🏃", {"ja": "タップダッシュ", "en": "Tap Dash"},
      {"ja": "タップでジャンプ、2段ジャンプも。どこまで走れる？", "en": "Tap to jump, tap again to double-jump. How far can you run?"}),
 ]
