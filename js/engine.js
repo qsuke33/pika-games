@@ -185,8 +185,8 @@
   function drawBanner(c) {
     var k, a;
     if (E.state === 'intro') {
-      k = 1 - E.phaseT / E.phaseMax; a = Math.min(1, E.phaseT * 4);
-      var nn = G.newItems ? G.newItems(E).length : 0; c.fillStyle = 'rgba(0,0,0,' + (0.4 * a) + ')'; c.fillRect(0, H / 2 - 80, W, 160 + nn * 38);
+      k = 1 - E.phaseT / E.phaseMax; a = E.waitTap ? 1 : Math.min(1, E.phaseT * 4);
+      var nn = G.newItems ? G.newItems(E).length : 0; c.fillStyle = 'rgba(0,0,0,' + (0.4 * a) + ')'; c.fillRect(0, H / 2 - 80, W, 160 + nn * 38 + (E.waitTap ? 44 : 0));
       var sc = k < 0.15 ? 0.6 + k / 0.15 * 0.4 : 1; c.save(); c.globalAlpha = a; c.translate(W / 2, H / 2 - 22); c.scale(sc, sc);
       var fin = E.stage === G.STAGES;
       outlined(c, (fin ? 'FINAL ' : '') + 'STAGE ' + E.stage, 0, 0, 44, fin ? '#ffd166' : '#fff');
@@ -201,6 +201,8 @@
         if (n.icon) n.icon(c, 104, yy);
         outlined(c, n.text, 126, yy, 15, '#fff', 'left');
       });
+      // 説明があるステージは、読み終わってタップするまで始めない
+      if (E.waitTap && introReady()) { c.globalAlpha = 0.8 + 0.2 * Math.sin(E.t * 5); outlined(c, E.T({ ja: 'タップでスタート ▶', en: 'Tap to start ▶' }), W / 2, H / 2 + 92 + nn * 38, 20, '#ffd166'); }
       c.globalAlpha = 1;
     } else if (E.state === 'clear') {
       k = 1 - E.phaseT / E.phaseMax;
@@ -220,6 +222,8 @@
       if (k > 0.6 && E.stage < G.STAGES) outlined(c, E.T({ ja: '次は STAGE ', en: 'NEXT: STAGE ' }) + (E.stage + 1) + ' ▶', W / 2, H / 2 + 84, 16, '#7ef0c6');
     }
   }
+  function introReady() { return E.phaseMax - E.phaseT >= 0.6; }
+  function startFromIntro() { if (E.state !== 'intro' || !E.waitTap || !introReady()) return false; E.waitTap = false; E.state = 'play'; E.skipUp = true; E.sfx(660, 0.1, 'square', 0.05, 1.5); return true; }
   var starSoundT = [];
   E.stageClear = function (bonus, rating) {
     if (E.state !== 'play') return;
@@ -232,7 +236,7 @@
     starSoundT.forEach(clearTimeout); starSoundT = [];
     for (var i = 0; i < E.clearRating; i++) (function (i) { starSoundT.push(setTimeout(function () { E.sfx(880 + i * 220, 0.18, 'triangle', 0.07, 1.5); }, (0.2 + i * 0.1) * E.phaseMax * 1000 + 120)); })(i);
   };
-  function beginStage() { G.setupStage(E); E.state = 'intro'; E.phaseMax = E.phaseT = 1.4 + (G.newItems ? G.newItems(E).length * 0.9 : 0); E.sfx(392, 0.12, 'square', 0.05); E.sfx(523, 0.22, 'square', 0.05, 0, 0.13); }
+  function beginStage() { G.setupStage(E); E.state = 'intro'; E.waitTap = !!(G.newItems && G.newItems(E).length); E.phaseMax = E.phaseT = E.waitTap ? 1 : 1.4; E.sfx(392, 0.12, 'square', 0.05); E.sfx(523, 0.22, 'square', 0.05, 0, 0.13); }
 
   /* ---- 画面・UI ---- */
   var cv, ctx, ov, $score, $best, G, last = 0, scale = 1, dpr = 1;
@@ -294,7 +298,7 @@
     var dt = Math.min(0.033, (ts - last) / 1000 || 0); last = ts;
     E.t += dt;
     if (E.state === 'play') G.update(dt, E);
-    else if (E.state === 'intro') { E.phaseT -= dt; if (E.phaseT <= 0) E.state = 'play'; }
+    else if (E.state === 'intro') { E.phaseT = Math.max(0, E.phaseT - dt); if (E.phaseT <= 0 && !E.waitTap) E.state = 'play'; }
     else if (E.state === 'clear') {
       E.phaseT -= dt;
       if (Math.random() < dt * 3) E.firework(E.rnd(60, W - 60), E.rnd(150, 400));
@@ -325,13 +329,13 @@
     mb.addEventListener('click', function () { muted = !muted; localStorage.setItem('pika-mute', muted ? '1' : '0'); setMute(); });
     setMute();
     fit(); window.addEventListener('resize', fit);
-    cv.addEventListener('pointerdown', function (e) { e.preventDefault(); var p = pt(e); E.down = true; E.px = p.x; E.py = p.y; try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (E.state === 'play' && G.onDown) G.onDown(p.x, p.y, E); });
+    cv.addEventListener('pointerdown', function (e) { e.preventDefault(); var p = pt(e); E.down = true; E.px = p.x; E.py = p.y; try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (E.state === 'intro') { startFromIntro(); return; } if (E.state === 'play' && G.onDown) G.onDown(p.x, p.y, E); });
     cv.addEventListener('pointermove', function (e) { var p = pt(e); E.px = p.x; E.py = p.y; if ((E.state === 'play' || E.state === 'intro') && G.onMove) G.onMove(p.x, p.y, E, e.pointerType === 'mouse' && !E.down); });
-    var up = function (e) { var p = pt(e); E.down = false; if (E.state === 'play' && G.onUp) G.onUp(p.x, p.y, E); };
+    var up = function (e) { var p = pt(e); E.down = false; if (E.skipUp) { E.skipUp = false; return; } if (E.state === 'play' && G.onUp) G.onUp(p.x, p.y, E); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     E.keys = {};
     document.addEventListener('keydown', function (e) {
-      if (E.state !== 'play') { if ((e.key === 'Enter' || e.key === ' ') && !ov.hidden) { e.preventDefault(); start(); } return; }
+      if (E.state !== 'play') { if ((e.key === 'Enter' || e.key === ' ') && E.state === 'intro') { e.preventDefault(); startFromIntro(); return; } if ((e.key === 'Enter' || e.key === ' ') && !ov.hidden) { e.preventDefault(); start(); } return; }
       E.keys[e.key] = true; if (G.onKey) G.onKey(e.key, E);
       if (/^Arrow/.test(e.key) || e.key === ' ') e.preventDefault();
     });

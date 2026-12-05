@@ -48,7 +48,7 @@
     howto: { ja: 'タップ（スペースキー）でジャンプ。空中でもう1回跳べます。<br>障害物と穴をよけて、ゴールの旗まで走りきればステージクリア！<br>途中のアイテムで有利に。ライフ満タンでクリアすると特典つき。全10ステージ！', en: 'Tap (or Space) to jump — you can jump again mid-air.<br>Dodge obstacles and gaps and reach the goal flag to clear the stage!<br>Grab items on the way. Clear with full life for a reward. 10 stages in all!' },
     init: function (E) {
       this.lives = 3; this.gy = E.H - 140; this.startShield = false;
-      this.bg = []; for (var i = 0; i < 14; i++) this.bg.push({ x: E.rnd(0, E.W + 200), s: E.rnd(0.15, 0.45), y: E.rnd(0, 1), w: E.rnd(0.6, 1.4) });
+      this.bg = []; for (var i = 0; i < 14; i++) this.bg.push({ x0: i * 73 + E.rnd(0, 40), s: 0.15 + (i % 4) * 0.08, y: E.rnd(0, 1), w: E.rnd(0.6, 1.4), x: 0 });
       this.flakes = []; for (i = 0; i < 40; i++) this.flakes.push({ x: E.rnd(0, E.W), y: E.rnd(0, E.H), v: E.rnd(30, 80) });
     },
     setupStage: function (E) {
@@ -155,8 +155,7 @@
       s.groundEnd -= mv; s.ground = s.ground.filter(function (g) { return g.x + g.w > -50; });
       s.obs = s.obs.filter(function (o) { return o.x + (o.w || 30) > -50; }); s.stars = s.stars.filter(function (o) { return o.x > -30 && !o.got; });
       s.items = s.items.filter(function (o) { return o.x > -30 && !o.got; });
-      s.bg.forEach(function (b) { b.x -= mv * b.s; if (b.x < -160) { b.x = E.W + E.rnd(20, 200); b.y = E.rnd(0, 1); b.w = E.rnd(0.6, 1.4); } });
-      s.build(E);
+            s.build(E);
       p.vy += 2000 * dt; var ny = p.y + p.vy * dt;
       if (p.vy >= 0 && p.y <= s.gy && ny >= s.gy && s.onGround(p.x)) {
         if (p.jumps) { E.burst(p.x, s.gy, '#ffffff', 10, 140, 3); E.sfx(160, 0.06, 'triangle', 0.05); }
@@ -203,14 +202,16 @@
       }
     },
     drawBg: function (c, E, th, ti) {
-      var s = this, gy = s.gy;
+      var s = this, gy = s.gy, SPAN = E.W + 600, off = s.sd;
+      // 背景は決まった並びのまま、走った距離に合わせて流れるだけ（ちらつかない）
+      s.bg.forEach(function (b) { b.x = (((b.x0 - off * b.s) % SPAN) + SPAN) % SPAN - 300; });
       if (ti === 0) { // 丘と雲
         c.fillStyle = 'rgba(45,27,78,.35)'; s.bg.forEach(function (b, i) { if (i % 2) return; c.beginPath(); c.ellipse(b.x, gy + 10, 160 * b.w, 90 * b.w, 0, Math.PI, 0); c.fill(); });
         c.fillStyle = 'rgba(255,255,255,.5)'; s.bg.forEach(function (b, i) { if (!(i % 2)) return; c.beginPath(); c.ellipse(b.x, 140 + b.y * 180, 50 * b.w, 16, 0, 0, 6.283); c.fill(); });
       } else if (ti === 1) { // ビル街と星
-        c.fillStyle = '#fff'; for (var i = 0; i < 30; i++) { c.globalAlpha = 0.3 + 0.3 * Math.sin(E.t * 2 + i); c.fillRect((i * 97) % E.W, 110 + (i * 53) % 240, 2, 2); } c.globalAlpha = 1;
+        c.fillStyle = '#fff'; for (var i = 0; i < 30; i++) { c.globalAlpha = 0.3 + (i % 3) * 0.15; c.fillRect((((i * 97 - off * 0.04) % E.W) + E.W) % E.W, 110 + (i * 53) % 240, 2, 2); } c.globalAlpha = 1;
         s.bg.forEach(function (b) { var h = 120 + b.y * 200, w = 60 * b.w; c.fillStyle = '#121030'; c.fillRect(b.x, gy - h, w, h);
-          c.fillStyle = 'rgba(255,214,102,.55)'; for (var yy = gy - h + 12; yy < gy - 12; yy += 18) for (var xx = b.x + 8; xx < b.x + w - 8; xx += 14) if ((xx * 7 + yy * 3) % 5 > 1) c.fillRect(xx, yy, 6, 8); });
+          c.fillStyle = 'rgba(255,214,102,.55)'; var bi = Math.round(b.x0); for (var r = 0, yy = gy - h + 12; yy < gy - 12; yy += 18, r++) for (var q = 0, xx = b.x + 8; xx < b.x + w - 8; xx += 14, q++) if ((r * 7 + q * 3 + bi) % 5 > 1) c.fillRect(xx, yy, 6, 8); });
       } else if (ti === 2) { // 太陽と砂丘
         c.fillStyle = 'rgba(255,240,200,.9)'; c.beginPath(); c.arc(E.W - 90, 200, 46, 0, 6.283); c.fill();
         c.fillStyle = 'rgba(200,110,50,.45)'; s.bg.forEach(function (b) { c.beginPath(); c.ellipse(b.x, gy + 20, 190 * b.w, 70 * b.w, 0, Math.PI, 0); c.fill(); });
@@ -219,7 +220,7 @@
           c.fillStyle = '#fff'; c.beginPath(); c.moveTo(b.x - w * 0.3, gy - h * 0.7); c.lineTo(b.x, gy - h); c.lineTo(b.x + w * 0.3, gy - h * 0.7); c.fill(); });
         c.fillStyle = '#fff'; s.flakes.forEach(function (f) { f.y += f.v / 60; f.x -= 1; if (f.y > E.H) { f.y = E.HUD_H; f.x = E.rnd(0, E.W + 100); } if (f.x < 0) f.x += E.W; c.beginPath(); c.arc(f.x, f.y, 2, 0, 6.283); c.fill(); });
       } else { // 宇宙：星と惑星
-        c.fillStyle = '#fff'; for (i = 0; i < 50; i++) { c.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(E.t + i)); c.fillRect((i * 83) % E.W, 100 + (i * 61) % 420, 2, 2); } c.globalAlpha = 1;
+        c.fillStyle = '#fff'; for (i = 0; i < 50; i++) { c.globalAlpha = 0.35 + (i % 3) * 0.2; c.fillRect((((i * 83 - off * 0.03) % E.W) + E.W) % E.W, 100 + (i * 61) % 420, 2, 2); } c.globalAlpha = 1;
         s.bg.forEach(function (b, i) { if (i % 4) return; c.fillStyle = E.hsl(200 + i * 30, 70, 55); c.beginPath(); c.arc(b.x, 160 + b.y * 200, 26 * b.w, 0, 6.283); c.fill();
           c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 3; c.beginPath(); c.ellipse(b.x, 160 + b.y * 200, 44 * b.w, 10 * b.w, -0.3, 0, 6.283); c.stroke(); });
       }
