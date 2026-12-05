@@ -1,93 +1,200 @@
-/* コインラッシュ：財布でコインを集めて、ステージごとの目標額を貯めるとクリア。全10ステージ。
-   コンボはためた分が残り、取りこぼすと少しずつ減る（長くつなぐほど減りがゆっくり）。25ごとにフィーバー */
-E.run({
-  id: 'coin', emoji: '🪙', STAGES: 10,
-  name: { ja: 'コインラッシュ', en: 'Coin Rush' },
-  howto: { ja: '指（マウス・←→キー）で財布を動かしてコインをキャッチ！<br>目標の金額を貯めるとステージクリア。コンボがたまるほど高得点、25でフィーバー。<br>取りこぼすとコンボが少しずつ減ります。💣に3回当たると終わり。全10ステージ！', en: 'Move the wallet with your finger, mouse or ← → and catch coins!<br>Save the target amount to clear the stage. Bigger combos pay more; 25 starts FEVER.<br>Miss one and your combo slowly drains. Hit a bomb 3 times and it\'s over. 10 stages in all!' },
-  init: function (E) { this.x = E.W / 2; this.life = 3; this.combo = 0; this.drain = false; this.nextFever = 25; this.fever = 0; },
-  setupStage: function (E) {
-    var k = E.stage;
-    this.items = []; this.spawnT = 0.2; this.hurt = 0; this.earned = 0; this.hitHere = 0; this.fever = 0;
-    this.goal = 300 + (k - 1) * 200;
-    this.fall = 200 + k * 18; this.bombP = Math.min(0.32, 0.08 + k * 0.025); this.interval = Math.max(0.25, 0.72 - k * 0.035);
-  },
-  goalText: function (E) { return E.T({ ja: '¥' + this.goal.toLocaleString() + ' 貯めよう！', en: 'Save ¥' + this.goal.toLocaleString() + '!' }); },
-  progress: function (E) { var left = Math.max(0, this.goal - this.earned); return { v: this.earned / this.goal, text: E.T({ ja: 'あと ¥' + left.toLocaleString(), en: '¥' + left.toLocaleString() + ' to go' }) }; },
-  hudRight: function (c, E, x, y) { E.drawHearts(c, x, y, this.life, 3); },
-  onDown: function (x) { this.x = x; }, onMove: function (x) { this.x = x; },
-  update: function (dt, E) {
-    var s = this, py = E.H - 70;
-    if (E.keys.ArrowLeft) s.x -= 500 * dt; if (E.keys.ArrowRight) s.x += 500 * dt;
-    s.x = Math.max(40, Math.min(E.W - 40, s.x));
-    if (s.fever > 0) s.fever -= dt; if (s.hurt > 0) s.hurt -= dt;
-    // 取りこぼし後はコンボが少しずつ減る。ためたコンボが大きいほど減りがゆっくり
-    if (s.drain && s.fever <= 0) {
-      s.combo = Math.max(0, s.combo - 5 / (1 + s.combo / 12) * dt);
-      if (s.combo <= 0) s.drain = false;
-      s.nextFever = (Math.floor(s.combo / 25) + 1) * 25;
-    }
-    s.spawnT -= dt;
-    if (s.spawnT <= 0) {
-      s.spawnT = s.fever > 0 ? 0.07 : s.interval * E.rnd(0.8, 1.2);
-      var bomb = s.fever <= 0 && Math.random() < s.bombP;
-      var big = !bomb && Math.random() < 0.08;
-      s.items.push({ x: E.rnd(24, E.W - 24), y: -20, vy: s.fall + E.rnd(0, 70), bomb: bomb, v: big ? 100 : 10, r: big ? 18 : 13, rot: 0 });
-    }
-    for (var i = s.items.length - 1; i >= 0; i--) {
-      var it = s.items[i]; it.y += it.vy * dt; it.rot += dt * 5;
-      if (it.y > py - 20 && it.y < py + 20 && Math.abs(it.x - s.x) < 44 + it.r * 0.4) {
-        s.items.splice(i, 1);
-        if (it.bomb) {
-          s.life--; s.hitHere++; s.combo = Math.floor(s.combo / 2); s.drain = s.combo > 0; s.nextFever = (Math.floor(s.combo / 25) + 1) * 25; s.hurt = 0.5;
-          E.shake(12); E.boom(0.25); E.flash('#ff4d4d', 0.3); E.burst(it.x, it.y, '#ff7a00', 34, 420, 5);
-          if (s.life <= 0) return E.gameOver();
-        } else {
-          if (s.drain) { s.drain = false; if (s.combo >= 3) E.text(s.x, py - 70, E.T({ ja: 'セーフ！', en: 'SAVED!' }), '#7ef0c6', 20); }
-          s.combo = Math.floor(s.combo) + 1;
-          var mul = 1 + Math.floor(s.combo / 10), pts = it.v * mul * (s.fever > 0 ? 2 : 1);
-          s.earned += pts; E.addScore(pts); E.burst(it.x, py - 10, it.v > 10 ? '#fff2a8' : '#ffd166', it.v > 10 ? 28 : 12, 270, 3.5);
-          E.text(it.x, py - 40, '+' + pts, '#ffe066', 16 + Math.min(14, mul * 2));
-          E.sfx(800 + (s.combo % 20) * 40, 0.07, 'square', 0.05, 1.4);
-          if (s.combo >= s.nextFever) { s.nextFever += 25; s.fever = 5; E.text(E.W / 2, E.H / 2 - 60, 'FEVER!!', '#ff8ad8', 54); E.flash('#ffe8a8', 0.35); E.shake(8); E.sfx(523, 0.4, 'square', 0.06, 2); E.confetti(50); }
-          if (s.earned >= s.goal) return s.clear(E);
-        }
-      } else if (it.y > E.H + 30) { s.items.splice(i, 1); if (!it.bomb && s.fever <= 0 && s.combo > 0) s.drain = true; }
-    }
-  },
-  clear: function (E) {
-    var s = this, py = E.H - 70;
-    // 画面に残ったコインは財布に吸い込まれ、爆弾は消える
-    s.items.forEach(function (it) { if (it.bomb) E.burst(it.x, it.y, '#888', 10, 120, 3); else { E.burst(it.x, it.y, '#ffd166', 10, 200, 3); E.addScore(it.v); } });
-    s.items = []; E.burst(s.x, py, '#ffe066', 40, 360, 4);
-    if (s.life < 3) { s.life++; E.text(E.W / 2, E.H - 140, E.T({ ja: 'ライフ +1', en: 'LIFE +1' }), '#ff8aa0', 26); }
-    E.stageClear(200 * E.stage, s.hitHere === 0 ? 3 : s.hitHere === 1 ? 2 : 1);
-  },
-  draw: function (c, E) {
-    var s = this, fv = s.fever > 0;
-    var g = c.createLinearGradient(0, 0, 0, E.H);
-    g.addColorStop(0, fv ? '#5a1650' : '#0f2a2a'); g.addColorStop(1, fv ? '#a8336b' : E.hsl(150 - E.stage * 6, 45, 20)); c.fillStyle = g; c.fillRect(-20, -20, E.W + 40, E.H + 40);
-    if (!s.items) return;
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    s.items.forEach(function (it) {
-      if (it.bomb) { E.drawBomb(c, it.x, it.y, 14, E.t); return; }
-      var w = Math.abs(Math.cos(it.rot)) * it.r + 2;
-      c.fillStyle = it.v > 10 ? '#fff2a8' : '#ffc93c'; c.beginPath(); c.ellipse(it.x, it.y, w, it.r, 0, 0, 6.283); c.fill();
-      c.strokeStyle = '#c98a00'; c.lineWidth = 2; c.stroke();
-      if (w > it.r * 0.6) { c.fillStyle = '#a86e00'; c.font = '800 ' + (it.r) + 'px system-ui'; c.fillText(it.v > 10 ? '★' : '¥', it.x, it.y + 1); }
-    });
-    var x = s.x, y = E.H - 70;
-    c.save(); if (s.hurt > 0) c.globalAlpha = 0.5 + 0.5 * Math.sin(E.t * 40);
-    c.fillStyle = '#e8743b'; c.beginPath(); c.roundRect ? c.roundRect(x - 44, y - 18, 88, 44, 10) : c.rect(x - 44, y - 18, 88, 44); c.fill();
-    c.fillStyle = '#c45a26'; c.fillRect(x - 44, y - 18, 88, 12); c.fillStyle = '#ffd166'; c.beginPath(); c.arc(x + 28, y + 6, 6, 0, 6.283); c.fill(); c.restore();
-    if (E.state === 'title') return;
-    // コンボ表示（HUDの下）
-    var y0 = E.HUD_H + 20, mul = 1 + Math.floor(s.combo / 10);
-    E.outlined(c, Math.floor(s.combo) + ' COMBO' + (mul > 1 ? '  ×' + mul : ''), 14, y0, 18, s.drain ? '#ff9a9a' : '#fff', 'left');
-    var bw = 150;
-    c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(E.W - 14 - bw, y0 - 4, bw, 8);
-    if (fv) { c.fillStyle = '#ffe066'; c.fillRect(E.W - 14 - bw, y0 - 4, bw * s.fever / 5, 8); E.outlined(c, 'FEVER', E.W - 14 - bw - 6, y0, 13, '#ff8ad8', 'right'); }
-    else { c.fillStyle = s.drain ? 'rgba(255,138,216,' + (0.55 + 0.45 * Math.sin(E.t * 14)) + ')' : '#ff8ad8'; c.fillRect(E.W - 14 - bw, y0 - 4, bw * (s.combo % 25) / 25, 8);
-      E.outlined(c, E.T({ ja: 'フィーバー', en: 'FEVER' }), E.W - 14 - bw - 6, y0, 12, 'rgba(255,255,255,.7)', 'right'); }
-    if (s.drain && !fv) E.outlined(c, E.T({ ja: 'コンボ減少中… コインを取って止めよう', en: 'Combo draining… catch a coin to stop it' }), 14, y0 + 22, 13, '#ff9a9a', 'left');
+/* コインラッシュ：財布でお金を集めて、ステージごとの目標額を貯めるとクリア。全10ステージ。
+   お金：10円・100円・500円・千円札・一万円札（一万円札はフィーバー中だけ）
+   ペナルティ：爆弾（ライフ-1）・請求書（貯金が減る）・氷（財布がこおって遅くなる）・ニセコイン（コンボが0）
+   コンボはためた分が残り、取りこぼすと少しずつ減る。25ごとにフィーバー。フィーバー中に目標額に届いたら、フィーバーが終わるまで稼ぎ放題 */
+(function () {
+  var T = function (o) { return E.T(o); };
+  var MONEY = {
+    c10:    { v: 10,    r: 13, from: 1, name: { ja: '10円玉', en: '¥10 coin' } },
+    c100:   { v: 100,   r: 14, from: 1, name: { ja: '100円玉', en: '¥100 coin' } },
+    c500:   { v: 500,   r: 17, from: 2, name: { ja: '500円玉：大きく稼げる', en: '¥500 coin: big money' } },
+    b1000:  { v: 1000,  r: 20, from: 3, name: { ja: '千円札：ひらひら落ちてくる', en: '¥1,000 bill: flutters down' }, bill: true },
+    b10000: { v: 10000, r: 22, from: 99, name: { ja: '一万円札', en: '¥10,000 bill' }, bill: true }
+  };
+  var BAD = {
+    bomb:   { from: 1, name: { ja: '爆弾：ライフが減る', en: 'Bomb: lose a life' } },
+    invoice:{ from: 2, name: { ja: '請求書：貯金が減る！', en: 'Invoice: you pay money!' } },
+    ice:    { from: 4, name: { ja: '氷：財布がこおって遅くなる！', en: 'Ice: your wallet freezes!' } },
+    fake:   { from: 6, name: { ja: 'ニセコイン：コンボが0に！', en: 'Fake coin: combo drops to 0!' } }
+  };
+  function weighted(m) { var tot = 0, x; for (x in m) tot += m[x]; var r = Math.random() * tot; for (x in m) { r -= m[x]; if (r < 0) return x; } return x; }
+
+  function coin(c, x, y, r, rot, fill, edge, label, ink) {
+    var w = Math.abs(Math.cos(rot)) * r + 2;
+    c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, w, r, 0, 0, 6.283); c.fill();
+    c.strokeStyle = edge; c.lineWidth = 2; c.stroke();
+    if (w > r * 0.6) { c.fillStyle = ink; c.font = '900 ' + Math.round(r * (label.length > 2 ? 0.62 : 0.8)) + 'px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, x, y + 1); }
   }
-});
+  function bill(c, x, y, ang, big) {
+    c.save(); c.translate(x, y); c.rotate(ang);
+    var w = big ? 52 : 46, h = big ? 26 : 23;
+    c.fillStyle = big ? '#d9b77a' : '#8fb7d9'; c.fillRect(-w / 2, -h / 2, w, h);
+    c.strokeStyle = big ? '#7a5a1e' : '#2f5f8a'; c.lineWidth = 2; c.strokeRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4);
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(w * 0.22, 0, 7, 8, 0, 0, 6.283); c.fill();
+    c.fillStyle = big ? '#5a3d0a' : '#1f3f66'; c.font = '900 ' + (big ? 11 : 12) + 'px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(big ? '10000' : '1000', -w * 0.12, 1);
+    c.restore();
+  }
+  function invoice(c, x, y, ang) {
+    c.save(); c.translate(x, y); c.rotate(ang);
+    c.fillStyle = '#fff'; c.fillRect(-15, -19, 30, 38); c.fillStyle = '#ccc'; for (var i = 0; i < 3; i++) c.fillRect(-10, -10 + i * 7, 20, 2);
+    c.strokeStyle = '#e03131'; c.lineWidth = 2.5; c.beginPath(); c.arc(4, 10, 8, 0, 6.283); c.stroke();
+    c.fillStyle = '#e03131'; c.font = '900 10px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('¥−', 4, 10.5);
+    c.restore();
+  }
+  function ice(c, x, y, t) {
+    c.save(); c.translate(x, y); c.rotate(Math.sin(t * 2) * 0.15);
+    c.fillStyle = 'rgba(160,220,255,.85)'; c.fillRect(-16, -16, 32, 32); c.strokeStyle = '#e8f7ff'; c.lineWidth = 2; c.strokeRect(-16, -16, 32, 32);
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(-12, -12, 8, 14);
+    c.strokeStyle = '#2a7ab8'; c.lineWidth = 2;
+    for (var i = 0; i < 3; i++) { var a = i * Math.PI / 3; c.beginPath(); c.moveTo(Math.cos(a) * 9, Math.sin(a) * 9); c.lineTo(-Math.cos(a) * 9, -Math.sin(a) * 9); c.stroke(); }
+    c.restore();
+  }
+  function drawItem(c, it, t) {
+    switch (it.type) {
+      case 'c10': coin(c, it.x, it.y, 13, it.rot, '#d38b4a', '#8a4f1c', '10', '#6a3a10'); break;
+      case 'c100': coin(c, it.x, it.y, 14, it.rot, '#e3e6ea', '#8f979f', '100', '#555'); break;
+      case 'c500': coin(c, it.x, it.y, 17, it.rot, '#f2c94c', '#b8860b', '500', '#7a5500'); break;
+      case 'b1000': bill(c, it.x, it.y, Math.sin(it.rot * 0.6) * 0.5, false); break;
+      case 'b10000': bill(c, it.x, it.y, Math.sin(it.rot * 0.6) * 0.5, true); break;
+      case 'bomb': E.drawBomb(c, it.x, it.y, 14, t); break;
+      case 'invoice': invoice(c, it.x, it.y, Math.sin(it.rot * 0.7) * 0.3); break;
+      case 'ice': ice(c, it.x, it.y, t + it.x); break;
+      case 'fake': coin(c, it.x, it.y, 14, it.rot, '#8a8f96', '#4a4f56', '✕', '#2a2a2a'); break;
+    }
+  }
+
+  E.run({
+    id: 'coin', emoji: '🪙', STAGES: 10,
+    name: { ja: 'コインラッシュ', en: 'Coin Rush' },
+    howto: { ja: '指（マウス・←→キー）で財布を動かしてお金をキャッチ！<br>目標の金額を貯めるとステージクリア。コンボ25でフィーバー、一万円札も降ってくる！<br>爆弾・請求書・氷・ニセコインに注意。全10ステージ！', en: 'Move the wallet with your finger, mouse or ← → and catch the money!<br>Save the target amount to clear the stage. A 25 combo starts FEVER — even ¥10,000 bills fall!<br>Watch out for bombs, invoices, ice and fake coins. 10 stages in all!' },
+    init: function (E) { this.x = this.tx = E.W / 2; this.life = 3; this.combo = 0; this.drain = false; this.nextFever = 25; this.fever = 0; },
+    setupStage: function (E) {
+      var k = E.stage;
+      this.items = []; this.spawnT = 0.2; this.hurt = 0; this.earned = 0; this.hitHere = 0; this.fever = 0; this.goalMet = false; this.frozen = 0;
+      this.goal = 1000 + (k - 1) * 1500;
+      this.fall = 200 + k * 18; this.badP = Math.min(0.34, 0.1 + k * 0.025); this.interval = Math.max(0.25, 0.72 - k * 0.035);
+    },
+    newItems: function (E) {
+      var out = [], k = E.stage, x;
+      for (x in MONEY) if (MONEY[x].from === k && k > 1) (function (x) { out.push({ text: T(MONEY[x].name), icon: function (c, cx, cy) { drawItem(c, { type: x, x: cx, y: cy, rot: 0 }, 0); } }); })(x);
+      for (x in BAD) if (BAD[x].from === k && k > 1) (function (x) { out.push({ text: T(BAD[x].name), icon: function (c, cx, cy) { c.save(); c.translate(cx, cy); c.scale(0.8, 0.8); drawItem(c, { type: x, x: 0, y: 0, rot: 0 }, 0); c.restore(); } }); })(x);
+      return out;
+    },
+    goalText: function (E) { return T({ ja: '¥' + this.goal.toLocaleString() + ' 貯めよう！', en: 'Save ¥' + this.goal.toLocaleString() + '!' }); },
+    progress: function (E) {
+      if (this.goalMet) return { v: 1, text: T({ ja: '超過 +¥', en: 'Extra +¥' }) + (this.earned - this.goal).toLocaleString() };
+      var left = Math.max(0, this.goal - this.earned); return { v: this.earned / this.goal, text: T({ ja: 'あと ¥' + left.toLocaleString(), en: '¥' + left.toLocaleString() + ' to go' }) };
+    },
+    hudRight: function (c, E, x, y) { E.drawHearts(c, x, y, this.life, 3); },
+    onDown: function (x) { this.tx = x; }, onMove: function (x) { this.tx = x; },
+    spawn: function (E) {
+      var k = E.stage, fv = this.fever > 0, type, m = {}, x;
+      if (!fv && Math.random() < this.badP) { for (x in BAD) if (BAD[x].from <= k) m[x] = x === 'bomb' ? 3 : 2; type = weighted(m); }
+      else if (fv) type = weighted({ c100: 4, c500: 3, b1000: 2, b10000: 0.35 });
+      else { m = { c10: 6, c100: 3 }; if (k >= 2) m.c500 = 1; if (k >= 3) m.b1000 = 0.6; type = weighted(m); }
+      var isBill = type === 'b1000' || type === 'b10000' || type === 'invoice';
+      this.items.push({ type: type, x: E.rnd(30, E.W - 30), y: -24, vy: (this.fall + E.rnd(0, 70)) * (isBill ? 0.62 : 1), rot: Math.random() * 6, sway: isBill ? E.rnd(40, 70) : 0, ph: Math.random() * 6 });
+    },
+    update: function (dt, E) {
+      var s = this, py = E.H - 70, k = E.stage;
+      // 財布の移動（凍っているとゆっくり）
+      if (E.keys.ArrowLeft) s.tx = s.x - 40; if (E.keys.ArrowRight) s.tx = s.x + 40;
+      var follow = s.frozen > 0 ? Math.min(1, dt * 2.2) : 1; if (E.keys.ArrowLeft || E.keys.ArrowRight) follow = s.frozen > 0 ? 0.08 : 0.35;
+      s.x += (s.tx - s.x) * follow; s.x = Math.max(40, Math.min(E.W - 40, s.x));
+      if (s.frozen > 0) s.frozen -= dt;
+      if (s.hurt > 0) s.hurt -= dt;
+      if (s.fever > 0) {
+        s.fever -= dt;
+        if (s.fever <= 0 && s.goalMet) return s.clear(E);
+      }
+      if (s.drain && s.fever <= 0) {
+        s.combo = Math.max(0, s.combo - 5 / (1 + s.combo / 12) * dt);
+        if (s.combo <= 0) s.drain = false;
+        s.nextFever = (Math.floor(s.combo / 25) + 1) * 25;
+      }
+      s.spawnT -= dt;
+      if (s.spawnT <= 0) { s.spawnT = s.fever > 0 ? 0.08 : s.interval * E.rnd(0.8, 1.2); s.spawn(E); }
+      for (var i = s.items.length - 1; i >= 0; i--) {
+        var it = s.items[i]; it.y += it.vy * dt; it.rot += dt * 5;
+        if (it.sway) it.x += Math.cos(E.t * 2.2 + it.ph) * it.sway * dt * 2;
+        it.x = Math.max(20, Math.min(E.W - 20, it.x));
+        var info = MONEY[it.type], rr = info ? info.r : 14;
+        if (it.y > py - 22 && it.y < py + 22 && Math.abs(it.x - s.x) < 44 + rr * 0.4) {
+          s.items.splice(i, 1); s.catchItem(it, E, py);
+          if (E.state !== 'play') return;
+        } else if (it.y > E.H + 30) { s.items.splice(i, 1); if (MONEY[it.type] && s.fever <= 0 && s.combo > 0) s.drain = true; }
+      }
+    },
+    catchItem: function (it, E, py) {
+      var s = this, k = E.stage;
+      if (it.type === 'bomb') {
+        s.life--; s.hitHere++; s.combo = Math.floor(s.combo / 2); s.drain = s.combo > 0; s.nextFever = (Math.floor(s.combo / 25) + 1) * 25; s.hurt = 0.5;
+        E.shake(12); E.boom(0.25); E.flash('#ff4d4d', 0.3); E.burst(it.x, it.y, '#ff7a00', 34, 420, 5);
+        if (s.life <= 0) E.gameOver(); return;
+      }
+      if (it.type === 'invoice') {
+        var pay = Math.max(100, Math.round(s.goal * 0.12 / 10) * 10); s.earned = Math.max(0, s.earned - pay); s.hitHere++;
+        E.text(s.x, py - 50, T({ ja: '支払い −¥', en: 'Paid −¥' }) + pay.toLocaleString(), '#ff6b6b', 24); E.burst(it.x, it.y, '#ffffff', 16, 220, 3);
+        E.sfx(300, 0.3, 'sawtooth', 0.06, 0.4); E.shake(6); E.flash('#ff4d4d', 0.15); return;
+      }
+      if (it.type === 'ice') {
+        s.frozen = 2.2; s.hitHere++; E.text(s.x, py - 50, T({ ja: 'こおった！', en: 'FROZEN!' }), '#a8e1ff', 26);
+        E.burst(it.x, it.y, '#cfefff', 24, 260, 4); E.sfx(1500, 0.25, 'triangle', 0.05, 0.5); E.flash('#bfe8ff', 0.2); return;
+      }
+      if (it.type === 'fake') {
+        s.hitHere++; if (s.combo >= 1) E.text(s.x, py - 50, T({ ja: 'ニセモノ！ コンボ0', en: 'FAKE! Combo 0' }), '#c0c4ca', 22);
+        s.combo = 0; s.drain = false; s.nextFever = 25; E.burst(it.x, it.y, '#9aa0a6', 16, 220, 3); E.sfx(140, 0.3, 'square', 0.06, 0.6); E.shake(5); return;
+      }
+      // お金
+      var v = MONEY[it.type].v;
+      if (s.drain) { s.drain = false; if (s.combo >= 3) E.text(s.x, py - 70, T({ ja: 'セーフ！', en: 'SAVED!' }), '#7ef0c6', 20); }
+      s.combo = Math.floor(s.combo) + 1;
+      var mul = 1 + Math.floor(s.combo / 10), pts = v * mul * (s.fever > 0 ? 2 : 1);
+      s.earned += pts; E.addScore(pts);
+      var big = v >= 500;
+      E.burst(it.x, py - 10, v >= 1000 ? '#b8f0c8' : big ? '#fff2a8' : '#ffd166', big ? 30 : 12, big ? 330 : 260, big ? 4.5 : 3.5);
+      E.text(it.x, py - 40, '+¥' + pts.toLocaleString(), v >= 10000 ? '#ffd166' : '#ffe066', 16 + Math.min(18, mul * 2 + (big ? 6 : 0)));
+      if (v >= 10000) { E.text(E.W / 2, E.H / 2 - 120, T({ ja: '一万円札ゲット！', en: '¥10,000 BILL!' }), '#ffd166', 36); E.flash('#fff3b0', 0.3); E.shake(8); E.confetti(30); }
+      E.sfx(big ? 1046 : 800 + (s.combo % 20) * 40, big ? 0.15 : 0.07, 'square', 0.05, 1.4);
+      if (s.combo >= s.nextFever) { s.nextFever += 25; s.fever = 5; E.text(E.W / 2, E.H / 2 - 60, 'FEVER!!', '#ff8ad8', 54); E.flash('#ffe8a8', 0.35); E.shake(8); E.sfx(523, 0.4, 'square', 0.06, 2); E.confetti(50); }
+      if (s.earned >= s.goal && !s.goalMet) {
+        if (s.fever > 0) { s.goalMet = true; E.text(E.W / 2, E.H / 2 - 10, T({ ja: '目標達成！ フィーバー続行！', en: 'GOAL! Keep the FEVER going!' }), '#7ef0c6', 26); E.sfx(1318, 0.3, 'square', 0.06); E.confetti(40); }
+        else s.clear(E);
+      }
+    },
+    clear: function (E) {
+      var s = this, py = E.H - 70, extra = Math.max(0, s.earned - s.goal);
+      s.items.forEach(function (it) { if (!MONEY[it.type]) E.burst(it.x, it.y, '#888', 10, 120, 3); else { E.burst(it.x, it.y, '#ffd166', 10, 200, 3); E.addScore(MONEY[it.type].v); } });
+      s.items = []; s.frozen = 0; s.fever = 0; E.burst(s.x, py, '#ffe066', 40, 360, 4);
+      var fb = 0;
+      if (s.life < 3) { s.life++; E.text(E.W / 2, E.H - 140, T({ ja: 'ライフ +1', en: 'LIFE +1' }), '#ff8aa0', 26); }
+      else { fb = 500 * E.stage; E.text(E.W / 2, E.H - 140, T({ ja: 'ライフ満タンボーナス！', en: 'FULL LIFE BONUS!' }), '#ff8aa0', 24); }
+      E.stageClear(200 * E.stage + extra + fb, s.hitHere === 0 ? 3 : s.hitHere === 1 ? 2 : 1);
+    },
+    draw: function (c, E) {
+      var s = this, fv = s.fever > 0;
+      var g = c.createLinearGradient(0, 0, 0, E.H);
+      g.addColorStop(0, fv ? '#5a1650' : '#0f2a2a'); g.addColorStop(1, fv ? '#a8336b' : E.hsl(150 - E.stage * 6, 45, 20)); c.fillStyle = g; c.fillRect(-20, -20, E.W + 40, E.H + 40);
+      if (!s.items) return;
+      s.items.forEach(function (it) { drawItem(c, it, E.t); });
+      var x = s.x, y = E.H - 70;
+      c.save(); if (s.hurt > 0) c.globalAlpha = 0.5 + 0.5 * Math.sin(E.t * 40);
+      c.fillStyle = '#e8743b'; c.beginPath(); c.roundRect ? c.roundRect(x - 44, y - 18, 88, 44, 10) : c.rect(x - 44, y - 18, 88, 44); c.fill();
+      c.fillStyle = '#c45a26'; c.fillRect(x - 44, y - 18, 88, 12); c.fillStyle = '#ffd166'; c.beginPath(); c.arc(x + 28, y + 6, 6, 0, 6.283); c.fill();
+      if (s.frozen > 0) { c.fillStyle = 'rgba(170,225,255,.6)'; c.fillRect(x - 50, y - 24, 100, 56); c.strokeStyle = '#e8f7ff'; c.lineWidth = 2; c.strokeRect(x - 50, y - 24, 100, 56); }
+      c.restore();
+      if (E.state === 'title') return;
+      var y0 = E.HUD_H + 20, mul = 1 + Math.floor(s.combo / 10);
+      E.outlined(c, Math.floor(s.combo) + ' COMBO' + (mul > 1 ? '  ×' + mul : ''), 14, y0, 18, s.drain ? '#ff9a9a' : '#fff', 'left');
+      var bw = 150;
+      c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(E.W - 14 - bw, y0 - 4, bw, 8);
+      if (fv) { c.fillStyle = '#ffe066'; c.fillRect(E.W - 14 - bw, y0 - 4, bw * s.fever / 5, 8); E.outlined(c, 'FEVER', E.W - 14 - bw - 6, y0, 13, '#ff8ad8', 'right'); }
+      else { c.fillStyle = s.drain ? 'rgba(255,138,216,' + (0.55 + 0.45 * Math.sin(E.t * 14)) + ')' : '#ff8ad8'; c.fillRect(E.W - 14 - bw, y0 - 4, bw * (s.combo % 25) / 25, 8);
+        E.outlined(c, T({ ja: 'フィーバー', en: 'FEVER' }), E.W - 14 - bw - 6, y0, 12, 'rgba(255,255,255,.7)', 'right'); }
+      if (s.drain && !fv) E.outlined(c, T({ ja: 'コンボ減少中… お金を取って止めよう', en: 'Combo draining… catch money to stop it' }), 14, y0 + 22, 13, '#ff9a9a', 'left');
+      if (s.goalMet && fv) E.outlined(c, T({ ja: '目標達成！ フィーバーが終わるまで稼ぎ放題', en: 'Goal reached! Earn all you can until FEVER ends' }), E.W / 2, y0 + 44, 14, '#7ef0c6');
+      if (s.frozen > 0) E.outlined(c, T({ ja: 'こおっている… ', en: 'Frozen… ' }) + s.frozen.toFixed(1), x, y - 40, 14, '#a8e1ff');
+    }
+  });
+})();

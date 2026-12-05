@@ -60,8 +60,10 @@ E.run({
     s.objs.forEach(function (o) { if (o.bomb) E.burst(o.x, o.y, '#888', 12, 120, 3); else { s.slice(o, Math.random() * 6.283, E); E.addScore(10); } });
     s.objs = [];
     var rating = s.missHere === 0 ? 3 : s.missHere === 1 ? 2 : 1;
+    var fb = 0;
     if (s.miss > 0) { s.miss--; E.text(E.W / 2, E.H - 120, E.T({ ja: 'ライフ +1', en: 'LIFE +1' }), '#ff8aa0', 26); }
-    E.stageClear(300 * E.stage, rating);
+    else { fb = 500 * E.stage; E.text(E.W / 2, E.H - 120, E.T({ ja: 'ライフ満タンボーナス！', en: 'FULL LIFE BONUS!' }), '#ff8aa0', 24); }
+    E.stageClear(300 * E.stage + fb, rating);
   },
   onUp: function () { this.swipeN = 0; },
   segDist: function (x1, y1, x2, y2, px, py) {

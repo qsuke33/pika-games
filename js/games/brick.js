@@ -83,9 +83,11 @@ E.run({
     }
     if (s.bricks.length === 0) {
       var rating = s.lostHere === 0 ? 3 : s.lostHere === 1 ? 2 : 1;
+      var fb = 0;
       if (s.lives < 3) { s.lives++; E.text(E.W / 2, E.H - 120, E.T({ ja: 'ライフ +1', en: 'LIFE +1' }), '#ff8aa0', 26); }
+      else { fb = 500 * E.stage; E.text(E.W / 2, E.H - 120, E.T({ ja: 'ライフ満タンボーナス！', en: 'FULL LIFE BONUS!' }), '#ff8aa0', 24); }
       s.balls.forEach(function (b) { E.burst(b.x, b.y, '#bfefff', 14, 240, 3); });
-      return E.stageClear(300 * E.stage + 100 * s.balls.length, rating);
+      return E.stageClear(300 * E.stage + 100 * s.balls.length + fb, rating);
     }
     if (s.balls.length === 0) {
       s.lives--; s.lostHere++; E.shake(10); E.boom(0.2); E.flash('#ff4d4d', 0.25);

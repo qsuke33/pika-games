@@ -11,6 +11,7 @@
      progress(E)     … { v: 0〜1, text: 'あと5個' } 今のステージの進み具合
      goalText(E)     … ステージ開始時に出す目標（例：'25個中10個割ろう'）
      hudRight(c, E, x, y) … 右上（ライフなど）を描く（任意）
+     newItems(E)     … このステージで新しく登場するもの [{ icon(c,x,y), text }]（任意）
    ステージの目標を達成したら E.stageClear(ボーナス点, 星の数) を、失敗したら E.gameOver() を呼ぶ。 */
 (function () {
   var LANG = document.documentElement.lang === 'en' ? 'en' : 'ja';
@@ -183,12 +184,21 @@
     var k, a;
     if (E.state === 'intro') {
       k = 1 - E.phaseT / E.phaseMax; a = Math.min(1, E.phaseT * 4);
-      c.fillStyle = 'rgba(0,0,0,' + (0.4 * a) + ')'; c.fillRect(0, H / 2 - 80, W, 160);
+      var nn = G.newItems ? G.newItems(E).length : 0; c.fillStyle = 'rgba(0,0,0,' + (0.4 * a) + ')'; c.fillRect(0, H / 2 - 80, W, 160 + nn * 38);
       var sc = k < 0.15 ? 0.6 + k / 0.15 * 0.4 : 1; c.save(); c.globalAlpha = a; c.translate(W / 2, H / 2 - 22); c.scale(sc, sc);
       var fin = E.stage === G.STAGES;
       outlined(c, (fin ? 'FINAL ' : '') + 'STAGE ' + E.stage, 0, 0, 44, fin ? '#ffd166' : '#fff');
       c.restore(); c.globalAlpha = a;
       if (G.goalText) outlined(c, G.goalText(E), W / 2, H / 2 + 30, 20, '#7ef0c6');
+      // 新しく登場するもの（任意）：[{ icon: function (c, x, y) {...}, text: '...' }]
+      var notes = G.newItems ? G.newItems(E) : [];
+      notes.forEach(function (n, i) {
+        var yy = H / 2 + 78 + i * 38;
+        c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(30, yy - 17, W - 60, 34);
+        outlined(c, 'NEW!', 62, yy, 13, '#ff8ad8');
+        if (n.icon) n.icon(c, 104, yy);
+        outlined(c, n.text, 126, yy, 15, '#fff', 'left');
+      });
       c.globalAlpha = 1;
     } else if (E.state === 'clear') {
       k = 1 - E.phaseT / E.phaseMax;
@@ -220,7 +230,7 @@
     starSoundT.forEach(clearTimeout); starSoundT = [];
     for (var i = 0; i < E.clearRating; i++) (function (i) { starSoundT.push(setTimeout(function () { E.sfx(880 + i * 220, 0.18, 'triangle', 0.07, 1.5); }, (0.2 + i * 0.1) * E.phaseMax * 1000 + 120)); })(i);
   };
-  function beginStage() { E.state = 'intro'; E.phaseMax = E.phaseT = 1.4; G.setupStage(E); E.sfx(392, 0.12, 'square', 0.05); E.sfx(523, 0.22, 'square', 0.05, 0, 0.13); }
+  function beginStage() { G.setupStage(E); E.state = 'intro'; E.phaseMax = E.phaseT = 1.4 + (G.newItems ? G.newItems(E).length * 0.9 : 0); E.sfx(392, 0.12, 'square', 0.05); E.sfx(523, 0.22, 'square', 0.05, 0, 0.13); }
 
   /* ---- 画面・UI ---- */
   var cv, ctx, ov, $score, $best, G, last = 0, scale = 1, dpr = 1;

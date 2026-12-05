@@ -13,15 +13,15 @@ LEAD = {
 }
 GAMES = [
     ("chain", "💥", {"ja": "連鎖バースト", "en": "Chain Burst"},
-     {"ja": "3回のタップで爆発を連鎖させて、画面じゅうの玉をはじけさせよう！", "en": "Three taps. Set off blasts that chain across the screen and pop every orb!"}),
+     {"ja": "3回のタップで連鎖スタート。十字はビーム、星は光線！ 形ごとに爆発が変わる。", "en": "Three taps to start chains. Crosses fire beams, stars shoot rays — every shape blasts differently!"}),
     ("brick", "🧱", {"ja": "ブロッククラッシュ", "en": "Brick Crush"},
      {"ja": "玉が3倍に増えて、ブロックが一気に砕け散る。ステージごとに形が変わる！", "en": "Triple your balls and smash bricks by the dozen. New shapes every stage!"}),
     ("slash", "⚔️", {"ja": "図形スラッシュ", "en": "Shape Slash"},
      {"ja": "なぞって切る！ まとめて切るとコンボ。爆弾には注意。", "en": "Swipe to slice! Cut many at once for combos. Watch out for bombs."}),
     ("coin", "🪙", {"ja": "コインラッシュ", "en": "Coin Rush"},
-     {"ja": "財布でコインをキャッチ。コンボをためて25でフィーバー、コインの雨！", "en": "Catch coins with your wallet. Build a 25 combo for a coin-shower FEVER!"}),
+     {"ja": "財布でお金をキャッチ。お札も降ってくる！ コンボ25でフィーバー。請求書や氷に注意。", "en": "Catch money with your wallet — bills too! A 25 combo starts FEVER. Watch out for invoices and ice."}),
     ("dash", "🏃", {"ja": "タップダッシュ", "en": "Tap Dash"},
-     {"ja": "タップでジャンプ、2段ジャンプも。ゴールの旗まで走りきれ！", "en": "Tap to jump, tap again to double-jump. Race to the goal flag!"}),
+     {"ja": "タップでジャンプ。草原から宇宙まで、景色も障害物も変わる！ アイテムを使ってゴールへ。", "en": "Tap to jump. From meadows to outer space, scenery and obstacles keep changing! Grab items and reach the goal."}),
 ]
 BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "5acc8ae70fee4fbda4fb04f641d2e52f"}\'></script>'
 e = html.escape
