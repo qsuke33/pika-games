@@ -108,6 +108,8 @@
       if (s.hurt > 0) s.hurt -= dt;
       if (s.fever > 0) {
         s.fever -= dt;
+        // フィーバー中に増えたコンボでは次のフィーバーを起こさない（終わってからさらに25コンボで次）
+        if (s.fever <= 0) s.nextFever = (Math.floor(s.combo / 25) + 1) * 25;
         if (s.fever <= 0 && s.goalMet) return s.clear(E);
       }
       if (s.drain && s.fever <= 0) {
@@ -159,7 +161,7 @@
       E.text(it.x, py - 40, '+¥' + pts.toLocaleString(), v >= 10000 ? '#ffd166' : '#ffe066', 16 + Math.min(18, mul * 2 + (big ? 6 : 0)));
       if (v >= 10000) { E.text(E.W / 2, E.H / 2 - 120, T({ ja: '一万円札ゲット！', en: '¥10,000 BILL!' }), '#ffd166', 36); E.flash('#fff3b0', 0.3); E.shake(8); E.confetti(30); }
       E.sfx(big ? 1046 : 800 + (s.combo % 20) * 40, big ? 0.15 : 0.07, 'square', 0.05, 1.4);
-      if (s.combo >= s.nextFever) { s.nextFever += 25; s.fever = 5; E.text(E.W / 2, E.H / 2 - 60, 'FEVER!!', '#ff8ad8', 54); E.flash('#ffe8a8', 0.35); E.shake(8); E.sfx(523, 0.4, 'square', 0.06, 2); E.confetti(50); }
+      if (s.fever <= 0 && s.combo >= s.nextFever) { s.fever = 5; E.text(E.W / 2, E.H / 2 - 60, 'FEVER!!', '#ff8ad8', 54); E.flash('#ffe8a8', 0.35); E.shake(8); E.sfx(523, 0.4, 'square', 0.06, 2); E.confetti(50); }
       if (s.earned >= s.goal && !s.goalMet) {
         if (s.fever > 0) { s.goalMet = true; E.text(E.W / 2, E.H / 2 - 10, T({ ja: '目標達成！ フィーバー続行！', en: 'GOAL! Keep the FEVER going!' }), '#7ef0c6', 26); E.sfx(1318, 0.3, 'square', 0.06); E.confetti(40); }
         else s.clear(E);
