@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """日本語版と英語版のページをまとめて生成する。ゲームを足すときは GAMES に1件追加して実行する。
    python3 scripts/build.py"""
-import os, html
+import os, html, time
+V = str(int(time.time()))  # キャッシュ対策：更新のたびに変わる
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://qsuke33.github.io/pika-games/"
@@ -42,7 +43,7 @@ def head(lang, title, desc, slug, prefix):
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#0e0b1f">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💥</text></svg>">
-<link rel="stylesheet" href="{prefix}css/style.css">
+<link rel="stylesheet" href="{prefix}css/style.css?v={V}">
 </head>
 """
 
@@ -93,8 +94,8 @@ for lang in ("ja", "en"):
   {langsw(lang, slug, gp)}
 </header>
 <div class="stage"><canvas id="cv" aria-label="{e(n[lang])}"></canvas><div id="ov" hidden></div></div>
-<script src="{gp}js/engine.js"></script>
-<script src="{gp}js/games/{slug}.js"></script>
+<script src="{gp}js/engine.js?v={V}"></script>
+<script src="{gp}js/games/{slug}.js?v={V}"></script>
 {BEACON}
 </body>
 </html>

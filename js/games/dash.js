@@ -61,7 +61,7 @@ E.run({
     s.ground.forEach(function (gr) { c.fillStyle = '#2d1b4e'; c.fillRect(gr.x, s.gy, gr.w, E.H - s.gy + 20); c.fillStyle = '#7ef0c6'; c.fillRect(gr.x, s.gy, gr.w, 6); });
     s.obs.forEach(function (o) { c.fillStyle = '#ff4d6d'; c.fillRect(o.x, s.gy - o.h, o.w, o.h); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(o.x, s.gy - o.h, o.w, 6); });
     c.font = '24px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    s.stars.forEach(function (st) { c.fillText('⭐', st.x, st.y + Math.sin(E.t * 6 + st.x * 0.05) * 4); });
+    s.stars.forEach(function (st) { E.drawStar(c, st.x, st.y + Math.sin(E.t * 6 + st.x * 0.05) * 4, 13); });
     var p = s.p; c.save(); c.translate(p.x, p.y - 18); c.rotate(p.rot);
     c.fillStyle = '#fff'; c.fillRect(-16, -16, 32, 32); c.fillStyle = '#2d1b4e'; c.fillRect(4, -8, 6, 8); c.restore();
     if (E.state !== 'play') return;

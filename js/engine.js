@@ -33,6 +33,33 @@
   };
   E.pop = function (i) { E.sfx(440 * Math.pow(1.06, Math.min(i || 0, 30)), 0.09, 'triangle', 0.09, 1.6); };
 
+
+  /* ---- 図形で描くアイコン（絵文字は端末によって描画が抜けるため使わない） ---- */
+  E.drawBomb = function (c, x, y, r, t) {
+    c.save();
+    c.fillStyle = '#ff3b3b'; c.globalAlpha = 0.25 + 0.15 * Math.sin((t || 0) * 12); c.beginPath(); c.arc(x, y, r * 1.45, 0, 6.283); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = '#1b1b22'; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill();
+    c.strokeStyle = '#ff3b3b'; c.lineWidth = 2.5; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(x - r * 0.35, y - r * 0.35, r * 0.25, 0, 6.283); c.fill();
+    c.fillStyle = '#555'; c.fillRect(x - r * 0.25, y - r * 1.2, r * 0.5, r * 0.3);
+    c.strokeStyle = '#c9a36b'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y - r * 1.2); c.quadraticCurveTo(x + r * 0.4, y - r * 1.7, x + r * 0.75, y - r * 1.5); c.stroke();
+    c.fillStyle = Math.sin((t || 0) * 30) > 0 ? '#ffd166' : '#ff7a00'; c.beginPath(); c.arc(x + r * 0.75, y - r * 1.5, r * 0.22, 0, 6.283); c.fill();
+    c.restore();
+  };
+  E.drawStar = function (c, x, y, r, color) {
+    c.save(); c.beginPath();
+    for (var i = 0; i < 10; i++) { var a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    c.closePath(); c.fillStyle = color || '#ffd43b'; c.shadowColor = '#ffe066'; c.shadowBlur = 10; c.fill();
+    c.shadowBlur = 0; c.strokeStyle = '#e09b00'; c.lineWidth = 2; c.stroke(); c.restore();
+  };
+  E.drawHeart = function (c, x, y, s, on) {
+    c.save(); c.translate(x, y); c.scale(s / 20, s / 20); c.beginPath();
+    c.moveTo(0, 6); c.bezierCurveTo(-12, -2, -10, -12, -4, -11); c.bezierCurveTo(-1, -10.5, 0, -8, 0, -7);
+    c.bezierCurveTo(0, -8, 1, -10.5, 4, -11); c.bezierCurveTo(10, -12, 12, -2, 0, 6); c.closePath();
+    c.fillStyle = on ? '#ff4d6d' : 'rgba(255,255,255,.2)'; c.fill(); c.restore();
+  };
+  E.drawHearts = function (c, right, y, n, max) { for (var i = 0; i < max; i++) E.drawHeart(c, right - 12 - (max - 1 - i) * 28, y, 22, i < n); };
+
   /* ---- エフェクト ---- */
   E.burst = function (x, y, color, n, sp, size) {
     n = n || 14; sp = sp || 260;

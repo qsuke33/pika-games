@@ -41,7 +41,7 @@ E.run({
     if (!s.items) return;
     c.textAlign = 'center'; c.textBaseline = 'middle';
     s.items.forEach(function (it) {
-      if (it.bomb) { c.font = '28px system-ui'; c.fillText('💣', it.x, it.y); return; }
+      if (it.bomb) { E.drawBomb(c, it.x, it.y, 14, E.t); return; }
       var w = Math.abs(Math.cos(it.rot)) * it.r + 2;
       c.fillStyle = it.v > 10 ? '#fff2a8' : '#ffc93c'; c.beginPath(); c.ellipse(it.x, it.y, w, it.r, 0, 0, 6.283); c.fill();
       c.strokeStyle = '#c98a00'; c.lineWidth = 2; c.stroke();
@@ -53,7 +53,7 @@ E.run({
     c.fillStyle = '#c45a26'; c.fillRect(x - 44, y - 18, 88, 12); c.fillStyle = '#ffd166'; c.beginPath(); c.arc(x + 28, y + 6, 6, 0, 6.283); c.fill(); c.restore();
     if (E.state !== 'play') return;
     c.font = '800 20px system-ui, sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(s.combo + ' COMBO', 16, 36);
-    c.textAlign = 'right'; c.fillText('❤️'.repeat(Math.max(0, s.life)), E.W - 16, 36);
+    E.drawHearts(c, E.W - 16, 36, s.life, 3);
     if (!fv) { c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(16, 56, E.W - 32, 8); c.fillStyle = '#ff8ad8'; c.fillRect(16, 56, (E.W - 32) * (s.combo % 25) / 25, 8); }
     else { c.fillStyle = '#ffe066'; c.fillRect(16, 56, (E.W - 32) * s.fever / 5, 8); }
   }

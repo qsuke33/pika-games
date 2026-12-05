@@ -78,14 +78,14 @@ E.run({
     var s = this; if (!s.bricks) return;
     s.bricks.forEach(function (r) { c.fillStyle = E.hsl(r.h0, 85, r.hp > 1 ? 42 : 60); c.fillRect(r.x, r.y, r.w, r.h); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(r.x, r.y, r.w, 5); if (r.hp > 1) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4); } });
     c.font = '22px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    s.items.forEach(function (it) { c.fillText('⭐', it.x, it.y); });
+    s.items.forEach(function (it) { E.drawStar(c, it.x, it.y, 13); });
     c.globalCompositeOperation = 'lighter';
     s.balls.forEach(function (b) { c.fillStyle = 'rgba(120,220,255,.35)'; c.beginPath(); c.arc(b.x, b.y, 12, 0, 6.283); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(b.x, b.y, 6, 0, 6.283); c.fill(); });
     c.globalCompositeOperation = 'source-over';
     var py = E.H - 60; c.fillStyle = '#7ef0c6'; c.beginPath(); c.roundRect ? c.roundRect(s.px - s.pw / 2, py, s.pw, 14, 7) : c.rect(s.px - s.pw / 2, py, s.pw, 14); c.fill();
     if (E.state !== 'play') return;
     c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = '800 20px system-ui, sans-serif'; c.fillText('STAGE ' + s.level, 16, 40);
-    c.textAlign = 'right'; c.fillText('❤️'.repeat(Math.max(0, s.lives)), E.W - 16, 40);
+    E.drawHearts(c, E.W - 16, 40, s.lives, 3);
     if (s.balls.length && s.balls[0].stuck) { c.textAlign = 'center'; c.font = '700 18px system-ui, sans-serif'; c.fillText(E.T({ ja: 'タップで発射', en: 'Tap to launch' }), E.W / 2, E.H / 2 + 120); }
     if (s.balls.length > 1) { c.textAlign = 'left'; c.font = '700 16px system-ui, sans-serif'; c.fillStyle = '#ffe066'; c.fillText('× ' + s.balls.length, 16, 70); }
   }

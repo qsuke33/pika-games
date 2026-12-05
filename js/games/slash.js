@@ -70,8 +70,7 @@ E.run({
     });
     s.objs.forEach(function (o) {
       c.save(); c.translate(o.x, o.y); c.rotate(o.rot);
-      if (o.bomb) { c.fillStyle = '#111'; c.beginPath(); c.arc(0, 0, o.r, 0, 6.283); c.fill(); c.strokeStyle = '#ff3b3b'; c.lineWidth = 3; c.stroke();
-        c.rotate(-o.rot); c.font = '24px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('💣', 0, 1); }
+      if (o.bomb) { c.rotate(-o.rot); E.drawBomb(c, 0, 0, o.r, E.t); }
       else { c.shadowColor = E.hsl(o.h, 95, 60); c.shadowBlur = 18; s.shape(c, o, o.r); c.fillStyle = E.hsl(o.h, 90, 60); c.fill(); c.shadowBlur = 0; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.6)'; c.stroke(); }
       c.restore();
     });
