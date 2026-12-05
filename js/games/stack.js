@@ -40,7 +40,7 @@
     baseW: function (k) { return k >= 7 ? 160 - (k - 7) * 8 : 196; },
     setupStage: function (E) {
       var k = E.stage, s = this, w0 = s.baseW(k);
-      s.goal = 8 + k * 2;
+      s.goal = [6, 7, 8, 10, 11, 13, 14, 16, 18, 20][k - 1]; // 序盤は少なめ、後半ほど高く
       s.tower = [{ x: E.W / 2 - w0 / 2, w: w0 }];
       s.chips = []; s.perfectRun = 0; s.perfects = 0; s.missHere = 0; s.cam = 0; s.done = 0; s.lightT = 0;
       s.speed = Math.min(MAX_SPEED, 150 + k * 13); s.side = 1; s.run = 0; s.keep = null; s.keepUsed = false; s.cur = null; s.spawnT = 0;
@@ -154,14 +154,15 @@
       if (ti === 4) { // 電波塔：赤白の鉄骨
         c.fillStyle = (i % 4 < 2) ? th.wall : th.wall2; c.fillRect(x, y, w, FH);
         c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 2;
-        for (j = Math.floor(x / 30) * 30; j < x + w; j += 30) { c.beginPath(); c.moveTo(j, y); c.lineTo(j + 30, y + FH); c.moveTo(j + 30, y); c.lineTo(j, y + FH); c.stroke(); }
+        for (j = x; j < x + w; j += 30) { c.beginPath(); c.moveTo(j, y); c.lineTo(j + 30, y + FH); c.moveTo(j + 30, y); c.lineTo(j, y + FH); c.stroke(); }
         c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x, y, w, 3);
         if (lit && i % 5 === 0) { c.fillStyle = '#ff4d4d'; c.beginPath(); c.arc(x + 6, y + 6, 3, 0, 6.283); c.arc(x + w - 6, y + 6, 3, 0, 6.283); c.fill(); }
       } else {
         c.fillStyle = gold ? '#ffd43b' : th.wall; c.fillRect(x, y, w, FH);
         c.fillStyle = gold ? '#e0a800' : th.wall2; c.fillRect(x, y + FH - 4, w, 4);
-        for (j = Math.floor(x / 24) * 24 + 6; j < x + w; j += 24) {
-          var on = lit && ((j * 7 + i * 13) % 5 > 1);
+        // 窓はブロックの左端を基準に並べる（ブロックと一緒に動く）
+        for (var wn = 0, j = x + 6; j < x + w; j += 24, wn++) {
+          var on = lit && ((wn * 7 + i * 13) % 5 > 1);
           if (ti === 0) { // マンション：窓とベランダ
             c.fillStyle = on ? '#ffe9a8' : th.win; c.fillRect(j, y + 5, 12, 14);
             c.strokeStyle = th.trim; c.lineWidth = 2; c.beginPath(); c.moveTo(j - 3, y + 21); c.lineTo(j + 15, y + 21); c.stroke();
