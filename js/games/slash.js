@@ -26,7 +26,7 @@ E.run({
   init: function () { this.miss = 0; },
   setupStage: function (E) {
     var k = E.stage;
-    this.objs = []; this.boss = null; this.colRun = 0; this.colH = -1; this.halves = []; this.trail = []; this.bolts = []; this.slowT = 0; this.rushT = 0; this.bladeT = 0; this.spawnT = 0.3; this.swipeN = 0; this.cut = 0; this.st = 0; this.missHere = 0;
+    this.objs = []; this.boss = null; this.colRun = 0; this.colH = -1; this.halves = []; this.slits = []; this.trail = []; this.bolts = []; this.slowT = 0; this.rushT = 0; this.bladeT = 0; this.spawnT = 0.3; this.swipeN = 0; this.cut = 0; this.st = 0; this.missHere = 0;
     this.goal = Math.round(7 + k * 2.3); // ノルマを切るとボス図形（ボスの分だけ旧版より少なめ）
     this.interval = Math.max(0.75, 1.55 - k * 0.08); this.maxN = Math.min(5, 1 + Math.floor((k + 1) / 2)); this.bombP = 0; // 爆弾は出さない（オーナー判断：ストレスになるため）
   },
@@ -63,7 +63,9 @@ E.run({
   onDown: function (x, y) { this.trail = [{ x: x, y: y, t: 0 }]; this.swipeN = 0; this.colRun = 0; this.colH = -1; },
   slice: function (o, ang, E) {
     var s = this, nx = -Math.sin(ang), ny = Math.cos(ang);
-    [1, -1].forEach(function (d) { s.halves.push({ o: o, x: o.x, y: o.y, vx: o.vx * 0.4 + nx * d * 150, vy: Math.min(o.vy, 0) * 0.3 + ny * d * 150 - 60, rot: o.rot, vr: d * 6, side: d, rel: ang - o.rot, life: 0.42, max: 0.42 }); }); // 切った図形はすぐ白く割れて消える（まだ切っていない図形と見分けやすく）
+    // 切った線で2つに分かれて、左右にすっと離れていく（断面は白く光る）。色が抜けて消えるので、まだ切っていない図形と見分けやすい
+    [1, -1].forEach(function (d) { s.halves.push({ o: o, x: o.x, y: o.y, vx: o.vx * 0.25 + nx * d * 230 + Math.cos(ang) * 60, vy: Math.min(o.vy, 0) * 0.15 + ny * d * 230 + Math.sin(ang) * 60 - 30, rot: o.rot, vr: d * 2.5, side: d, rel: ang - o.rot, life: 0.75, max: 0.75 }); });
+    s.slits.push({ x: o.x, y: o.y, ang: ang, r: o.r * 2.2, life: 0.16 }); // 切った瞬間の白い一閃
     var col = E.hsl(o.h, 95, 62); E.burst(o.x, o.y, col, 14, 380, 4); E.ring(o.x, o.y, col, 64);
   },
   onMove: function (x, y, E, hover) {
@@ -169,8 +171,9 @@ E.run({
   },
   physics: function (dt, E) {
     var gv = 760;
-    this.halves.forEach(function (h) { h.vy += gv * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.vr * dt; h.life -= dt; });
-    this.halves = this.halves.filter(function (h) { if (h.life <= 0) E.burst(h.x, h.y, 'rgba(255,255,255,.8)', 5, 140, 2.5); return h.life > 0; }); // 最後は小さなかけらになって消える
+    this.halves.forEach(function (h) { h.vy += gv * 0.55 * dt; h.vx *= 1 - dt * 1.5; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.vr * dt; h.life -= dt; });
+    this.halves = this.halves.filter(function (h) { return h.life > 0; });
+    if (this.slits) { this.slits.forEach(function (q) { q.life -= dt; }); this.slits = this.slits.filter(function (q) { return q.life > 0; }); }
     if (this.bolts) { this.bolts.forEach(function (b) { b.life -= dt; }); this.bolts = this.bolts.filter(function (b) { return b.life > 0; }); }
     this.trail.forEach(function (p) { p.t += dt; }); this.trail = this.trail.filter(function (p) { return p.t < 0.15; });
   },
@@ -210,11 +213,14 @@ E.run({
     var g = c.createLinearGradient(0, 0, 0, E.H); g.addColorStop(0, '#1a1036'); g.addColorStop(1, E.hsl(300 + E.stage * 8, 50, 20)); c.fillStyle = g; c.fillRect(-20, -20, E.W + 40, E.H + 40);
     var s = this; if (!s.objs) return;
     s.halves.forEach(function (h) {
-      var k = 1 - h.life / (h.max || 1); // 0→1：色が抜けて白っぽくなり、縮んで透けていく
-      c.save(); c.globalAlpha = Math.max(0, 1 - k * 0.85); c.translate(h.x, h.y); c.rotate(h.rot); c.scale(1 - k * 0.45, 1 - k * 0.45);
-      c.save(); c.rotate(h.rel); c.beginPath(); c.rect(-60, h.side > 0 ? 0 : -60, 120, 60); c.restore(); c.clip();
-      s.shape(c, h.o, h.o.r); c.fillStyle = E.hsl(h.o.h, 90 - k * 80, 58 + k * 30); c.fill(); c.restore();
+      var k = 1 - h.life / (h.max || 1), fade = Math.max(0, (k - 0.25) / 0.75); // 最初は元の色のまま離れ、そのあと色が抜けて透けていく
+      c.save(); c.globalAlpha = Math.max(0, 1 - fade * fade); c.translate(h.x, h.y); c.rotate(h.rot);
+      c.save(); c.rotate(h.rel); c.beginPath(); c.rect(-80, h.side > 0 ? 0 : -80, 160, 80); c.restore(); c.clip();
+      s.shape(c, h.o, h.o.r); c.fillStyle = E.hsl(h.o.h, 90 - fade * 75, 58 + fade * 25); c.fill(); c.clip(); // 断面の線は図形の中だけに描く
+      c.rotate(h.rel); c.strokeStyle = 'rgba(255,255,255,' + (0.95 - fade * 0.6) + ')'; c.lineWidth = 4; c.beginPath(); c.moveTo(-80, 0); c.lineTo(80, 0); c.stroke(); // 断面
+      c.restore();
     });
+    (s.slits || []).forEach(function (q) { var a = q.life / 0.16, L = q.r * (1.6 - a * 0.6); c.save(); c.globalAlpha = a; c.strokeStyle = '#fff'; c.lineWidth = 2 + a * 4; c.lineCap = 'round'; c.shadowColor = '#fff'; c.shadowBlur = 12; c.beginPath(); c.moveTo(q.x - Math.cos(q.ang) * L, q.y - Math.sin(q.ang) * L); c.lineTo(q.x + Math.cos(q.ang) * L, q.y + Math.sin(q.ang) * L); c.stroke(); c.restore(); });
     s.objs.forEach(function (o) {
       c.save(); c.translate(o.x, o.y); c.rotate(o.rot);
       if (o.item) { c.rotate(-o.rot); s.drawItem(c, E, o.item, 0, 0, o.r); }
