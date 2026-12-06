@@ -78,7 +78,7 @@ for lang in ("ja", "en"):
     write(lp + "index.html", head(lang, SITE[lang], LEAD[lang], "", prefix) + f"""<body>
 <main class="top">
   <div class="top-head"><h1 class="logo">PIKA GAMES</h1>{langsw(lang, "", prefix)}</div>
-  <p class="lead">{e(LEAD[lang])}{"随時開発中です。" if lang == "ja" else " Still in development, with updates as we go."}</p>
+  <p class="lead">{e(LEAD[lang])}</p>
   <ul class="games">{cards}</ul>
   <p class="foot">{foot}<br>&copy; PIKA GAMES</p>
 </main>
