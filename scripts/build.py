@@ -28,10 +28,6 @@ GAMES = [
      {"ja": "流れてくるノーツを線の上でタップして、クラシックの名曲を演奏しよう！ 長押しや同時押しも登場。", "en": "Tap the notes as they cross the line and play famous classical pieces! Hold and double notes join in later."}),
     ("shooter", "🚀", {"ja": "スターブラスター", "en": "Star Blaster"},
      {"ja": "自動で撃ちまくる宇宙シューティング。敵を倒してボスに挑め！ 指で機体が隠れない操作。", "en": "An auto-firing space shooter. Blast the waves and take on the boss! Controls that never hide your ship."}),
-    ("medal", "🎰", {"ja": "メダルなだれ", "en": "Medal Avalanche"},
-     {"ja": "タップでメダルを投入。押し台がメダルを押して、どさっと落ちる！ スロットがそろうとメダルの雨。ステージなしで好きなだけ。", "en": "Drop medals and let the pusher shove them over the edge in a big clattering avalanche! Hit the slot for a medal shower. No stages — play as long as you like."}),
-    ("pachi", "🎊", {"ja": "ピカパチ", "en": "Pika Pachi"},
-     {"ja": "押している間、玉を打ち出すパチンコ風ゲーム。左打ちでヘソを狙って大当たり、右打ちでアタッカーにジャラジャラ！ ステージなしで好きなだけ。", "en": "A pachinko-style game: hold to fire balls. Aim left for the START pocket, hit the jackpot, then shoot right for a flood of balls! No stages — play as long as you like."}),
 ]
 BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "5acc8ae70fee4fbda4fb04f641d2e52f"}\'></script>'
 e = html.escape
