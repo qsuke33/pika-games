@@ -25,12 +25,12 @@
   E.run({
     id: 'stack', emoji: '🏗️', STAGES: 10,
     name: { ja: 'タワースタック', en: 'Tower Stack' },
-    howto: { ja: '左右に動く階を、タップ（スペースキー）で落としてビルを積み上げよう。はみ出した分は切れて落ちます。<br>次に来る階の向きと速さは左上に予告。細く積めてしまったら、右上の「やり直す」でハートを1つ払って直前の1段をやり直せます。<br>マンション・デパート・オフィスビル・ホテル・電波塔を建てて、全10ステージ！', en: 'Tap (or Space) to drop each sliding floor and build your tower. Anything hanging over is sliced off.<br>The next floor\'s side and speed are shown at top left. Landed a thin floor? Tap UNDO (top right) to spend a heart and retry that floor.<br>Build an apartment, a department store, an office tower, a hotel and a radio tower — 10 stages in all!' },
+    howto: { ja: '左右に動く階を、タップ（スペースキー）で落としてビルを積み上げよう。はみ出した分は切れて落ちます。<br>細く積めてしまったら、右上の「やり直す」でハートを1つ払って直前の1段をやり直せます。<br>マンション・デパート・オフィスビル・ホテル・電波塔を建てて、全10ステージ！', en: 'Tap (or Space) to drop each sliding floor and build your tower. Anything hanging over is sliced off.<br>Landed a thin floor? Tap UNDO (top right) to spend a heart and retry that floor.<br>Build an apartment, a department store, an office tower, a hotel and a radio tower — 10 stages in all!' },
     tapStart: true,
     newItems: function (E) {
       var k = E.stage, out = [], box = function (col) { return function (c, x, y) { c.fillStyle = col; c.fillRect(x - 13, y - 7, 26, 14); }; };
       if (k === 2) out.push({ text: T({ ja: 'やり直す：♥1つで直前の1段をやり直し', en: 'UNDO: spend a ♥ to retry the last floor' }), icon: function (c, x, y) { E.drawHeart(c, x, y + 3, 22, true); } }, { text: T({ ja: 'ワイド：置くと幅が少し戻る', en: 'Wide floor: regains some width' }), icon: box('#69db7c') });
-      if (k === 3) out.push({ text: T({ ja: '同じ側から続けて来る！ 左上の予告を見よう', en: 'Floors may come from the same side — check NEXT' }), icon: function (c, x, y) { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x - 12, y); c.lineTo(x - 2, y - 7); c.lineTo(x - 2, y + 7); c.fill(); c.beginPath(); c.moveTo(x + 2, y); c.lineTo(x + 12, y - 7); c.lineTo(x + 12, y + 7); c.fill(); } }, { text: T({ ja: 'ゴールド：ぴったり置くと大ボーナス', en: 'Gold floor: a PERFECT drop pays big' }), icon: box('#ffd43b') });
+      if (k === 3) out.push({ text: T({ ja: '同じ側から続けて来ることもある！', en: 'Floors may come from the same side!' }), icon: function (c, x, y) { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x - 12, y); c.lineTo(x - 2, y - 7); c.lineTo(x - 2, y + 7); c.fill(); c.beginPath(); c.moveTo(x + 2, y); c.lineTo(x + 12, y - 7); c.lineTo(x + 12, y + 7); c.fill(); } }, { text: T({ ja: 'ゴールド：ぴったり置くと大ボーナス', en: 'Gold floor: a PERFECT drop pays big' }), icon: box('#ffd43b') });
       if (k === 4) out.push({ text: T({ ja: '速さが変わる：遅い・普通・速い', en: 'Speeds vary: slow, normal, fast' }), icon: box('#ff8787') });
       if (k === 5) out.push({ text: T({ ja: 'ふりこ：端でゆっくり、真ん中で速い', en: 'Swing: slow at the edges, fast in the middle' }), icon: box('#b197fc') });
       if (k === 7) out.push({ text: T({ ja: 'フェイント：途中で一度だけ折り返す', en: 'Feint: turns back once along the way' }), icon: box('#ffa94d') });
@@ -260,9 +260,7 @@
         if (sp.move === 'feint' && !b.feinted) E.outlined(c, '!?', b.x + b.w / 2, y - 12, 14, '#ffa94d');
       }
       if (E.state === 'play' || E.state === 'intro') {
-        // 次の階の予告とやり直しボタン
-        E.outlined(c, 'NEXT', 14 + 47, E.HUD_H + 4, 11, 'rgba(255,255,255,.8)');
-        s.drawSpecIcon(c, E, s.next, 14, E.HUD_H + 10, 94);
+        // やり直しボタン（左上の NEXT 予告はオーナー判断で廃止）
         if (k >= 2) {
           var kb = s.undoBox(E), ok = s.canUndo(E), big = ok && s.undo.lost >= 0.3, glow = big ? 0.5 + 0.5 * Math.sin(E.t * 8) : 0;
           c.globalAlpha = ok ? 1 : 0.35;
