@@ -11,7 +11,7 @@
      progress(E)     … { v: 0〜1, text: 'あと5個' } 今のステージの進み具合
      goalText(E)     … ステージ開始時に出す目標（例：'25個中10個割ろう'）
      hudRight(c, E, x, y) … 右上（ライフなど）を描く（任意）
-     newItems(E)     … このステージで新しく登場するもの [{ icon(c,x,y), text }]（任意）
+     newItems(E)     … このステージで新しく登場するもの [{ icon(c,x,y), text, tag: { text: {ja,en}, color } }]（任意。tag は種類の札）
    ステージの目標を達成したら E.stageClear(ボーナス点, 星の数) を、失敗したら E.gameOver() を呼ぶ。 */
 (function () {
   var LANG = document.documentElement.lang === 'en' ? 'en' : 'ja';
@@ -225,7 +225,12 @@
       notes.forEach(function (n, i) {
         var yy = H / 2 + 78 + i * 38;
         c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(30, yy - 17, W - 60, 34);
-        outlined(c, 'NEW!', 62, yy, 13, '#ff8ad8');
+        if (n.tag) { // 種類のラベル（例：よける＝赤、とる＝緑）。色つきの枠と札で見分けやすくする
+          c.fillStyle = n.tag.color; c.globalAlpha = a * 0.22; c.fillRect(30, yy - 17, W - 60, 34); c.globalAlpha = a;
+          c.fillRect(30, yy - 17, 5, 34);
+          c.beginPath(); if (c.roundRect) c.roundRect(40, yy - 11, 46, 22, 11); else c.rect(40, yy - 11, 46, 22); c.fill();
+          outlined(c, E.T(n.tag.text), 63, yy, 13, '#fff');
+        } else outlined(c, 'NEW!', 62, yy, 13, '#ff8ad8');
         if (n.icon) n.icon(c, 104, yy);
         outlined(c, n.text, 126, yy, 15, '#fff', 'left');
       });

@@ -73,8 +73,8 @@
     },
     newItems: function (E) {
       var out = [], k = E.stage, x;
-      for (x in OBST_NOTE) if (OBST_FROM[x] === k) (function (x) { out.push({ text: T(OBST_NOTE[x]), icon: function (c, cx, cy) { c.fillStyle = theme(k).obs; if (x === 'spikes') { c.beginPath(); for (var i = 0; i < 3; i++) { c.moveTo(cx - 12 + i * 8, cy + 8); c.lineTo(cx - 8 + i * 8, cy - 8); c.lineTo(cx - 4 + i * 8, cy + 8); } c.fill(); } else if (x === 'tunnel') { c.fillRect(cx - 12, cy - 12, 24, 6); c.fillRect(cx - 8, cy + 2, 16, 10); } else if (x === 'double') { c.fillRect(cx - 13, cy - 6, 10, 16); c.fillRect(cx + 3, cy - 6, 10, 16); } else { c.fillRect(cx - 9, cy - 9 + Math.sin(E.t * 4) * 3, 18, 18); } } }); })(x);
-      for (x in ITEM_NOTE) if (ITEM_FROM[x] === k) (function (x) { out.push({ text: T(ITEM_NOTE[x]), icon: function (c, cx, cy) { c.save(); c.translate(cx, cy); c.scale(0.8, 0.8); drawItemIcon(c, x, 0, 0, E.t); c.restore(); } }); })(x);
+      for (x in OBST_NOTE) if (OBST_FROM[x] === k) (function (x) { out.push({ tag: { text: { ja: 'よける', en: 'AVOID' }, color: '#ff4d4d' }, text: T(OBST_NOTE[x]), icon: function (c, cx, cy) { c.fillStyle = theme(k).obs; if (x === 'spikes') { c.beginPath(); for (var i = 0; i < 3; i++) { c.moveTo(cx - 12 + i * 8, cy + 8); c.lineTo(cx - 8 + i * 8, cy - 8); c.lineTo(cx - 4 + i * 8, cy + 8); } c.fill(); } else if (x === 'tunnel') { c.fillRect(cx - 12, cy - 12, 24, 6); c.fillRect(cx - 8, cy + 2, 16, 10); } else if (x === 'double') { c.fillRect(cx - 13, cy - 6, 10, 16); c.fillRect(cx + 3, cy - 6, 10, 16); } else { c.fillRect(cx - 9, cy - 9 + Math.sin(E.t * 4) * 3, 18, 18); } } }); })(x);
+      for (x in ITEM_NOTE) if (ITEM_FROM[x] === k) (function (x) { out.push({ tag: { text: { ja: 'とる', en: 'GRAB' }, color: '#2fb344' }, text: T(ITEM_NOTE[x]), icon: function (c, cx, cy) { c.save(); c.translate(cx, cy); c.scale(0.8, 0.8); drawItemIcon(c, x, 0, 0, E.t); c.restore(); } }); })(x);
       return out.slice(0, 2);
     },
     goalText: function (E) { return T(theme(E.stage).name) + T({ ja: '・' + this.L + 'm 走りきろう！', en: ' · Run ' + this.L + 'm!' }); },
