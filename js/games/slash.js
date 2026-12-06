@@ -63,8 +63,8 @@ E.run({
   onDown: function (x, y) { this.trail = [{ x: x, y: y, t: 0 }]; this.swipeN = 0; this.colRun = 0; this.colH = -1; },
   slice: function (o, ang, E) {
     var s = this, nx = -Math.sin(ang), ny = Math.cos(ang);
-    [1, -1].forEach(function (d) { s.halves.push({ o: o, x: o.x, y: o.y, vx: o.vx * 0.4 + nx * d * 150, vy: Math.min(o.vy, 0) * 0.3 + ny * d * 150 - 60, rot: o.rot, vr: d * 6, side: d, rel: ang - o.rot, life: 1.4 }); });
-    var col = E.hsl(o.h, 95, 62); E.burst(o.x, o.y, col, 24, 400, 4.5); E.ring(o.x, o.y, col, 64);
+    [1, -1].forEach(function (d) { s.halves.push({ o: o, x: o.x, y: o.y, vx: o.vx * 0.4 + nx * d * 150, vy: Math.min(o.vy, 0) * 0.3 + ny * d * 150 - 60, rot: o.rot, vr: d * 6, side: d, rel: ang - o.rot, life: 0.42, max: 0.42 }); }); // 切った図形はすぐ白く割れて消える（まだ切っていない図形と見分けやすく）
+    var col = E.hsl(o.h, 95, 62); E.burst(o.x, o.y, col, 14, 380, 4); E.ring(o.x, o.y, col, 64);
   },
   onMove: function (x, y, E, hover) {
     if (hover || !E.down || E.state !== 'play') return;
@@ -118,7 +118,7 @@ E.run({
     var s = this, b = s.boss; if (!b) return;
     b.hp = Math.max(0, b.hp - dmg); b.cd = 0.16; b.hit = 1; b.x += Math.cos(ang || 0) * 10;
     var col = E.hsl(b.h, 95, 62);
-    for (var i = 0; i < 2; i++) s.halves.push({ o: { sides: b.sides, r: 16, h: b.h }, x: b.x + E.rnd(-30, 30), y: b.y + E.rnd(-30, 30), vx: E.rnd(-260, 260), vy: E.rnd(-420, -200), rot: 0, vr: E.rnd(-8, 8), side: i ? 1 : -1, rel: 0, life: 1.1 });
+    for (var i = 0; i < 2; i++) s.halves.push({ o: { sides: b.sides, r: 16, h: b.h }, x: b.x + E.rnd(-30, 30), y: b.y + E.rnd(-30, 30), vx: E.rnd(-260, 260), vy: E.rnd(-420, -200), rot: 0, vr: E.rnd(-8, 8), side: i ? 1 : -1, rel: 0, life: 0.5, max: 0.5 });
     E.burst(b.x, b.y, col, 22, 380, 4); E.shake(4); E.sfx(300 + (b.max - b.hp) * 60, 0.1, 'sawtooth', 0.06, 0.6);
     E.addScore(30 * dmg); E.text(b.x + E.rnd(-40, 40), b.y - b.r - 10, '+' + 30 * dmg, '#ffe066', 20);
     if (b.hp <= 0) {
@@ -170,7 +170,7 @@ E.run({
   physics: function (dt, E) {
     var gv = 760;
     this.halves.forEach(function (h) { h.vy += gv * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.vr * dt; h.life -= dt; });
-    this.halves = this.halves.filter(function (h) { return h.life > 0; });
+    this.halves = this.halves.filter(function (h) { if (h.life <= 0) E.burst(h.x, h.y, 'rgba(255,255,255,.8)', 5, 140, 2.5); return h.life > 0; }); // 最後は小さなかけらになって消える
     if (this.bolts) { this.bolts.forEach(function (b) { b.life -= dt; }); this.bolts = this.bolts.filter(function (b) { return b.life > 0; }); }
     this.trail.forEach(function (p) { p.t += dt; }); this.trail = this.trail.filter(function (p) { return p.t < 0.15; });
   },
@@ -210,9 +210,10 @@ E.run({
     var g = c.createLinearGradient(0, 0, 0, E.H); g.addColorStop(0, '#1a1036'); g.addColorStop(1, E.hsl(300 + E.stage * 8, 50, 20)); c.fillStyle = g; c.fillRect(-20, -20, E.W + 40, E.H + 40);
     var s = this; if (!s.objs) return;
     s.halves.forEach(function (h) {
-      c.save(); c.globalAlpha = Math.min(1, h.life * 1.5); c.translate(h.x, h.y); c.rotate(h.rot);
+      var k = 1 - h.life / (h.max || 1); // 0→1：色が抜けて白っぽくなり、縮んで透けていく
+      c.save(); c.globalAlpha = Math.max(0, 1 - k * 0.85); c.translate(h.x, h.y); c.rotate(h.rot); c.scale(1 - k * 0.45, 1 - k * 0.45);
       c.save(); c.rotate(h.rel); c.beginPath(); c.rect(-60, h.side > 0 ? 0 : -60, 120, 60); c.restore(); c.clip();
-      s.shape(c, h.o, h.o.r); c.fillStyle = E.hsl(h.o.h, 90, 58); c.fill(); c.restore();
+      s.shape(c, h.o, h.o.r); c.fillStyle = E.hsl(h.o.h, 90 - k * 80, 58 + k * 30); c.fill(); c.restore();
     });
     s.objs.forEach(function (o) {
       c.save(); c.translate(o.x, o.y); c.rotate(o.rot);
