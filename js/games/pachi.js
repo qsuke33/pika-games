@@ -70,6 +70,7 @@
     NAILS.push({ x: 198, y: 360 }, { x: 222, y: 360 });
   })();
   var NAIL_R = 3;
+  var BALL_IMG = null, STATIC = null; // 描画用のキャッシュ
   // 釘を格子に分けておく（近くだけ調べる）
   var NGRID = {}, NC = 24;
   NAILS.concat(POSTS).forEach(function (n) { var k = Math.floor(n.x / NC) + ',' + Math.floor(n.y / NC); (NGRID[k] = NGRID[k] || []).push(n); });
@@ -212,7 +213,7 @@
 
     update: function (dt, E) {
       var s = this, i; s.st += dt; s.millA += dt * 5;
-      if (s.tulipT > 0) s.tulipT -= dt; if (s.foulT > 0) s.foulT -= dt;
+      if (s.tulipT > 0) s.tulipT -= dt; if (s.hesoFx > 0) s.hesoFx -= dt * 3; if (s.foulT > 0) s.foulT -= dt;
       // ハンドル
       if (E.down && E.py > HY - 4) s.setPower(E.px);
       var firing = (E.down && E.py > E.HUD_H) || E.keys[' '] || E.keys['ArrowUp'];
@@ -230,7 +231,7 @@
         s.bs.splice(i, 1);
         if (res === 'foul') { s.balls++; if (s.foulT <= 0) { s.foulT = 1.5; E.text(70, HY - 60, T({ ja: '弱すぎ', en: 'Too weak' }), '#adb5bd', 14); } }
         else if (res === 'out') { s.falls.push({ x: b.x, y: b.y, t: 0 }); }
-        else if (res === 'heso') { s.win(E, PAY.heso, HESO.x, HESO.y, false); if (s.hold < 4) { s.hold++; E.sfx(1568, 0.08, 'square', 0.04, 1.1); } E.ring(HESO.x, HESO.y, '#7ef0c6', 26); }
+        else if (res === 'heso') { s.hesoFx = 1; s.win(E, PAY.heso, HESO.x, HESO.y, false); if (s.hold < 4) { s.hold++; E.sfx(1568, 0.08, 'square', 0.04, 1.1); } E.ring(HESO.x, HESO.y, '#7ef0c6', 26); }
         else if (res === 'pocket') { s.win(E, PAY.pocket, b.x, b.y, false); E.sfx(1175, 0.06, 'square', 0.03); }
         else if (res === 'tulip') { s.win(E, PAY.tulip, TULIP.x, TULIP.y, false); if (s.hold < 4) s.hold++; E.sfx(1397, 0.06, 'square', 0.04); }
         else if (res === 'atk') { s.jp.cnt++; s.win(E, PAY.atk, b.x, ATK.y, true); E.sfx(E.rnd(1700, 2300), 0.05, 'triangle', 0.04); E.burst(b.x, ATK.y, '#ffd166', 6, 160, 3); }
@@ -272,7 +273,6 @@
       if (s.balls <= 0 && !busy) { s.quietT += dt; if (s.quietT > 2.5) { E.text(E.W / 2, 360, T({ ja: '玉がなくなった', en: 'Out of balls' }), '#fff', 30); E.gameOver({ quiet: true }); } } else s.quietT = 0;
     },
 
-    // ---- 描画 ----
     drawHud: function (c, E) {
       var s = this, sh = Math.round(s.shown === undefined ? s.balls : s.shown);
       s.drawBall(c, 28, 34, 2.4);
@@ -287,80 +287,215 @@
       E.outlined(c, T({ ja: '保留', en: 'SPINS' }), E.W - 104, 64, 12, 'rgba(255,255,255,.7)', 'right');
       for (var i = 0; i < 4; i++) { c.fillStyle = i < (s.hold || 0) ? '#7ef0c6' : 'rgba(255,255,255,.18)'; c.beginPath(); c.arc(E.W - 90 + i * 22, 64, 7, 0, 6.283); c.fill(); }
     },
-    drawBall: function (c, x, y, sc) {
-      var r = BR * (sc || 1);
-      c.fillStyle = '#ced4da'; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill();
-      c.fillStyle = '#fff'; c.beginPath(); c.arc(x - r * 0.35, y - r * 0.35, r * 0.35, 0, 6.283); c.fill();
+    // ---- 描画 ----
+    // 玉：銀色の玉（小さな画像を1回だけ作って使い回す）
+    ballImg: function () {
+      if (BALL_IMG) return BALL_IMG;
+      var cv = document.createElement('canvas'), k = 4, r = BR * 1.6; cv.width = cv.height = Math.ceil(r * 2 * k); var g = cv.getContext('2d'); g.scale(k, k);
+      var gr = g.createRadialGradient(r - BR * 0.4, r - BR * 0.45, 0.3, r, r, BR);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#e9ecef'); gr.addColorStop(0.75, '#9aa3ad'); gr.addColorStop(1, '#4a5058');
+      g.fillStyle = gr; g.beginPath(); g.arc(r, r, BR, 0, 6.283); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.6; g.beginPath(); g.arc(r, r, BR * 0.7, 2.2, 3.4); g.stroke();
+      BALL_IMG = { cv: cv, r: r }; return BALL_IMG;
     },
+    drawBall: function (c, x, y, sc) {
+      var b = this.ballImg(), r = b.r * (sc || 1);
+      c.drawImage(b.cv, x - r, y - r, r * 2, r * 2);
+    },
+    // 動かない部分（筐体・盤面の絵・レール・釘）は1回だけ描いておく
+    staticLayer: function (E) {
+      if (STATIC) return STATIC;
+      var W = E.W, H = E.H, cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; var c = cv.getContext('2d'); c.scale(2, 2);
+      var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+      // 筐体（赤い金属っぽいわく）
+      var cg = c.createLinearGradient(0, 0, W, H); cg.addColorStop(0, '#5c0f1f'); cg.addColorStop(0.5, '#2a0710'); cg.addColorStop(1, '#4a0c18'); c.fillStyle = cg; c.fillRect(0, 0, W, H);
+      c.strokeStyle = 'rgba(255,255,255,.04)'; c.lineWidth = 6; for (var i = -H; i < W; i += 22) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + H, H); c.stroke(); }
+      // 盤面の形
+      function boardPath() { c.beginPath(); c.arc(CX, CY, RO, Math.PI, 0); c.lineTo(RX, HY); c.lineTo(LX, HY); c.closePath(); }
+      c.save(); boardPath(); c.clip();
+      var bg = c.createRadialGradient(CX, 240, 20, CX, 330, 380); bg.addColorStop(0, '#8a5cff'); bg.addColorStop(0.35, '#4b33c9'); bg.addColorStop(0.7, '#262a8c'); bg.addColorStop(1, '#101544'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+      // 放射状の光（セル板の印刷）
+      c.save(); c.translate(CX, 228); for (i = 0; i < 28; i++) { c.rotate(Math.PI * 2 / 28); c.fillStyle = i % 2 ? 'rgba(255,255,255,.055)' : 'rgba(255,170,230,.04)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-30, -520); c.lineTo(30, -520); c.closePath(); c.fill(); } c.restore();
+      // ぼかし玉と星の印刷
+      for (i = 0; i < 26; i++) { var bx = rnd() * W, by = 110 + rnd() * (HY - 110), br = 8 + rnd() * 30; c.fillStyle = 'hsla(' + Math.floor(rnd() * 360) + ',90%,70%,' + (0.05 + rnd() * 0.07) + ')'; c.beginPath(); c.arc(bx, by, br, 0, 6.283); c.fill(); }
+      for (i = 0; i < 40; i++) { var sx = rnd() * W, sy = 110 + rnd() * (HY - 120), ss = 1 + rnd() * 2.5; c.fillStyle = 'rgba(255,255,220,' + (0.25 + rnd() * 0.4) + ')'; c.beginPath(); c.moveTo(sx, sy - ss * 2); c.lineTo(sx + ss * 0.5, sy - ss * 0.5); c.lineTo(sx + ss * 2, sy); c.lineTo(sx + ss * 0.5, sy + ss * 0.5); c.lineTo(sx, sy + ss * 2); c.lineTo(sx - ss * 0.5, sy + ss * 0.5); c.lineTo(sx - ss * 2, sy); c.lineTo(sx - ss * 0.5, sy - ss * 0.5); c.closePath(); c.fill(); }
+      // 下の方は少し暗く
+      var dk = c.createLinearGradient(0, 420, 0, HY); dk.addColorStop(0, 'rgba(0,0,0,0)'); dk.addColorStop(1, 'rgba(0,0,0,.35)'); c.fillStyle = dk; c.fillRect(0, 420, W, HY - 420);
+      // 発射レーン（暗い溝）
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.moveTo(LX, HY); c.lineTo(LX, CY); c.arc(CX, CY, RO, Math.PI, RAIL_END); c.arc(CX, CY, RI, RAIL_END, Math.PI, true); c.lineTo(LANE, HY); c.closePath(); c.fill();
+      // アウト口
+      var og = c.createLinearGradient(0, FLOOR, 0, HY); og.addColorStop(0, '#05030d'); og.addColorStop(1, '#000'); c.fillStyle = og; c.fillRect(LANE, FLOOR + 4, RX - LANE, HY - FLOOR - 4);
+      c.fillStyle = 'rgba(255,255,255,.35)'; c.font = '900 9px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('OUT', CX, FLOOR + 10);
+      c.restore();
+      // 銀のレール（外わく・内レール・仕切り）
+      function chrome(w) { c.lineCap = 'round'; c.strokeStyle = '#3d434a'; c.lineWidth = w + 3; c.stroke(); c.strokeStyle = '#adb5bd'; c.lineWidth = w; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = Math.max(1, w * 0.3); c.stroke(); }
+      boardPath(); chrome(6);
+      c.beginPath(); c.moveTo(LANE, HY); c.lineTo(LANE, CY); c.arc(CX, CY, RI, Math.PI, RAIL_END); chrome(3.5);
+      c.beginPath(); c.moveTo(DISP.x1, DISP.y1); c.lineTo(298, 432); chrome(3);
+      c.beginPath(); c.moveTo(RX, 322); c.lineTo(386, 344); chrome(3);
+      // 一般入賞口（プラスチックのカップ）
+      POCKETS.forEach(function (p) { cup(p.x, p.y, '#ff6b6b', '#ffc9c9', '+' + PAY.pocket); });
+      function cup(x, y, col, hi, label) {
+        c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x + 1.5, y + 7, 13, 5, 0, 0, 6.283); c.fill();
+        var g2 = c.createLinearGradient(0, y - 2, 0, y + 10); g2.addColorStop(0, hi); g2.addColorStop(1, col); c.fillStyle = g2;
+        c.beginPath(); c.moveTo(x - 13, y - 1); c.lineTo(x - 8, y + 9); c.lineTo(x + 8, y + 9); c.lineTo(x + 13, y - 1); c.lineTo(x + 7, y - 1); c.lineTo(x + 5, y + 3); c.lineTo(x - 5, y + 3); c.lineTo(x - 7, y - 1); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1; c.stroke();
+        c.fillStyle = '#fff'; c.font = '900 8px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, x, y + 6.5);
+      }
+      // 釘（真ちゅう色、影つき）
+      NAILS.concat(POSTS).forEach(function (n) {
+        c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.arc(n.x + 1.4, n.y + 1.8, NAIL_R, 0, 6.283); c.fill();
+        var ng = c.createRadialGradient(n.x - 1, n.y - 1.1, 0.2, n.x, n.y, NAIL_R + 0.3); ng.addColorStop(0, '#fffbe6'); ng.addColorStop(0.45, '#e8c14a'); ng.addColorStop(1, '#7a5710');
+        c.fillStyle = ng; c.beginPath(); c.arc(n.x, n.y, NAIL_R, 0, 6.283); c.fill();
+      });
+      // 下のパネル（ハンドルのところ）
+      var pg = c.createLinearGradient(0, HY, 0, H); pg.addColorStop(0, '#d9dde2'); pg.addColorStop(0.15, '#8d959e'); pg.addColorStop(0.6, '#4b5259'); pg.addColorStop(1, '#2b3036'); c.fillStyle = pg; c.fillRect(0, HY, W, H - HY);
+      c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(0, HY, W, 1.5);
+      STATIC = cv; return cv;
+    },
+    // 金色のわく
+    gold: function (c, x0, y0, x1, y1) { var g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, '#fff3b0'); g.addColorStop(0.3, '#e0a91c'); g.addColorStop(0.55, '#fff0a0'); g.addColorStop(0.8, '#b07a0a'); g.addColorStop(1, '#ffe08a'); return g; },
     draw: function (c, E) {
       var s = this, W = E.W, H = E.H, i;
-      c.fillStyle = '#140c26'; c.fillRect(0, 0, W, H);
-      if (!s.bs) return;
-      var right = s.right();
-      // 盤面
-      c.save(); c.beginPath(); c.arc(CX, CY, RO, Math.PI, 0); c.lineTo(RX, HY); c.lineTo(LX, HY); c.closePath();
-      var bg = c.createLinearGradient(0, 100, 0, HY); bg.addColorStop(0, '#1f3b73'); bg.addColorStop(1, '#2b1d5c'); c.fillStyle = bg; c.fill();
-      c.lineWidth = 5; c.strokeStyle = s.jp ? E.hsl((E.t * 200) % 360, 90, 65) : '#c9b6ff'; c.stroke(); c.restore();
-      // 発射レーン
-      c.strokeStyle = '#c9b6ff'; c.lineWidth = 3; c.beginPath(); c.moveTo(LANE, HY); c.lineTo(LANE, CY); c.arc(CX, CY, RI, Math.PI, RAIL_END); c.stroke();
-      // 右ルートの仕切りと「右打ち」表示
-      c.strokeStyle = '#c9b6ff'; c.lineWidth = 3; c.beginPath(); c.moveTo(DISP.x1, DISP.y1); c.lineTo(298, 432); c.stroke();
+      if (!s.bs) { c.fillStyle = '#2a0710'; c.fillRect(0, 0, W, H); return; }
+      c.drawImage(s.staticLayer(E), 0, 0, W, H);
+      var right = s.right(), reachNow = s.spin && s.spin.reach && s.spin.t > s.spin.stop[1] && s.spin.t < s.spin.stop[2];
+      // 筐体のランプ（ふちにそって流れる。大当たり中は虹色、リーチ中はピンクで点滅）
+      var NL = 30;
+      for (i = 0; i < NL; i++) {
+        var a = Math.PI + Math.PI * i / (NL - 1), lx = CX + Math.cos(a) * (RO + 7), ly = CY + Math.sin(a) * (RO + 7);
+        lamp(lx, ly, i);
+      }
+      for (i = 0; i < 10; i++) { lamp(LX - 7, CY + 18 + i * 33, NL + i); lamp(RX + 7, CY + 18 + i * 33, NL + 10 + i); }
+      function lamp(x, y, k) {
+        var on, col;
+        if (s.jp) { on = true; col = E.hsl((E.t * 360 + k * 24) % 360, 95, 62); }
+        else if (reachNow) { on = Math.sin(E.t * 24) > 0; col = '#ff5fc8'; }
+        else if (s.mode !== 'normal') { on = (Math.floor(E.t * 10) + k) % 3 !== 0; col = s.mode === 'st' ? '#ff8ad8' : '#74c0fc'; }
+        else { on = (Math.floor(E.t * 6) + k) % 4 === 0; col = '#ffd166'; }
+        if (on) { c.fillStyle = col; c.globalAlpha = 0.35; c.beginPath(); c.arc(x, y, 6, 0, 6.283); c.fill(); c.globalAlpha = 1; }
+        c.fillStyle = on ? col : 'rgba(255,209,102,.18)'; c.beginPath(); c.arc(x, y, 3, 0, 6.283); c.fill();
+        if (on) { c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(x - 0.8, y - 0.8, 1.1, 0, 6.283); c.fill(); }
+      }
+      // 右打ちの案内
       if (right) { var bl = Math.sin(E.t * 8) > 0; E.outlined(c, T({ ja: '右打ち ▶▶', en: 'SHOOT RIGHT ▶▶' }), 326, 150, 16, bl ? '#ffd166' : '#ff8ad8'); }
-      // 釘
-      c.fillStyle = '#e9d8a6'; for (i = 0; i < NAILS.length; i++) { c.beginPath(); c.arc(NAILS[i].x, NAILS[i].y, NAIL_R, 0, 6.283); c.fill(); }
-      POSTS.forEach(function (p) { c.fillStyle = '#ffd166'; c.beginPath(); c.arc(p.x, p.y, 3, 0, 6.283); c.fill(); });
-      // 風車
-      MILLS.forEach(function (m) { c.save(); c.translate(m.x, m.y); c.rotate(s.millA * m.dir); c.fillStyle = '#ff8ad8'; for (var q = 0; q < 4; q++) { c.rotate(Math.PI / 2); c.beginPath(); c.moveTo(0, 0); c.lineTo(12, -4); c.lineTo(12, 4); c.closePath(); c.fill(); } c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 3, 0, 6.283); c.fill(); c.restore(); });
-      // ワープ
-      c.strokeStyle = E.hsl((E.t * 120) % 360, 80, 70); c.lineWidth = 2; c.beginPath(); c.arc(WARP.x, WARP.y, 7, 0, 6.283); c.stroke();
-      // 液晶
-      c.fillStyle = '#05030d'; c.beginPath(); c.moveTo(DISP.x0, DISP.y0 + 8); c.lineTo(CX, DISP.y0 - 4); c.lineTo(DISP.x1, DISP.y0 + 8); c.lineTo(DISP.x1, DISP.y1); c.lineTo(DISP.x0, DISP.y1); c.closePath(); c.fill();
-      c.strokeStyle = s.spin && s.spin.reach && s.spin.t > s.spin.stop[1] ? E.hsl((E.t * 400) % 360, 90, 65) : '#c9b6ff'; c.lineWidth = 3; c.stroke();
-      var reachNow = s.spin && s.spin.reach && s.spin.t > s.spin.stop[1] && s.spin.t < s.spin.stop[2];
-      if (reachNow) { c.fillStyle = 'rgba(255,138,216,' + (0.15 + 0.1 * Math.sin(E.t * 20)) + ')'; c.fillRect(DISP.x0 + 2, DISP.y0 + 8, DISP.x1 - DISP.x0 - 4, DISP.y1 - DISP.y0 - 10); }
-      // 並び：左・中・右。中が最後に止まる
+      // 風車（すきとおったプラスチック）
+      MILLS.forEach(function (m) {
+        c.save(); c.translate(m.x, m.y); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.arc(1.5, 2, 13, 0, 6.283); c.fill(); c.rotate(s.millA * m.dir);
+        for (var q = 0; q < 6; q++) { c.rotate(Math.PI / 3); c.fillStyle = q % 2 ? 'rgba(255,120,200,.85)' : 'rgba(120,220,255,.85)'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(8, -7, 13, -2); c.lineTo(3, 2); c.closePath(); c.fill(); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 0.8; c.stroke(); }
+        var hg = c.createRadialGradient(-1, -1, 0.5, 0, 0, 4); hg.addColorStop(0, '#fff'); hg.addColorStop(1, '#868e96'); c.fillStyle = hg; c.beginPath(); c.arc(0, 0, 4, 0, 6.283); c.fill(); c.restore();
+      });
+      // ワープの入口（光る筒）
+      var wg = c.createRadialGradient(WARP.x, WARP.y, 1, WARP.x, WARP.y, 10); wg.addColorStop(0, '#fff'); wg.addColorStop(0.4, E.hsl((E.t * 120) % 360, 90, 65)); wg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = wg; c.beginPath(); c.arc(WARP.x, WARP.y, 10, 0, 6.283); c.fill(); c.strokeStyle = '#adb5bd'; c.lineWidth = 2; c.beginPath(); c.arc(WARP.x, WARP.y, 7, 0, 6.283); c.stroke();
+      // ---- 液晶と金色の役物 ----
+      var X0 = DISP.x0, X1 = DISP.x1, Y0 = DISP.y0, Y1 = DISP.y1;
+      function dispPath(m) { c.beginPath(); c.moveTo(X0 - m, Y0 + 8 - m * 0.3); c.lineTo(CX, Y0 - 4 - m); c.lineTo(X1 + m, Y0 + 8 - m * 0.3); c.lineTo(X1 + m, Y1 + m); c.lineTo(X0 - m, Y1 + m); c.closePath(); }
+      c.fillStyle = 'rgba(0,0,0,.4)'; c.save(); c.translate(3, 4); dispPath(7); c.fill(); c.restore();
+      dispPath(7); c.fillStyle = s.gold(c, X0, Y0, X1, Y1); c.fill(); c.strokeStyle = '#6b4a05'; c.lineWidth = 1.5; c.stroke();
+      // 液晶の中：空の背景が流れる
+      c.save(); dispPath(0); c.clip();
+      var sky = c.createLinearGradient(0, Y0, 0, Y1);
+      if (s.jp) { sky.addColorStop(0, E.hsl((E.t * 90) % 360, 80, 45)); sky.addColorStop(1, E.hsl((E.t * 90 + 120) % 360, 80, 30)); }
+      else if (reachNow) { sky.addColorStop(0, '#8a0f4d'); sky.addColorStop(1, '#2b0a3d'); }
+      else if (s.mode === 'st') { sky.addColorStop(0, '#c2255c'); sky.addColorStop(1, '#3b0a45'); }
+      else { sky.addColorStop(0, '#4dabf7'); sky.addColorStop(1, '#1c2f8f'); }
+      c.fillStyle = sky; c.fillRect(X0, Y0 - 10, X1 - X0, Y1 - Y0 + 10);
+      for (i = 0; i < 4; i++) { var ccx = X0 + ((i * 47 + E.t * 14) % (X1 - X0 + 60)) - 30, ccy = Y0 + 20 + (i % 2) * 14; c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.arc(ccx, ccy, 9, 0, 6.283); c.arc(ccx + 10, ccy - 3, 11, 0, 6.283); c.arc(ccx + 21, ccy, 8, 0, 6.283); c.fill(); }
+      if (reachNow) { c.save(); c.translate(CX, (Y0 + Y1) / 2); c.rotate(E.t * 2); for (i = 0; i < 12; i++) { c.rotate(Math.PI / 6); c.fillStyle = 'rgba(255,200,240,.18)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-10, -120); c.lineTo(10, -120); c.fill(); } c.restore(); }
+      // 図柄カード：左・中・右。中が最後に止まる（まわっている間は縦に流れる）
       var order = [0, 2, 1];
       for (i = 0; i < 3; i++) {
-        var ri = order[i], num = s.reel[ri], moving = s.spin && s.spin.t < s.spin.stop[ri], xx = DISP.x0 + 24 + i * 44, yy = DISP.y0 + 62;
-        var odd = num % 2 === 1, col = s.jp ? E.hsl((E.t * 300 + i * 60) % 360, 90, 65) : odd ? '#ff6b6b' : '#74c0fc';
-        c.font = '900 ' + (moving ? 40 : 46) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.lineWidth = 5; c.strokeStyle = '#000'; c.strokeText(String(num), xx, yy + (moving ? Math.sin(E.t * 40 + i) * 3 : 0)); c.fillStyle = moving ? 'rgba(255,255,255,.75)' : col; c.fillText(String(num), xx, yy + (moving ? Math.sin(E.t * 40 + i) * 3 : 0));
+        var ri = order[i], moving = s.spin && s.spin.t < s.spin.stop[ri], xx = X0 + 24 + i * 44, yy = Y0 + 58, cw = 38, ch = 52;
+        c.save(); c.beginPath(); c.rect(xx - cw / 2, yy - ch / 2, cw, ch); c.clip();
+        var cg2 = c.createLinearGradient(0, yy - ch / 2, 0, yy + ch / 2); cg2.addColorStop(0, '#fff'); cg2.addColorStop(1, '#dee2e6'); c.fillStyle = cg2; c.fillRect(xx - cw / 2, yy - ch / 2, cw, ch);
+        if (moving) {
+          var f = (E.t * 9 + i * 0.37) % 1, n0 = s.reel[ri];
+          for (var q = -1; q <= 1; q++) digit((n0 + q + 9) % 9 + 1, xx, yy + (q + f - 0.5) * ch * 0.9, 0.85, true);
+        } else digit(s.reel[ri], xx, yy, 1, false);
+        c.restore();
+        c.strokeStyle = s.jp ? E.hsl((E.t * 300 + i * 80) % 360, 95, 60) : '#6b4a05'; c.lineWidth = 2; c.strokeRect(xx - cw / 2, yy - ch / 2, cw, ch);
       }
-      if (s.jp) E.outlined(c, s.jp.open ? 'ROUND ' + s.jp.round : T({ ja: '大当たり', en: 'JACKPOT' }), CX, DISP.y1 - 18, 14, '#ffd166');
-      else if (s.mode !== 'normal') E.outlined(c, s.mode === 'st' ? 'ST ' + s.modeN : T({ ja: '時短 ', en: 'SAVER ' }) + s.modeN, CX, DISP.y1 - 18, 13, s.mode === 'st' ? '#ff8ad8' : '#74c0fc');
-      // ステージ（液晶の下）
-      c.strokeStyle = '#c9b6ff'; c.lineWidth = 3; c.beginPath(); c.moveTo(DISP.x0 + 4, DISP.y1 + 10); c.quadraticCurveTo(CX, DISP.y1 + 26, DISP.x1 - 4, DISP.y1 + 10); c.stroke();
-      s.stage.forEach(function (sg) { var k = sg.t / sg.dur, x = CX + Math.sin(sg.t * 6 + sg.ph) * 56 * (1 - k); s.drawBall(c, x, DISP.y1 + 12 + 8 * (1 - Math.pow((x - CX) / 66, 2)), 1); });
-      // ヘソ
-      c.fillStyle = '#7ef0c6'; c.fillRect(HESO.x - 9, HESO.y, 18, 8); E.outlined(c, T({ ja: 'ヘソ', en: 'START' }), HESO.x, HESO.y + 18, 10, '#7ef0c6');
-      // 一般入賞口
-      POCKETS.forEach(function (p) { c.fillStyle = '#ffa8a8'; c.fillRect(p.x - 8, p.y, 16, 7); E.outlined(c, '+' + PAY.pocket, p.x, p.y + 16, 10, '#ffa8a8'); });
-      // ゲート
-      c.strokeStyle = s.futsu ? '#ffd166' : '#a5d8ff'; c.lineWidth = 2; c.strokeRect(GATE.x - 7, GATE.y - 9, 14, 18); E.outlined(c, 'GATE', GATE.x, GATE.y + 18, 8, '#a5d8ff');
-      // 電チュー
-      var op = s.tulipT > 0, wx = op ? 21 : 7, wy = op ? -10 : -4;
-      c.strokeStyle = op ? '#ffd166' : '#ffa94d'; c.lineWidth = 4; c.beginPath(); c.moveTo(TULIP.x - 6, TULIP.y + 2); c.lineTo(TULIP.x - wx, TULIP.y + wy); c.moveTo(TULIP.x + 6, TULIP.y + 2); c.lineTo(TULIP.x + wx, TULIP.y + wy); c.stroke();
-      c.fillStyle = op ? '#ffd166' : '#ffa94d'; c.fillRect(TULIP.x - 6, TULIP.y, 12, 7); E.outlined(c, T({ ja: '電チュー', en: 'TULIP' }), TULIP.x, TULIP.y + 17, 9, '#ffa94d');
-      // アタッカー
-      var ao = s.jp && s.jp.open;
-      c.fillStyle = ao ? 'rgba(255,209,102,' + (0.5 + 0.4 * Math.sin(E.t * 14)) + ')' : '#6c5ce7'; c.fillRect(ATK.x0, ATK.y - (ao ? 0 : 2), ATK.x1 - ATK.x0, ao ? 14 : 6);
-      E.outlined(c, ao ? (s.jp.cnt + '/' + R_MAX) : T({ ja: 'アタッカー', en: 'ATTACKER' }), (ATK.x0 + ATK.x1) / 2, ATK.y + 20, ao ? 13 : 9, ao ? '#ffd166' : '#b197fc');
-      // アウト口
-      c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(LANE, FLOOR + 4, RX - LANE, HY - FLOOR - 4); E.outlined(c, 'OUT', CX, FLOOR + 10, 9, 'rgba(255,255,255,.4)');
-      // 玉
+      function digit(n, x, y, k, blur) {
+        var odd = n % 2 === 1, col = s.jp ? E.hsl((E.t * 300 + x) % 360, 90, 50) : odd ? '#e03131' : '#1971c2';
+        c.font = 'italic 900 ' + Math.round(40 * k) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.globalAlpha = blur ? 0.55 : 1; c.lineWidth = 4; c.strokeStyle = blur ? '#adb5bd' : '#212529'; c.strokeText(String(n), x, y + 2);
+        var g3 = c.createLinearGradient(0, y - 18, 0, y + 18); g3.addColorStop(0, '#fff'); g3.addColorStop(0.45, col); g3.addColorStop(1, col); c.fillStyle = g3; c.fillText(String(n), x, y + 2); c.globalAlpha = 1;
+      }
+      // 液晶の下：保留ランプとモード
+      for (i = 0; i < 4; i++) { c.fillStyle = i < s.hold ? '#7ef0c6' : 'rgba(255,255,255,.2)'; c.beginPath(); c.arc(X0 + 14 + i * 11, Y1 - 9, 3.5, 0, 6.283); c.fill(); }
+      if (s.jp) E.outlined(c, s.jp.open ? 'ROUND ' + s.jp.round : T({ ja: '大当たり', en: 'JACKPOT' }), CX + 18, Y1 - 10, 12, '#ffd166');
+      else if (s.mode !== 'normal') E.outlined(c, s.mode === 'st' ? 'ST ' + s.modeN : T({ ja: '時短 ', en: 'SAVER ' }) + s.modeN, CX + 18, Y1 - 10, 12, s.mode === 'st' ? '#ffc9e9' : '#a5d8ff');
+      c.restore();
+      // 役物の飾り：上の看板と宝石
+      c.save(); c.translate(CX, Y0 - 8);
+      c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(2, 3, 38, 11, 0, 0, 6.283); c.fill();
+      c.fillStyle = s.gold(c, -38, -11, 38, 11); c.beginPath(); c.ellipse(0, 0, 38, 11, 0, 0, 6.283); c.fill(); c.strokeStyle = '#6b4a05'; c.lineWidth = 1.2; c.stroke();
+      c.fillStyle = '#c2255c'; c.beginPath(); c.ellipse(0, 0, 33, 8, 0, 0, 6.283); c.fill();
+      c.font = 'italic 900 11px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff3b0'; c.fillText('PIKA PACHI', 0, 0.5);
+      c.restore();
+      [[X0 - 4, Y0 + 7], [X1 + 4, Y0 + 7], [X0 - 4, Y1 + 4], [X1 + 4, Y1 + 4]].forEach(function (p, k) {
+        var jc = ['#ff4d6d', '#4dabf7', '#51cf66', '#cc5de8'][k], gl = s.jp || reachNow ? 0.6 + 0.4 * Math.sin(E.t * 12 + k) : 0.85;
+        var jg = c.createRadialGradient(p[0] - 1.5, p[1] - 1.5, 0.5, p[0], p[1], 6); jg.addColorStop(0, '#fff'); jg.addColorStop(0.4, jc); jg.addColorStop(1, '#212529');
+        c.globalAlpha = gl; c.fillStyle = jg; c.beginPath(); c.arc(p[0], p[1], 6, 0, 6.283); c.fill(); c.globalAlpha = 1;
+      });
+      // ステージ（液晶の下の透明な台）
+      var stg = c.createLinearGradient(0, Y1 + 6, 0, Y1 + 26); stg.addColorStop(0, 'rgba(165,216,255,.55)'); stg.addColorStop(1, 'rgba(116,192,252,.15)');
+      c.fillStyle = stg; c.beginPath(); c.moveTo(X0 + 2, Y1 + 8); c.quadraticCurveTo(CX, Y1 + 30, X1 - 2, Y1 + 8); c.lineTo(X1 - 2, Y1 + 14); c.quadraticCurveTo(CX, Y1 + 36, X0 + 2, Y1 + 14); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(X0 + 2, Y1 + 8); c.quadraticCurveTo(CX, Y1 + 30, X1 - 2, Y1 + 8); c.stroke();
+      s.stage.forEach(function (sg) { var k = sg.t / sg.dur, x = CX + Math.sin(sg.t * 6 + sg.ph) * 56 * (1 - k); s.drawBall(c, x, Y1 + 12 + 8 * (1 - Math.pow((x - CX) / 66, 2)), 1); });
+      // ---- ヘソ（スタート入賞口） ----
+      var hf = s.hesoFx > 0;
+      c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(HESO.x + 2, HESO.y + 9, 17, 6, 0, 0, 6.283); c.fill();
+      var hgr = c.createLinearGradient(0, HESO.y - 4, 0, HESO.y + 14); hgr.addColorStop(0, hf ? '#fff' : '#ffe066'); hgr.addColorStop(1, hf ? '#ffd43b' : '#f08c00');
+      c.fillStyle = hgr; c.beginPath(); c.moveTo(HESO.x - 17, HESO.y - 2); c.lineTo(HESO.x - 12, HESO.y + 12); c.lineTo(HESO.x + 12, HESO.y + 12); c.lineTo(HESO.x + 17, HESO.y - 2); c.lineTo(HESO.x + 8, HESO.y - 2); c.lineTo(HESO.x + 7, HESO.y + 3); c.lineTo(HESO.x - 7, HESO.y + 3); c.lineTo(HESO.x - 8, HESO.y - 2); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1; c.stroke();
+      c.fillStyle = '#c92a2a'; c.font = '900 7px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('START', HESO.x, HESO.y + 8);
+      if (hf) { c.fillStyle = 'rgba(255,240,150,' + s.hesoFx + ')'; c.beginPath(); c.arc(HESO.x, HESO.y + 4, 22, 0, 6.283); c.fill(); }
+      // ---- ゲート（アーチ） ----
+      c.strokeStyle = s.futsu ? '#ffd43b' : '#74c0fc'; c.lineWidth = 3; c.beginPath(); c.moveTo(GATE.x - 8, GATE.y + 9); c.lineTo(GATE.x - 8, GATE.y - 3); c.arc(GATE.x, GATE.y - 3, 8, Math.PI, 0); c.lineTo(GATE.x + 8, GATE.y + 9); c.stroke();
+      c.fillStyle = s.futsu && Math.sin(E.t * 30) > 0 ? '#ffd43b' : 'rgba(116,192,252,.5)'; c.beginPath(); c.arc(GATE.x, GATE.y - 4, 3, 0, 6.283); c.fill();
+      // ---- 電チュー（チューリップ） ----
+      var op = s.tulipT > 0, wx = op ? 21 : 7, wy = op ? -10 : -4, pc = op ? '#ff8787' : '#e03131';
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(TULIP.x + 2, TULIP.y + 9, 12, 5, 0, 0, 6.283); c.fill();
+      [-1, 1].forEach(function (sd) { c.fillStyle = pc; c.beginPath(); c.moveTo(TULIP.x + sd * 4, TULIP.y + 6); c.quadraticCurveTo(TULIP.x + sd * (wx + 4), TULIP.y + 4, TULIP.x + sd * wx, TULIP.y + wy); c.quadraticCurveTo(TULIP.x + sd * (wx - 6), TULIP.y + 2, TULIP.x + sd * 4, TULIP.y); c.closePath(); c.fill(); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1; c.stroke(); });
+      var tg = c.createLinearGradient(0, TULIP.y - 2, 0, TULIP.y + 10); tg.addColorStop(0, '#ffc9c9'); tg.addColorStop(1, '#c92a2a'); c.fillStyle = tg; c.beginPath(); c.moveTo(TULIP.x - 7, TULIP.y); c.lineTo(TULIP.x - 5, TULIP.y + 10); c.lineTo(TULIP.x + 5, TULIP.y + 10); c.lineTo(TULIP.x + 7, TULIP.y); c.closePath(); c.fill();
+      c.fillStyle = '#2b8a3e'; c.fillRect(TULIP.x - 1, TULIP.y + 10, 2, 6);
+      if (op) E.outlined(c, T({ ja: 'OPEN', en: 'OPEN' }), TULIP.x, TULIP.y + 21, 9, '#ffd43b');
+      // ---- アタッカー（金属の箱。大当たり中はふたが開いて光る） ----
+      var ao = s.jp && s.jp.open, ax0 = ATK.x0 - 6, ax1 = ATK.x1 + 6, ay = ATK.y;
+      c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(ax0 + 3, ay + 4, ax1 - ax0, 22);
+      var abg = c.createLinearGradient(0, ay, 0, ay + 22); abg.addColorStop(0, '#e9ecef'); abg.addColorStop(0.5, '#868e96'); abg.addColorStop(1, '#495057'); c.fillStyle = abg; c.fillRect(ax0, ay, ax1 - ax0, 22);
+      c.strokeStyle = '#212529'; c.lineWidth = 1; c.strokeRect(ax0, ay, ax1 - ax0, 22);
+      if (ao) {
+        var gl2 = 0.6 + 0.4 * Math.sin(E.t * 16); c.fillStyle = 'rgba(255,212,59,' + gl2 + ')'; c.fillRect(ATK.x0, ay + 2, ATK.x1 - ATK.x0, 9);
+        c.fillStyle = '#212529'; c.fillRect(ATK.x0, ay - 9, ATK.x1 - ATK.x0, 3); // 開いたふた
+        c.fillStyle = 'rgba(255,212,59,.25)'; c.beginPath(); c.moveTo(ATK.x0 - 10, ay); c.lineTo(ATK.x1 + 10, ay); c.lineTo(ATK.x1, ay - 30); c.lineTo(ATK.x0, ay - 30); c.closePath(); c.fill();
+      } else { c.fillStyle = '#343a40'; c.fillRect(ATK.x0, ay - 1, ATK.x1 - ATK.x0, 5); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(ATK.x0, ay - 1, ATK.x1 - ATK.x0, 1); }
+      // LEDの数字（入った数）
+      for (i = 0; i < R_MAX; i++) { c.fillStyle = ao && i < s.jp.cnt ? '#ffd43b' : ao ? 'rgba(255,212,59,.3)' : 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(ax0 + 10 + i * ((ax1 - ax0 - 20) / (R_MAX - 1)), ay + 16, 2.5, 0, 6.283); c.fill(); }
+      // ---- 玉 ----
       for (i = 0; i < s.bs.length; i++) s.drawBall(c, s.bs[i].x, s.bs[i].y, 1);
       s.falls.forEach(function (f) { c.globalAlpha = Math.max(0, 1 - f.t / 0.3); s.drawBall(c, f.x, f.y, 1); }); c.globalAlpha = 1;
       s.pours.forEach(function (po) { c.globalAlpha = Math.max(0, 1 - po.t / 0.9); s.drawBall(c, po.x, po.y, 1.1); }); c.globalAlpha = 1;
-      // ハンドル（強さ）
-      c.fillStyle = '#0b0716'; c.fillRect(0, HY, W, H - HY);
-      var hx0 = 40, hx1 = 380, hy = HY + 32;
-      var hg = c.createLinearGradient(hx0, 0, hx1, 0); hg.addColorStop(0, '#74c0fc'); hg.addColorStop(0.55, '#7ef0c6'); hg.addColorStop(1, '#ff8ad8');
-      c.fillStyle = hg; c.globalAlpha = 0.35; c.fillRect(hx0, hy - 6, hx1 - hx0, 12); c.globalAlpha = 1;
-      c.fillStyle = hg; c.fillRect(hx0, hy - 6, (hx1 - hx0) * s.power, 12);
-      var kx = hx0 + (hx1 - hx0) * s.power; c.fillStyle = '#fff'; c.beginPath(); c.arc(kx, hy, 13, 0, 6.283); c.fill(); c.fillStyle = '#6c5ce7'; c.beginPath(); c.arc(kx, hy, 6, 0, 6.283); c.fill();
-      E.outlined(c, T({ ja: '弱（左）', en: 'WEAK (left)' }), hx0, HY + 10, 10, '#74c0fc', 'left');
-      E.outlined(c, T({ ja: 'ハンドル：押した位置で強さ', en: 'HANDLE: touch to set power' }), W / 2, HY + 10, 10, 'rgba(255,255,255,.55)');
-      E.outlined(c, T({ ja: '強（右）', en: 'STRONG (right)' }), hx1, HY + 10, 10, '#ff8ad8', 'right');
+      // ---- ハンドル（下のパネル） ----
+      var hx0 = 44, hx1 = 320, hy = HY + 40;
+      E.outlined(c, T({ ja: '弱（左）', en: 'WEAK (left)' }), hx0 - 6, HY + 13, 10, '#a5d8ff', 'left');
+      E.outlined(c, T({ ja: 'ハンドル', en: 'HANDLE' }), (hx0 + hx1) / 2, HY + 13, 10, 'rgba(255,255,255,.8)');
+      E.outlined(c, T({ ja: '強（右）', en: 'STRONG (right)' }), hx1 + 6, HY + 13, 10, '#ffc9e9', 'right');
+      c.fillStyle = '#212529'; c.beginPath(); c.roundRect ? c.roundRect(hx0 - 4, hy - 7, hx1 - hx0 + 8, 14, 7) : c.rect(hx0 - 4, hy - 7, hx1 - hx0 + 8, 14); c.fill();
+      var hg2 = c.createLinearGradient(hx0, 0, hx1, 0); hg2.addColorStop(0, '#74c0fc'); hg2.addColorStop(0.55, '#7ef0c6'); hg2.addColorStop(1, '#ff6b9d');
+      c.fillStyle = hg2; c.fillRect(hx0, hy - 4, (hx1 - hx0) * s.power, 8);
+      for (i = 0; i <= 10; i++) { c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(hx0 + (hx1 - hx0) * i / 10 - 0.5, hy + 8, 1, 4); }
+      var kx = hx0 + (hx1 - hx0) * s.power, kg = c.createRadialGradient(kx - 3, hy - 3, 1, kx, hy, 11); kg.addColorStop(0, '#fff'); kg.addColorStop(1, '#adb5bd');
+      c.fillStyle = kg; c.beginPath(); c.arc(kx, hy, 10, 0, 6.283); c.fill(); c.strokeStyle = '#495057'; c.lineWidth = 1; c.stroke();
+      // 右下の丸いハンドル（強さで回る）
+      var dx0 = 372, dy0 = HY + 34, ang = -2.4 + s.power * 3.2, firing = E.down && E.state === 'play';
+      c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(dx0 + 2, dy0 + 3, 26, 0, 6.283); c.fill();
+      var dg = c.createRadialGradient(dx0 - 8, dy0 - 8, 2, dx0, dy0, 26); dg.addColorStop(0, '#fff'); dg.addColorStop(0.5, '#ced4da'); dg.addColorStop(1, '#495057'); c.fillStyle = dg; c.beginPath(); c.arc(dx0, dy0, 26, 0, 6.283); c.fill();
+      c.fillStyle = firing ? '#ff6b6b' : '#c92a2a'; c.beginPath(); c.arc(dx0, dy0, 15, 0, 6.283); c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(dx0 + Math.cos(ang) * 6, dy0 + Math.sin(ang) * 6); c.lineTo(dx0 + Math.cos(ang) * 22, dy0 + Math.sin(ang) * 22); c.stroke();
+      for (i = 0; i < 12; i++) { var ga = i * Math.PI / 6 + ang; c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(dx0 + Math.cos(ga) * 22, dy0 + Math.sin(ga) * 22, 2, 0, 6.283); c.fill(); }
       if (E.state === 'play' && s.st < 6 && s.paid === 0) { E.outlined(c, T({ ja: '押している間 発射！', en: 'Hold to fire!' }), W / 2, 330, 18, '#fff'); E.outlined(c, T({ ja: 'まずは左打ちでヘソを狙おう', en: 'Aim left for START first' }), W / 2, 352, 13, '#7ef0c6'); }
     }
   });
