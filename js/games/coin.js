@@ -54,6 +54,14 @@
     for (var i = 0; i < 3; i++) { var a = i * Math.PI / 3; c.beginPath(); c.moveTo(Math.cos(a) * 9, Math.sin(a) * 9); c.lineTo(-Math.cos(a) * 9, -Math.sin(a) * 9); c.stroke(); }
     c.restore();
   }
+  // ニセコイン：本物（回転する金・銀・銅）とも爆弾（黒と赤）とも分かるよう、回らない紫のコインに✕、紫に点滅するふち
+  function fake(c, x, y, t) {
+    var p = 0.5 + 0.5 * Math.sin(t * 9);
+    c.save(); c.shadowColor = '#c77dff'; c.shadowBlur = 8 + p * 10;
+    c.fillStyle = '#3c1f5c'; c.beginPath(); c.arc(x, y, 15, 0, 6.283); c.fill(); c.restore();
+    c.strokeStyle = 'rgba(199,125,255,' + (0.6 + 0.4 * p) + ')'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 14, 0, 6.283); c.stroke();
+    c.strokeStyle = '#f0c4ff'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 6, y - 6); c.lineTo(x + 6, y + 6); c.moveTo(x + 6, y - 6); c.lineTo(x - 6, y + 6); c.stroke(); c.lineCap = 'butt';
+  }
   function drawItem(c, it, t) {
     switch (it.type) {
       case 'c10': coin(c, it.x, it.y, 15, it.rot, '#d38b4a', '#8a4f1c', '10', '#6a3a10'); break;
@@ -64,7 +72,7 @@
       case 'bomb': E.drawBomb(c, it.x, it.y, 14, t); break;
       case 'invoice': invoice(c, it.x, it.y, Math.sin(it.rot * 0.7) * 0.3); break;
       case 'ice': ice(c, it.x, it.y, t + it.x); break;
-      case 'fake': coin(c, it.x, it.y, 14, it.rot, '#8a8f96', '#4a4f56', '✕', '#2a2a2a'); break;
+      case 'fake': fake(c, it.x, it.y, t + it.x); break;
     }
   }
 
