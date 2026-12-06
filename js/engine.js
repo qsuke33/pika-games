@@ -214,7 +214,7 @@
     var k, a;
     if (E.state === 'intro') {
       k = 1 - E.phaseT / E.phaseMax; a = E.waitTap ? 1 : Math.min(1, E.phaseT * 4);
-      var nn = G.newItems ? G.newItems(E).length : 0; c.fillStyle = 'rgba(0,0,0,' + (0.4 * a) + ')'; c.fillRect(0, H / 2 - 80, W, 160 + nn * 38 + (E.waitTap ? 44 : 0));
+      var nn = G.newItems ? G.newItems(E).length : 0; c.fillStyle = 'rgba(0,0,0,' + (0.4 * a) + ')'; c.fillRect(0, H / 2 - 80, W, 160 + nn * 38 + (E.waitTap ? (G.startButton ? 66 : 44) : 0));
       var sc = k < 0.15 ? 0.6 + k / 0.15 * 0.4 : 1; c.save(); c.globalAlpha = a; c.translate(W / 2, H / 2 - 22); c.scale(sc, sc);
       var fin = E.stage === G.STAGES;
       outlined(c, (fin ? 'FINAL ' : '') + 'STAGE ' + E.stage, 0, 0, 44, fin ? '#ffd166' : '#fff');
@@ -235,7 +235,12 @@
         outlined(c, n.text, 126, yy, 15, '#fff', 'left');
       });
       // 説明があるステージは、読み終わってタップするまで始めない
-      if (E.waitTap && introReady()) { c.globalAlpha = 0.8 + 0.2 * Math.sin(E.t * 5); outlined(c, E.T({ ja: 'タップでスタート ▶', en: 'Tap to start ▶' }), W / 2, H / 2 + 92 + nn * 38, 20, '#ffd166'); }
+      if (E.waitTap && G.startButton) { // スタートボタン（ボタン以外をタップしても始まらない）
+        var bb = startBtn(nn), on = introReady(); c.globalAlpha = on ? 1 : 0.4;
+        c.fillStyle = '#ffd166'; c.beginPath(); if (c.roundRect) c.roundRect(bb.x, bb.y, bb.w, bb.h, 24); else c.rect(bb.x, bb.y, bb.w, bb.h); c.fill();
+        c.font = '900 22px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3b2a00';
+        c.fillText(E.T({ ja: 'スタート ▶', en: 'START ▶' }), W / 2, bb.y + bb.h / 2 + 1);
+      } else if (E.waitTap && introReady()) { c.globalAlpha = 0.8 + 0.2 * Math.sin(E.t * 5); outlined(c, E.T({ ja: 'タップでスタート ▶', en: 'Tap to start ▶' }), W / 2, H / 2 + 92 + nn * 38, 20, '#ffd166'); }
       c.globalAlpha = 1;
     } else if (E.state === 'clear') {
       k = 1 - E.phaseT / E.phaseMax;
@@ -255,6 +260,8 @@
       if (k > 0.6 && E.stage < G.STAGES) outlined(c, E.T({ ja: '次は STAGE ', en: 'NEXT: STAGE ' }) + (E.stage + 1) + ' ▶', W / 2, H / 2 + 84, 16, '#7ef0c6');
     }
   }
+  function startBtn(nn) { return { x: W / 2 - 95, y: H / 2 + 70 + nn * 38, w: 190, h: 50 }; }
+  function inStartBtn(x, y) { var b = startBtn(G.newItems ? G.newItems(E).length : 0); return x > b.x - 10 && x < b.x + b.w + 10 && y > b.y - 10 && y < b.y + b.h + 10; }
   function introReady() { return E.phaseMax - E.phaseT >= 0.6; }
   function startFromIntro() { if (E.state !== 'intro' || !E.waitTap || !introReady()) return false; E.waitTap = false; E.state = 'play'; E.sfx(660, 0.1, 'square', 0.05, 1.5); return true; }
   var starSoundT = [];
@@ -269,7 +276,7 @@
     starSoundT.forEach(clearTimeout); starSoundT = [];
     for (var i = 0; i < E.clearRating; i++) (function (i) { starSoundT.push(setTimeout(function () { E.sfx(880 + i * 220, 0.18, 'triangle', 0.07, 1.5); }, (0.2 + i * 0.1) * E.phaseMax * 1000 + 120)); })(i);
   };
-  function beginStage() { G.setupStage(E); E.state = 'intro'; E.waitTap = !!(G.tapStart || (G.newItems && G.newItems(E).length)); E.phaseMax = E.phaseT = E.waitTap ? 1 : 1.4; E.sfx(392, 0.12, 'square', 0.05); E.sfx(523, 0.22, 'square', 0.05, 0, 0.13); }
+  function beginStage() { E.death = null; G.setupStage(E); E.state = 'intro'; E.waitTap = !!(G.tapStart || (G.newItems && G.newItems(E).length)); E.phaseMax = E.phaseT = E.waitTap ? 1 : 1.4; E.sfx(392, 0.12, 'square', 0.05); E.sfx(523, 0.22, 'square', 0.05, 0, 0.13); }
 
   /* ---- 画面・UI ---- */
   var cv, ctx, ov, $score, $best, G, last = 0, scale = 1, dpr = 1;
@@ -329,6 +336,43 @@
     if (E.score > best()) { localStorage.setItem('pika-best-' + G.id, String(E.score)); E._newBest = true; $best.textContent = E.score.toLocaleString(); }
     E.state = win ? 'won' : 'over'; showOverlay(win ? 'win' : 'over');
   }
+  /* ---- 共通のやられ演出（約1.5秒。くどくならない長さ）----
+     一瞬止まる → やられた所が点滅して周りが暗くなる → はじけて破片が飛ぶ → ゲームオーバー。
+     E.die({ x, y, color, soft }) をゲームから呼ぶ。soft=true は爆発させず、しぼんで消える（爆発が似合わない失敗用）。
+     はじけた後は E.death.blown が true になるので、ゲーム側はやられたもの（自機など）を描かないようにする。 */
+  E.die = function (o) {
+    if (E.state !== 'play') return;
+    o = o || {}; E.state = 'dying';
+    E.death = { t: 0, x: o.x == null ? W / 2 : o.x, y: o.y == null ? H / 2 : o.y, c: o.color || '#ff6b6b', soft: !!o.soft, blown: false, debris: [], pops: 0.2, over: false };
+    E.flash('#fff', 0.22); E.shake(5); E.sfx(o.soft ? 520 : 760, 0.55, o.soft ? 'triangle' : 'sawtooth', 0.05, 0.25);
+  };
+  function stepDeath(dt) {
+    var d = E.death; if (!d) return; d.t += dt;
+    if (!d.blown) {
+      d.pops -= dt;
+      if (d.t > 0.18 && d.pops <= 0 && !d.soft) { d.pops = 0.13; E.burst(d.x + E.rnd(-14, 14), d.y + E.rnd(-14, 14), E.pick(['#ffd43b', '#ff922b', '#fff']), 8, 170, 3); E.sfx(E.rnd(140, 260), 0.1, 'square', 0.04, 0.4); E.shake(2); }
+      if (d.t > 0.7) {
+        d.blown = true;
+        if (d.soft) { E.ring(d.x, d.y, d.c, 70); E.burst(d.x, d.y, d.c, 18, 160, 3, 0.3); E.sfx(300, 0.45, 'sine', 0.06, 0.4); }
+        else {
+          E.boom(0.4); E.shake(14); E.flash('#ffe8cc', 0.4); E.ring(d.x, d.y, '#fff', 130); E.ring(d.x, d.y, d.c, 90); E.burst(d.x, d.y, '#ffd43b', 40, 460, 5); E.burst(d.x, d.y, d.c, 26, 340, 4);
+          for (var i = 0; i < 7; i++) { var a = i / 7 * 6.283 + E.rnd(-0.3, 0.3), v = E.rnd(150, 300); d.debris.push({ x: d.x, y: d.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, r: E.rnd(0, 6), vr: E.rnd(-10, 10), s: E.rnd(5, 9), c: i % 2 ? d.c : '#fff' }); }
+        }
+      }
+    } else {
+      d.debris.forEach(function (p) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; p.r += p.vr * dt; });
+      if (d.t > 1.45 && !d.over) { d.over = true; finish(false); }
+    }
+  }
+  function drawDeath(c) {
+    var d = E.death; if (!d || E.state !== 'dying') return;
+    var v = Math.min(0.5, d.t * 0.45), g = c.createRadialGradient(d.x, d.y, 50, d.x, d.y, 560); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(20,0,10,' + v + ')'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    if (!d.blown) { // やられた所が白く点滅しながら光が大きくなる（soft は小さくしぼむ）
+      var r = d.soft ? 26 * (1 - d.t / 0.8) + 6 : 10 + d.t * 26; c.globalAlpha = (d.soft ? 0.45 : 0.6) * (0.6 + 0.4 * Math.sin(d.t * 40));
+      c.fillStyle = d.soft ? d.c : '#fff'; c.beginPath(); c.arc(d.x, d.y, r, 0, 6.283); c.fill(); c.globalAlpha = 1;
+    }
+    d.debris.forEach(function (p) { c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.beginPath(); c.moveTo(-p.s, p.s * 0.6); c.lineTo(p.s, p.s * 0.8); c.lineTo(0, -p.s); c.closePath(); c.fill(); c.restore(); });
+  }
   // o.quiet：ゲーム側で自前のやられ演出をした後に呼ぶとき（爆発音などを重ねない）
   E.gameOver = function (o) {
     if (E.state !== 'play') return;
@@ -350,10 +394,12 @@
       }
     } else if (E.state === 'won') { if (Math.random() < dt * 2.5) { E.confetti(14); E.firework(E.rnd(60, W - 60), E.rnd(120, 420)); } }
     else if (E.state === 'title' && G.idle) G.idle(dt, E);
+    else if (E.state === 'dying') stepDeath(dt);
     stepFx(dt);
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
     if (E.shakeAmt) ctx.translate(E.rnd(-1, 1) * E.shakeAmt, E.rnd(-1, 1) * E.shakeAmt);
     G.draw(ctx, E);
+    drawDeath(ctx);
     if (E.state !== 'title') drawHud(ctx);
     drawFx(ctx);
     drawBanner(ctx);
@@ -371,13 +417,13 @@
     mb.addEventListener('click', function () { muted = !muted; localStorage.setItem('pika-mute', muted ? '1' : '0'); setMute(); });
     setMute();
     fit(); window.addEventListener('resize', fit);
-    cv.addEventListener('pointerdown', function (e) { e.preventDefault(); var p = pt(e); E.down = true; E.px = p.x; E.py = p.y; try { cv.setPointerCapture(e.pointerId); } catch (x) {} var nv = navHit(p.x, p.y); if (nv) { E.skipUp = true; E.down = false; E.jumpStage(E.stage + nv); return; } if (E.state === 'intro') { if (startFromIntro()) E.skipUp = true; return; } if (E.state === 'play' && G.onDown) G.onDown(p.x, p.y, E, e.pointerId); });
+    cv.addEventListener('pointerdown', function (e) { e.preventDefault(); var p = pt(e); E.down = true; E.px = p.x; E.py = p.y; try { cv.setPointerCapture(e.pointerId); } catch (x) {} var nv = navHit(p.x, p.y); if (nv) { E.skipUp = true; E.down = false; E.jumpStage(E.stage + nv); return; } if (E.state === 'intro') { if ((!G.startButton || inStartBtn(p.x, p.y)) && startFromIntro()) E.skipUp = true; return; } if (E.state === 'play' && G.onDown) G.onDown(p.x, p.y, E, e.pointerId); });
     cv.addEventListener('pointermove', function (e) { var p = pt(e); E.px = p.x; E.py = p.y; if ((E.state === 'play' || E.state === 'intro') && G.onMove) G.onMove(p.x, p.y, E, e.pointerType === 'mouse' && !E.down); });
     var up = function (e) { var p = pt(e); E.down = false; if (E.skipUp) { E.skipUp = false; return; } if (E.state === 'play' && G.onUp) G.onUp(p.x, p.y, E, e.pointerId); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     E.keys = {};
     document.addEventListener('keydown', function (e) {
-      if (E.state !== 'play') { if ((e.key === 'Enter' || e.key === ' ') && E.state === 'intro') { e.preventDefault(); startFromIntro(); return; } if ((e.key === 'Enter' || e.key === ' ') && !ov.hidden) { e.preventDefault(); if (E.state === 'over') cont(); else start(); } return; }
+      if (E.state !== 'play') { if ((e.key === 'Enter' || (e.key === ' ' && !G.startButton)) && E.state === 'intro') { e.preventDefault(); startFromIntro(); return; } if ((e.key === 'Enter' || e.key === ' ') && !ov.hidden) { e.preventDefault(); if (E.state === 'over') cont(); else start(); } return; }
       E.keys[e.key] = true; if (G.onKey) G.onKey(e.key, E, e);
       if (/^Arrow/.test(e.key) || e.key === ' ') e.preventDefault();
     });

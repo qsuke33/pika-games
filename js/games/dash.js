@@ -43,7 +43,7 @@
   }
 
   E.run({
-    id: 'dash', emoji: '🏃', STAGES: 10, PX: 50, // 50px = 1m
+    id: 'dash', emoji: '🏃', STAGES: 10, PX: 50, tapStart: true, startButton: true, // tapStart/startButton：説明を読む前に始まらないよう、スタートボタンを押すまで待つ。 // 50px = 1m
     name: { ja: 'タップダッシュ', en: 'Tap Dash' },
     howto: { ja: 'タップ（スペースキー）でジャンプ。空中でもう1回跳べます。<br>障害物と穴をよけて、ゴールの旗まで走りきればステージクリア！<br>途中のアイテムで有利に。ライフ満タンでクリアすると特典つき。全10ステージ！', en: 'Tap (or Space) to jump — you can jump again mid-air.<br>Dodge obstacles and gaps and reach the goal flag to clear the stage!<br>Grab items on the way. Clear with full life for a reward. 10 stages in all!' },
     init: function (E) {
@@ -78,7 +78,7 @@
       return out.slice(0, 2);
     },
     goalText: function (E) { return T(theme(E.stage).name) + T({ ja: '・' + this.L + 'm 走りきろう！', en: ' · Run ' + this.L + 'm!' }); },
-    progress: function (E) { var left = Math.max(0, Math.ceil((this.Lpx - this.sd) / this.PX)); return { v: this.sd / this.Lpx, text: T({ ja: 'ゴールまで ' + left + 'm', en: left + 'm to goal' }) }; },
+    progress: function (E) { var sd = this.sd || 0, left = Math.max(0, Math.ceil((this.Lpx - sd) / this.PX)); return { v: sd / this.Lpx, text: T({ ja: 'ゴールまで ' + left + 'm', en: left + 'm to goal' }) }; },
     hudRight: function (c, E, x, y) { E.drawHearts(c, x, y, this.lives, 3); },
     flagX: function () { return this.p.x + (this.Lpx - this.sd); },
     jump: function (E) {
@@ -122,9 +122,10 @@
       }
     },
     die: function (E) {
-      var p = this.p; this.deadT = 1.1; this.lives--;
+      var p = this.p; this.lives--;
+      if (this.lives <= 0) { this.deadT = 0; return E.die({ x: p.x, y: p.y - 18, color: theme(E.stage).trail }); } // 最後のミスはやられ演出
+      this.deadT = 1.1;
       E.burst(p.x, p.y - 18, theme(E.stage).trail, 44, 440, 5); E.shake(12); E.boom(0.3); E.flash('#ff4d4d', 0.3);
-      if (this.lives <= 0) { this.deadT = 0; return E.gameOver(); }
     },
     // 障害物に当たったとき：スター中は粉砕、シールドがあれば身代わり、なければミス
     hit: function (E, o, i) {
@@ -256,7 +257,7 @@
       s.stars.forEach(function (st) { E.drawStar(c, st.x, st.y + Math.sin(E.t * 6 + st.x * 0.05) * 4, 13); });
       s.items.forEach(function (it) { drawItemIcon(c, it.type, it.x, it.y, E.t); });
       var p = s.p;
-      if (s.deadT <= 0 && !(p.inv > 0 && Math.sin(E.t * 40) > 0)) {
+      if (s.deadT <= 0 && !(E.death && E.death.blown) && !(p.inv > 0 && Math.sin(E.t * 40) > 0)) {
         c.save(); c.translate(p.x, p.y - 18); c.rotate(p.rot);
         c.fillStyle = s.superT > 0 ? E.hsl(E.t * 600 % 360, 95, 65) : '#fff'; c.fillRect(-16, -16, 32, 32);
         c.fillStyle = '#2d1b4e'; c.fillRect(4, -8, 6, 8); c.restore();

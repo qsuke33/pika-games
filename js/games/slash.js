@@ -184,7 +184,7 @@ E.run({
       var o = s.objs[i]; o.vy += gv * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.rot += o.vr * dt; if (o.cd > 0) o.cd -= rdt;
       if (o.vy > 0 && o.y > E.H + 40) {
         s.objs.splice(i, 1);
-        if (!o.bomb && !o.item && !o.noMiss && !s.boss) { s.miss++; s.missHere++; E.shake(6); E.sfx(120, 0.25, 'square', 0.06, 0.5); E.text(Math.max(40, Math.min(E.W - 40, o.x)), E.H - 40, '✕', '#ff5d5d', 36); if (s.miss >= 3) return E.gameOver(); }
+        if (!o.bomb && !o.item && !o.noMiss && !s.boss) { s.miss++; s.missHere++; E.shake(6); E.sfx(120, 0.25, 'square', 0.06, 0.5); E.text(Math.max(40, Math.min(E.W - 40, o.x)), E.H - 40, '✕', '#ff5d5d', 36); if (s.miss >= 3) return E.die({ x: Math.max(40, Math.min(E.W - 40, o.x)), y: E.H - 60, color: E.hsl(o.h, 95, 62) }); }
       }
     }
     var b = s.boss;

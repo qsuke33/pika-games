@@ -134,8 +134,9 @@
       var s = this, k = E.stage;
       if (it.type === 'bomb') {
         s.life--; s.hitHere++; s.combo = Math.floor(s.combo / 2); s.drain = s.combo > 0; s.fg = Math.floor(s.fg / 2); s.hurt = 0.5;
+        if (s.life <= 0) { E.burst(it.x, it.y, '#ff7a00', 20, 300, 4); return E.die({ x: s.x, y: PY + 4, color: '#e8743b' }); } // 最後のミスはやられ演出
         E.shake(12); E.boom(0.25); E.flash('#ff4d4d', 0.3); E.burst(it.x, it.y, '#ff7a00', 34, 420, 5);
-        if (s.life <= 0) E.gameOver(); return;
+        return;
       }
       if (it.type === 'invoice') {
         var pay = Math.max(100, Math.round(s.goal * 0.12 / 10) * 10); s.earned = Math.max(0, s.earned - pay); s.hitHere++;
@@ -183,7 +184,7 @@
       if (!s.items) return;
       s.items.forEach(function (it) { drawItem(c, it, E.t); });
       var x = s.x, y = PY;
-      c.save(); if (s.hurt > 0) c.globalAlpha = 0.5 + 0.5 * Math.sin(E.t * 40);
+      c.save(); if (E.death && E.death.blown) c.globalAlpha = 0; else if (s.hurt > 0) c.globalAlpha = 0.5 + 0.5 * Math.sin(E.t * 40);
       c.fillStyle = '#e8743b'; c.beginPath(); c.roundRect ? c.roundRect(x - 44, y - 18, 88, 44, 10) : c.rect(x - 44, y - 18, 88, 44); c.fill();
       c.fillStyle = '#c45a26'; c.fillRect(x - 44, y - 18, 88, 12); c.fillStyle = '#ffd166'; c.beginPath(); c.arc(x + 28, y + 6, 6, 0, 6.283); c.fill();
       if (s.frozen > 0) { c.fillStyle = 'rgba(170,225,255,.6)'; c.fillRect(x - 50, y - 24, 100, 56); c.strokeStyle = '#e8f7ff'; c.lineWidth = 2; c.strokeRect(x - 50, y - 24, 100, 56); }

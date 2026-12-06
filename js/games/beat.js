@@ -249,7 +249,7 @@
     miss: function (E, n) {
       var s = this; n.done = true; n.missed = true; s.combo = 0; s.missN++; s.gauge -= 10; s.setLevel(E, s.level - 1);
       s.judge = { text: 'MISS', c: '#ff6b6b', t: 0.5, x: s.laneX(E, n.lane) }; E.shake(3);
-      if (s.gauge <= 0) { s.gauge = 0; E.flash('#ff4d4d', 0.3); return E.gameOver(); }
+      if (s.gauge <= 0) { s.gauge = 0; return E.die({ x: E.W / 2, y: HIT_Y, color: '#ff6b6b', soft: true }); } // 曲が止まって、しぼんで消える
     },
     laneAt: function (E, x) { return Math.max(0, Math.min(this.lanes - 1, Math.floor((x - 20) / this.laneW(E)))); },
     onDown: function (x, y, E, pid) { if (y > E.HUD_H) this.hit(E, this.laneAt(E, x), 'p' + pid); },

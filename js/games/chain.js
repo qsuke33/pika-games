@@ -144,7 +144,7 @@
             var perfect = s.orbs.length === 0, bonus = 200 * E.stage + (perfect ? 1000 * E.stage + 500 * s.taps : 0);
             if (perfect) E.text(E.W / 2, 210, 'PERFECT!!', '#ff8ad8', 46);
             E.stageClear(bonus, perfect ? 3 : s.popped >= s.goal + (s.n - s.goal) / 2 ? 2 : 1);
-          } else E.gameOver();
+          } else E.die({ x: E.W / 2, y: E.H / 2 + 40, color: '#ff8ad8', soft: true }); // ノルマ未達：しぼんで消える
         }
       }
     },

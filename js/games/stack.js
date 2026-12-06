@@ -85,10 +85,10 @@
       var snap = { n: s.tower.length, score: E.score, perfectRun: s.perfectRun, perfects: s.perfects, spec: sp };
       s.cur = null; s.undo = null;
       if (R - L <= 0) { // 完全に外した
-        s.chips.push({ x: b.x, w: b.w, y: yTop, vy: 0, vx: b.dir * 60, rot: 0, vr: b.dir * 2, th: themeIdx(E.stage) });
         s.lives--; s.missHere++; s.perfectRun = 0;
+        if (s.lives <= 0) { s.chips.push({ x: b.x, w: b.w, y: yTop, vy: 0, vx: 0, rot: 0, vr: 0, th: themeIdx(E.stage), dead: true }); return E.die({ x: Math.max(50, Math.min(E.W - 50, b.x + b.w / 2)), y: sy + FH / 2, color: THEMES[themeIdx(E.stage)].wall }); } // 最後のミスはやられ演出
+        s.chips.push({ x: b.x, w: b.w, y: yTop, vy: 0, vx: b.dir * 60, rot: 0, vr: b.dir * 2, th: themeIdx(E.stage) });
         E.shake(10); E.boom(0.2); E.flash('#ff4d4d', 0.25); E.text(E.W / 2, 300, T({ ja: 'ミス！', en: 'MISS!' }), '#ff6b6b', 34);
-        if (s.lives <= 0) return E.gameOver();
         s.spawnT = 0.6; return;
       }
       var off = Math.abs(b.x - top.x), cx, base = s.baseW(E.stage), nf;
@@ -247,7 +247,7 @@
         if (i === 0) s.drawLobby(c, E, f, y, ti); else s.drawFloor(c, E, f.x, y, f.w, ti, i, ti >= 3 || i <= litN, f.gold, f.flash);
         if (s.done && i === s.tower.length - 1 && litN >= i) s.drawRoof(c, E, f, y, ti);
       });
-      s.chips.forEach(function (ch) { c.save(); c.translate(ch.x + ch.w / 2, ch.y + cam + FH / 2); c.rotate(ch.rot); s.drawFloor(c, E, -ch.w / 2, -FH / 2, ch.w, ch.th, 3, false, false, 0); c.restore(); });
+      s.chips.forEach(function (ch) { if (ch.dead && E.death && E.death.blown) return; c.save(); c.translate(ch.x + ch.w / 2, ch.y + cam + FH / 2); c.rotate(ch.rot); s.drawFloor(c, E, -ch.w / 2, -FH / 2, ch.w, ch.th, 3, false, false, 0); c.restore(); });
       if (s.cur) {
         var b = s.cur, y = BASE_Y - s.tower.length * FH + cam, top = s.top(), sp = b.spec;
         c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(top.x, y, top.w, FH);

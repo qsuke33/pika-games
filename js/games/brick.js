@@ -148,8 +148,9 @@ E.run({
       return E.stageClear(300 * E.stage + 100 * s.balls.length + fb, rating);
     }
     if (s.balls.length === 0) {
-      s.lives--; s.lostHere++; E.shake(10); E.boom(0.2); E.flash('#ff4d4d', 0.25);
-      if (s.lives <= 0) return E.gameOver();
+      s.lives--; s.lostHere++;
+      if (s.lives <= 0) return E.die({ x: s.px, y: s.PY, color: '#7ef0c6' }); // 最後のボールを落としたらやられ演出
+      E.shake(10); E.boom(0.2); E.flash('#ff4d4d', 0.25);
       s.items = []; s.serve(E);
     }
   },
@@ -187,9 +188,9 @@ E.run({
     var fire = s.fireT > 0;
     s.balls.forEach(function (b) { c.fillStyle = fire ? 'rgba(255,140,40,.45)' : 'rgba(120,220,255,.35)'; c.beginPath(); c.arc(b.x, b.y, fire ? 14 : 12, 0, 6.283); c.fill(); c.fillStyle = fire ? '#ffe8a0' : '#fff'; c.beginPath(); c.arc(b.x, b.y, 6, 0, 6.283); c.fill(); });
     c.globalCompositeOperation = 'source-over';
-    var sq = Math.max(0, s.squash), w = s.pw * (1 + sq * 0.12), h = 14 * (1 - sq * 0.25);
+    if (!(E.death && E.death.blown)) { var sq = Math.max(0, s.squash), w = s.pw * (1 + sq * 0.12), h = 14 * (1 - sq * 0.25);
     c.fillStyle = s.laserT > 0 ? '#ffa8a8' : s.wideT > 0 ? '#8fd3ff' : '#7ef0c6'; c.beginPath(); c.roundRect ? c.roundRect(s.px - w / 2, py + (14 - h), w, h, 7) : c.rect(s.px - w / 2, py, w, h); c.fill();
-    if (s.laserT > 0) { c.fillStyle = '#fa5252'; c.fillRect(s.px - w / 2 + 4, py - 6, 8, 8); c.fillRect(s.px + w / 2 - 12, py - 6, 8, 8); }
+    if (s.laserT > 0) { c.fillStyle = '#fa5252'; c.fillRect(s.px - w / 2 + 4, py - 6, 8, 8); c.fillRect(s.px + w / 2 - 12, py - 6, 8, 8); } }
     E.drawTouchZone(c, py + 44, E.down);
     // 効いているパワーアップと残り時間
     var pw = [['wide', s.wideT, 12], ['fire', s.fireT, 7], ['slow', s.slowT, 9], ['laser', s.laserT, 7]].filter(function (p) { return p[1] > 0; });
