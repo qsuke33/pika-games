@@ -29,11 +29,11 @@ GAMES = [
     ("shooter", "🚀", {"ja": "スターブラスター", "en": "Star Blaster"},
      {"ja": "自動で撃ちまくる宇宙シューティング。敵を倒してボスに挑め！ 指で機体が隠れない操作。", "en": "An auto-firing space shooter. Blast the waves and take on the boss! Controls that never hide your ship."}),
     ("hole", "🕳️", {"ja": "すいこみホール", "en": "Gulp Hole"},
-     {"ja": "なぞって穴を動かして、街のものを吸いこもう。食べるほど穴が大きくなって、車も家もビルも丸のみ！", "en": "Drag the hole around and swallow the city. The more you eat, the bigger you grow — cars, houses, even towers!"}),
+     {"ja": "穴を動かして、ものの上で少し止まると吸いこめる。大きくなれば車も家もビルも丸のみ！ 町・牧場・夜の街の3ステージ。爆弾に注意。", "en": "Move the hole and pause over things to swallow them. Grow big enough to gulp cars, houses and towers! Town, farm and night city — watch out for bombs."}),
     ("crowd", "👥", {"ja": "ぞろぞろラン", "en": "Crowd Rush"},
-     {"ja": "ゲートをくぐって仲間をどんどん増やそう。×2、+20…大群になったら敵の城へ突撃！", "en": "Run through gates to multiply your crowd — ×2, +20… then storm the enemy castle with your horde!"}),
-    ("press", "🔨", {"ja": "ペシャンコプレス", "en": "Squash Press"},
-     {"ja": "ベルトで流れてくるものを、タップでプレスしてペシャンコに！ まとめてつぶすと気持ちいい。爆弾に注意。", "en": "Tap to slam the press and flatten everything on the conveyor! Squash several at once — but watch out for bombs."}),
+     {"ja": "ゲートをくぐって仲間をどんどん増やそう。×2、+20…落とし穴や壁をよけて、城・巨人・ドラゴンに大群で突撃！", "en": "Run through gates to multiply your crowd — ×2, +20… dodge pits and walls, then storm a castle, a giant and a dragon!"}),
+    ("press", "🔨", {"ja": "ペシャンコ工場", "en": "Scrap Squash"},
+     {"ja": "流れてくるスクラップをタップでプレス！ つぶした材料のブロックで、ロボット・ロケット・巨大メカを組み立てよう。爆弾に注意。", "en": "Tap to crush the scrap on the belt! Its blocks build a robot, a rocket and a giant mech. Watch out for bombs."}),
 ]
 BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "5acc8ae70fee4fbda4fb04f641d2e52f"}\'></script>'
 e = html.escape
