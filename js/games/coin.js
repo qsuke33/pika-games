@@ -100,7 +100,9 @@
       else if (fv) type = weighted({ c100: 5, c500: 3, b1000: 1, b10000: 0.04 }); // フィーバー中（稼ぎすぎてステージが一瞬で終わらない程度に）
       else { m = { c10: 6, c100: 3 }; if (k >= 2) m.c500 = 1; if (k >= 3) m.b1000 = 0.6; type = weighted(m); }
       var isBill = type === 'b1000' || type === 'b10000' || type === 'invoice';
-      this.items.push({ type: type, x: E.rnd(30, E.W - 30), y: -24, vy: (this.fall + E.rnd(0, 70)) * (isBill ? 0.62 : 1), rot: Math.random() * 6, sway: isBill ? E.rnd(40, 70) : 0, ph: Math.random() * 6 });
+      // お札はひらひら左右にゆれる。高いお札ほど速く落ちて、大きく速くゆれる（取りにくい）
+      var bf = type === 'b10000' ? { v: 0.9, s: [110, 140], f: 3.0 } : type === 'b1000' ? { v: 0.8, s: [80, 110], f: 2.6 } : { v: 0.62, s: [40, 70], f: 2.2 };
+      this.items.push({ type: type, x: E.rnd(30, E.W - 30), y: -24, vy: (this.fall + E.rnd(0, 70)) * (isBill ? bf.v : 1), rot: Math.random() * 6, sway: isBill ? E.rnd(bf.s[0], bf.s[1]) : 0, sf: bf.f, ph: Math.random() * 6 });
     },
     update: function (dt, E) {
       var s = this, py = PY, k = E.stage;
@@ -124,7 +126,7 @@
       if (s.spawnT <= 0) { s.spawnT = s.fever > 0 ? 0.14 : s.interval * E.rnd(0.8, 1.2); s.spawn(E); }
       for (var i = s.items.length - 1; i >= 0; i--) {
         var it = s.items[i]; it.y += it.vy * dt; it.rot += dt * 5;
-        if (it.sway) it.x += Math.cos(E.t * 2.2 + it.ph) * it.sway * dt * 2;
+        if (it.sway) { it.x += Math.cos(E.t * (it.sf || 2.2) + it.ph) * it.sway * dt * 2; it.x = Math.max(24, Math.min(E.W - 24, it.x)); }
         it.x = Math.max(20, Math.min(E.W - 20, it.x));
         var info = MONEY[it.type], rr = info ? info.r : 14;
         if (it.y > py - 22 && it.y < py + 22 && Math.abs(it.x - s.x) < 44 + rr * 0.4) {
