@@ -154,7 +154,7 @@
   }
   E.outlined = outlined;
   var NAV = [{ x: 178, d: -1 }, { x: 222, d: 1 }];
-  function navHit(x, y) { if (y > 44 || ['play', 'intro', 'clear'].indexOf(E.state) < 0) return 0; for (var i = 0; i < NAV.length; i++) if (Math.abs(x - NAV[i].x) < 20) return NAV[i].d; return 0; }
+  function navHit(x, y) { if (G.endless || y > 44 || ['play', 'intro', 'clear'].indexOf(E.state) < 0) return 0; for (var i = 0; i < NAV.length; i++) if (Math.abs(x - NAV[i].x) < 20) return NAV[i].d; return 0; }
   // ステージを移動する（ライフや得点はそのまま）
   E.jumpStage = function (n) {
     if (n < 1 || n > G.STAGES) return;
@@ -163,6 +163,10 @@
     E.stage = n; beginStage();
   };
   function drawHud(c) {
+    if (G.endless) { // ステージ制でないゲーム：上の帯だけ描いて、中身はゲームにまかせる
+      var gE = c.createLinearGradient(0, 0, 0, HUD_H); gE.addColorStop(0, 'rgba(0,0,0,.6)'); gE.addColorStop(1, 'rgba(0,0,0,.2)');
+      c.fillStyle = gE; c.fillRect(0, 0, W, HUD_H); if (G.drawHud) G.drawHud(c, E); return;
+    }
     var N = G.STAGES, st = E.stage, pr = G.progress ? G.progress(E) : { v: 0, text: '' };
     var g = c.createLinearGradient(0, 0, 0, HUD_H); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,.2)');
     c.fillStyle = g; c.fillRect(0, 0, W, HUD_H);
@@ -217,7 +221,8 @@
       var nn = G.newItems ? G.newItems(E).length : 0; c.fillStyle = 'rgba(0,0,0,' + (0.4 * a) + ')'; c.fillRect(0, H / 2 - 80, W, 160 + nn * 38 + (E.waitTap ? (G.startButton ? 66 : 44) : 0));
       var sc = k < 0.15 ? 0.6 + k / 0.15 * 0.4 : 1; c.save(); c.globalAlpha = a; c.translate(W / 2, H / 2 - 22); c.scale(sc, sc);
       var fin = E.stage === G.STAGES;
-      outlined(c, (fin ? 'FINAL ' : '') + 'STAGE ' + E.stage, 0, 0, 44, fin ? '#ffd166' : '#fff');
+      if (G.endless) outlined(c, E.T(G.name), 0, 0, 36, '#ffd166');
+      else outlined(c, (fin ? 'FINAL ' : '') + 'STAGE ' + E.stage, 0, 0, 44, fin ? '#ffd166' : '#fff');
       c.restore(); c.globalAlpha = a;
       if (G.goalText) outlined(c, G.goalText(E), W / 2, H / 2 + 30, 20, '#7ef0c6');
       // 新しく登場するもの（任意）：[{ icon: function (c, x, y) {...}, text: '...' }]
@@ -303,24 +308,25 @@
     if (kind === 'title') {
       var sl = stageLine();
       h = '<div class="ov-emoji">' + G.emoji + '</div><h1>' + E.T(G.name) + '</h1><p class="howto">' + E.T(G.howto) + '</p>' +
-        '<p class="ov-stages">' + E.T({ ja: '全' + G.STAGES + 'ステージ', en: G.STAGES + ' stages' }) + '</p>' +
-        '<p class="ov-best">' + E.T({ ja: 'ベスト', en: 'BEST' }) + ' ' + b.toLocaleString() + (sl ? '<br>' + sl : '') + '</p>';
+        (G.endless ? '' : '<p class="ov-stages">' + E.T({ ja: '全' + G.STAGES + 'ステージ', en: G.STAGES + ' stages' }) + '</p>') +
+        '<p class="ov-best">' + E.T({ ja: 'ベスト', en: 'BEST' }) + ' ' + b.toLocaleString() + (sl && !G.endless ? '<br>' + sl : '') + '</p>';
     } else {
       var win = kind === 'win';
       h = (win ? '<div class="ov-emoji">🏆</div><h1 class="ov-win">' + E.T({ ja: '全ステージクリア！', en: 'ALL CLEAR!' }) + '</h1>'
                : '<p class="ov-label">' + E.T({ ja: 'ゲームオーバー', en: 'GAME OVER' }) + '</p>' +
-                 '<p class="ov-reach">' + E.T({ ja: 'STAGE ' + E.stage + ' / ' + G.STAGES + ' まで到達', en: 'Reached STAGE ' + E.stage + ' / ' + G.STAGES }) + '</p>') +
+                 (G.endless ? (G.overText ? '<p class="ov-reach">' + E.T(G.overText(E)) + '</p>' : '') : '<p class="ov-reach">' + E.T({ ja: 'STAGE ' + E.stage + ' / ' + G.STAGES + ' まで到達', en: 'Reached STAGE ' + E.stage + ' / ' + G.STAGES }) + '</p>')) +
         '<p class="ov-label">' + E.T({ ja: 'スコア', en: 'SCORE' }) + '</p><p class="ov-score">' + E.score.toLocaleString() + '</p>' +
         (E._newBest ? '<p class="ov-new">' + E.T({ ja: 'ベスト記録更新！', en: 'NEW BEST!' }) + '</p>' : '') +
         '<p class="ov-best">' + E.T({ ja: 'ベスト', en: 'BEST' }) + ' ' + b.toLocaleString() + '</p>';
     }
-    if (kind === 'over') h += '<button class="ov-btn ov-cont" type="button">' + E.T({ ja: 'STAGE ' + E.stage + ' から続ける', en: 'Continue from STAGE ' + E.stage }) + '</button>';
-    h += '<button class="ov-btn' + (kind === 'over' ? ' ov-sub' : '') + '" type="button">' + E.T(kind === 'title' ? { ja: 'あそぶ', en: 'PLAY' } : { ja: '最初から', en: 'START OVER' }) + '</button>';
+    var hasCont = kind === 'over' && !G.endless;
+    if (hasCont) h += '<button class="ov-btn ov-cont" type="button">' + E.T({ ja: 'STAGE ' + E.stage + ' から続ける', en: 'Continue from STAGE ' + E.stage }) + '</button>';
+    h += '<button class="ov-btn' + (hasCont ? ' ov-sub' : '') + '" type="button">' + E.T(kind === 'title' ? { ja: 'あそぶ', en: 'PLAY' } : G.endless ? { ja: 'もう一度', en: 'PLAY AGAIN' } : { ja: '最初から', en: 'START OVER' }) + '</button>';
     if (kind !== 'title') h += '<a class="ov-link" href="../">' + E.T({ ja: 'ほかのゲームで遊ぶ', en: 'Play other games' }) + '</a>';
     ov.innerHTML = h; ov.hidden = false; ov.className = kind === 'win' ? 'win' : '';
     var btns = ov.querySelectorAll('.ov-btn');
     btns[btns.length - 1].addEventListener('click', start);
-    if (kind === 'over') btns[0].addEventListener('click', cont);
+    if (hasCont) btns[0].addEventListener('click', cont);
   }
   function start() {
     audio(); ov.hidden = true; E.score = 0; $score.textContent = '0';
@@ -423,7 +429,7 @@
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     E.keys = {};
     document.addEventListener('keydown', function (e) {
-      if (E.state !== 'play') { if ((e.key === 'Enter' || (e.key === ' ' && !G.startButton)) && E.state === 'intro') { e.preventDefault(); startFromIntro(); return; } if ((e.key === 'Enter' || e.key === ' ') && !ov.hidden) { e.preventDefault(); if (E.state === 'over') cont(); else start(); } return; }
+      if (E.state !== 'play') { if ((e.key === 'Enter' || (e.key === ' ' && !G.startButton)) && E.state === 'intro') { e.preventDefault(); startFromIntro(); return; } if ((e.key === 'Enter' || e.key === ' ') && !ov.hidden) { e.preventDefault(); if (E.state === 'over' && !G.endless) cont(); else start(); } return; }
       E.keys[e.key] = true; if (G.onKey) G.onKey(e.key, E, e);
       if (/^Arrow/.test(e.key) || e.key === ' ') e.preventDefault();
     });
