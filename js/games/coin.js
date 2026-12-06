@@ -18,6 +18,8 @@
     ice:    { from: 4, name: { ja: '氷：財布がこおって遅くなる！', en: 'Ice: your wallet freezes!' } },
     fake:   { from: 6, name: { ja: 'ニセコイン：コンボが0に！', en: 'Fake coin: combo drops to 0!' } }
   };
+  var MUL_MAX = 3; // コンボ倍率の上限（運しだいで一瞬でクリアしないように）
+  function comboMul(c) { return Math.min(MUL_MAX, 1 + Math.floor(c / 10)); }
   function weighted(m) { var tot = 0, x; for (x in m) tot += m[x]; var r = Math.random() * tot; for (x in m) { r -= m[x]; if (r < 0) return x; } return x; }
 
   function coin(c, x, y, r, rot, fill, edge, label, ink) {
@@ -74,8 +76,9 @@
     init: function (E) { this.x = this.tx = E.W / 2; this.life = 3; this.combo = 0; this.drain = false; this.fg = 0; this.fever = 0; }, // fg：フィーバーゲージ（25で満タン）
     setupStage: function (E) {
       var k = E.stage;
+      this.fg = Math.min(this.fg, FEVER_KEEP); // ステージ開始直後にいきなりフィーバーにならないよう、持ち越すゲージは3割まで
       this.items = []; this.spawnT = 0.2; this.hurt = 0; this.earned = 0; this.hitHere = 0; this.fever = 0; this.goalMet = false; this.frozen = 0;
-      this.goal = 1000 + (k - 1) * 1500;
+      this.goal = [1800, 8000, 12000, 13000, 13500, 14500, 15500, 16000, 16500, 18000][k - 1]; // どのステージも25秒前後で貯まる額（ボットで計測して決めた）
       this.fall = 200 + k * 18; this.badP = Math.min(0.34, 0.1 + k * 0.025); this.interval = Math.max(0.25, 0.72 - k * 0.035);
     },
     newItems: function (E) {
@@ -94,7 +97,7 @@
     spawn: function (E) {
       var k = E.stage, fv = this.fever > 0, type, m = {}, x;
       if (!fv && Math.random() < this.badP) { for (x in BAD) if (BAD[x].from <= k) m[x] = x === 'bomb' ? 3 : 2; type = weighted(m); }
-      else if (fv) type = weighted({ c100: 4, c500: 3, b1000: 2, b10000: 0.35 });
+      else if (fv) type = weighted({ c100: 5, c500: 3, b1000: 1, b10000: 0.04 }); // フィーバー中（稼ぎすぎてステージが一瞬で終わらない程度に）
       else { m = { c10: 6, c100: 3 }; if (k >= 2) m.c500 = 1; if (k >= 3) m.b1000 = 0.6; type = weighted(m); }
       var isBill = type === 'b1000' || type === 'b10000' || type === 'invoice';
       this.items.push({ type: type, x: E.rnd(30, E.W - 30), y: -24, vy: (this.fall + E.rnd(0, 70)) * (isBill ? 0.62 : 1), rot: Math.random() * 6, sway: isBill ? E.rnd(40, 70) : 0, ph: Math.random() * 6 });
@@ -118,7 +121,7 @@
         if (s.combo <= 0) s.drain = false;
       }
       s.spawnT -= dt;
-      if (s.spawnT <= 0) { s.spawnT = s.fever > 0 ? 0.08 : s.interval * E.rnd(0.8, 1.2); s.spawn(E); }
+      if (s.spawnT <= 0) { s.spawnT = s.fever > 0 ? 0.14 : s.interval * E.rnd(0.8, 1.2); s.spawn(E); }
       for (var i = s.items.length - 1; i >= 0; i--) {
         var it = s.items[i]; it.y += it.vy * dt; it.rot += dt * 5;
         if (it.sway) it.x += Math.cos(E.t * 2.2 + it.ph) * it.sway * dt * 2;
@@ -155,7 +158,7 @@
       var v = MONEY[it.type].v;
       if (s.drain) { s.drain = false; if (s.combo >= 3) E.text(s.x, py - 70, T({ ja: 'セーフ！', en: 'SAVED!' }), '#7ef0c6', 20); }
       s.combo = Math.floor(s.combo) + 1; if (s.fever <= 0) s.fg = Math.floor(s.fg) + 1;
-      var mul = 1 + Math.floor(s.combo / 10), pts = v * mul * (s.fever > 0 ? 2 : 1);
+      var mul = s.fever > 0 ? 1 : comboMul(s.combo), pts = v * mul; // フィーバー中は倍率なし（たくさん降るので十分稼げる）
       s.earned += pts; E.addScore(pts);
       var big = v >= 500;
       E.burst(it.x, py - 10, v >= 1000 ? '#b8f0c8' : big ? '#fff2a8' : '#ffd166', big ? 30 : 12, big ? 330 : 260, big ? 4.5 : 3.5);
@@ -191,7 +194,7 @@
       c.restore();
       E.drawTouchZone(c, PY + 50, E.down);
       if (E.state === 'title') return;
-      var y0 = E.HUD_H + 20, mul = 1 + Math.floor(s.combo / 10);
+      var y0 = E.HUD_H + 20, mul = comboMul(s.combo);
       E.outlined(c, Math.floor(s.combo) + ' COMBO' + (mul > 1 ? '  ×' + mul : ''), 14, y0, 18, s.drain ? '#ff9a9a' : '#fff', 'left');
       var bw = 150;
       c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(E.W - 14 - bw, y0 - 4, bw, 8);
