@@ -8,8 +8,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "https://qsuke33.github.io/pika-games/"
 SITE = {"ja": "PIKA GAMES｜爽快ブラウザゲーム", "en": "PIKA GAMES | Satisfying Browser Games"}
 LEAD = {
-    "ja": "インストール不要、すぐ遊べる無料のミニゲーム集。ルールはシンプル、遊ぶと気持ちいい。どのゲームも全10ステージ。スマホでもパソコンでも遊べます。",
-    "en": "Free mini games you can play instantly — no install needed. Simple rules, very satisfying. Every game has 10 stages. Works on phones and computers.",
+    "ja": "インストール不要、すぐ遊べる無料のミニゲーム集。ルールはシンプル、遊ぶと気持ちいい。スマホでもパソコンでも遊べます。",
+    "en": "Free mini games you can play instantly — no install needed. Simple rules, very satisfying. Works on phones and computers.",
 }
 GAMES = [
     ("chain", "💥", {"ja": "連鎖バースト", "en": "Chain Burst"},
