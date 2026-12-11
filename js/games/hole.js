@@ -6,7 +6,7 @@
 (function () {
   var T = function (o) { return E.T(o); };
   var TOP = 110, BOT = 712;
-  var GOAL = 0.8;
+  var GOAL = 0.7;
   var KINDS = {
     person: { r: 5, pts: 10 }, cone: { r: 6, pts: 10 }, chicken: { r: 6, pts: 15 }, bush: { r: 10, pts: 20 }, sheep: { r: 9, pts: 25 },
     bench: { r: 12, pts: 30 }, hay: { r: 13, pts: 40 }, car: { r: 15, pts: 50 }, cow: { r: 15, pts: 60 }, tree: { r: 18, pts: 60 },
@@ -15,16 +15,16 @@
   };
   var CAR_COLS = ['#4dabf7', '#ff6b6b', '#ffd43b', '#e9ecef', '#845ef7'];
   var THEMES = [
-    { name: { ja: '町', en: 'Town' }, time: 50, ground: '#8fd18f', road: '#5f6670' },
-    { name: { ja: '牧場', en: 'Farm' }, time: 55, ground: '#a9d672', road: '#c9a36b' },
-    { name: { ja: '夜の街', en: 'Night City' }, time: 65, ground: '#2f4a3a', road: '#2b2f36' }
+    { name: { ja: '町', en: 'Town' }, time: 70, ground: '#8fd18f', road: '#5f6670' },
+    { name: { ja: '牧場', en: 'Farm' }, time: 65, ground: '#a9d672', road: '#c9a36b' },
+    { name: { ja: '夜の街', en: 'Night City' }, time: 75, ground: '#2f4a3a', road: '#2b2f36' }
   ];
 
   E.run({
     id: 'hole', emoji: '🕳️', STAGES: 3, tapStart: true,
     name: { ja: 'すいこみホール', en: 'Gulp Hole' },
-    howto: { ja: '画面をなぞって穴を動かそう（指を動かした分だけ動きます）。<br>穴より小さいものの上でしばらく止まると、ぐらぐらしてから落ちる！ 吸いこむほど穴が大きくなって、車や家、ビルまで食べられるように。<br>時間内に8割を吸いこめばクリア！ 町・牧場・夜の街の3ステージ。',
-             en: 'Drag anywhere to move the hole (it moves as much as your finger does).<br>Hover over anything smaller than the hole — it wobbles, then drops in! Grow bigger to swallow cars, houses, even towers.<br>Swallow 80% before time runs out — town, farm and night city.' },
+    howto: { ja: '画面をなぞって穴を動かそう（指を動かした分だけ動きます）。<br>穴より小さいものの上でしばらく止まると、ぐらぐらしてから落ちる！ 吸いこむほど穴が大きくなって、車や家、ビルまで食べられるように。<br>時間内に7割を吸いこめばクリア！ 町・牧場・夜の街の3ステージ。',
+             en: 'Drag anywhere to move the hole (it moves as much as your finger does).<br>Hover over anything smaller than the hole — it wobbles, then drops in! Grow bigger to swallow cars, houses, even towers.<br>Swallow 70% before time runs out — town, farm and night city.' },
     newItems: function (E) {
       var k = E.stage, out = [];
       if (k === 3) out.push({ text: T({ ja: '夜の街は車が走っている', en: 'Night traffic is on the move' }), icon: function (c, x, y) { E.G.drawKind(c, 'car', x, y, 13, 0, '#ff6b6b'); } });
@@ -32,7 +32,7 @@
                             { text: T({ ja: '爆弾を吸うと縮んで、時間も減る', en: 'Bombs shrink you and cost time' }), icon: function (c, x, y) { E.G.drawKind(c, 'bomb', x, y, 10, 0); } });
       return out;
     },
-    goalText: function (E) { var th = THEMES[E.stage - 1]; return T(th.name) + T({ ja: 'を' + th.time + '秒で8割吸いこもう！', en: ': swallow 80% in ' + th.time + 's!' }); },
+    goalText: function (E) { var th = THEMES[E.stage - 1]; return T(th.name) + T({ ja: 'を' + th.time + '秒で7割吸いこもう！', en: ': swallow 70% in ' + th.time + 's!' }); },
     progress: function () { return { v: Math.min(1, this.eaten / (this.total * GOAL)), text: T({ ja: '残り ' + Math.ceil(this.time) + '秒', en: Math.ceil(this.time) + 's left' }) }; },
     hudRight: function (c, E, x, y) { E.outlined(c, Math.floor(this.eaten / this.total * 100) + '%', x, y + 4, 20, '#7ef0c6', 'right'); },
     init: function () {},
@@ -68,7 +68,7 @@
     },
     onDown: function (x, y) { this.drag = { x: x, y: y, tx: this.tx, ty: this.ty }; },
     onUp: function () { this.drag = null; },
-    vmax: function () { return 200 + this.hr * 1.6; },
+    vmax: function () { return 260 + this.hr * 2; },
     update: function (dt, E) {
       var s = this, i, W = E.W;
       s.time -= dt; if (s.comboT > 0) { s.comboT -= dt; if (s.comboT <= 0) s.combo = 0; }
@@ -92,7 +92,7 @@
         // 穴の上にしばらく乗ると落ちる
         var over = edible && dd < s.hr - o.r * 0.3;
         if (over) o.inT += dt; else o.inT = Math.max(0, o.inT - dt * 1.5);
-        var need = 0.03 + 1.4 * Math.pow(o.r / s.hr, 3);
+        var need = 0.02 + 1.0 * Math.pow(o.r / s.hr, 3);
         if (over && o.inT >= need) { s.objs.splice(i, 1); s.swallow(E, o); }
         else if (!edible && dd < s.hr + o.r * 0.3 && dd < o.r + s.hr) o.wob = 0.3;
         if (o.wob > 0) o.wob -= dt;
@@ -110,7 +110,7 @@
         E.text(s.hx, s.hy - s.hr - 30, T({ ja: 'ドカン！ 穴が縮んだ -3秒', en: 'BOOM! Shrunk  -3s' }), '#ff922b', 22); return;
       }
       s.combo++; s.comboT = 0.9; s.eaten += o.r * o.r;
-      s.tr = Math.min(120, Math.sqrt(s.tr * s.tr + o.r * o.r * 0.1));
+      s.tr = Math.min(120, Math.sqrt(s.tr * s.tr + o.r * o.r * 0.15));
       var pts = KINDS[o.kind].pts * (1 + Math.floor(s.combo / 10)); E.addScore(pts, true);
       E.pop(Math.min(30, s.combo));
       if (o.r >= 24) { E.shake(o.r / 4); E.sfx(120, 0.25, 'sawtooth', 0.05, 0.5); E.text(o.x, o.y - 20, '+' + pts, '#ffd43b', 24); E.burst(o.x, o.y, '#ffd43b', 16, 200, 4); }
@@ -143,7 +143,7 @@
     drawObj: function (c, o, sc) {
       var s = this, x = o.x, y = o.y, rot = o.rot;
       if (o.inT > 0 && s.hr) { // 穴に引っぱられて、ぐらぐら傾く
-        var need = 0.03 + 1.4 * Math.pow(o.r / s.hr, 3), k = Math.min(1, o.inT / need), ang = Math.atan2(s.hy - o.y, s.hx - o.x);
+        var need = 0.02 + 1.0 * Math.pow(o.r / s.hr, 3), k = Math.min(1, o.inT / need), ang = Math.atan2(s.hy - o.y, s.hx - o.x);
         x += Math.cos(ang) * k * o.r * 0.3 + Math.sin(E.t * 50) * k * 1.5; y += Math.sin(ang) * k * o.r * 0.3; sc = (sc || 1) * (1 - k * 0.15);
       }
       if (o.wob > 0) x += Math.sin(E.t * 50) * 1.5;
