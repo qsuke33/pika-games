@@ -13,6 +13,12 @@
     tractor: { r: 19, pts: 90 }, truck: { r: 24, pts: 100 }, silo: { r: 26, pts: 160 }, house: { r: 32, pts: 200 }, barn: { r: 36, pts: 250 }, tower: { r: 44, pts: 400 },
     bomb: { r: 9, pts: 0, bad: true }
   };
+  // コンボのごほうび：10・20・30コンボでパワーアップ（5秒。次の段階に届くと延長。爆弾で解除）
+  var PERKS = [null,
+    { ja: 'スピードUP', en: 'SPEED UP', col: '#74c0fc' },
+    { ja: 'すいよせ', en: 'MAGNET', col: '#b197fc' },
+    { ja: 'でっかい穴', en: 'BIG HOLE', col: '#ffd43b' }];
+  var PERK_T = 5;
   var CAR_COLS = ['#4dabf7', '#ff6b6b', '#ffd43b', '#e9ecef', '#845ef7'];
   var THEMES = [
     { name: { ja: '町', en: 'Town' }, time: 70, ground: '#8fd18f', road: '#5f6670' },
@@ -23,10 +29,11 @@
   E.run({
     id: 'hole', emoji: '🕳️', STAGES: 3, tapStart: true,
     name: { ja: 'すいこみホール', en: 'Gulp Hole' },
-    howto: { ja: '画面をなぞって穴を動かそう（指を動かした分だけ動きます）。<br>穴より小さいものの上でしばらく止まると、ぐらぐらしてから落ちる！ 吸いこむほど穴が大きくなって、車や家、ビルまで食べられるように。<br>時間内に7割を吸いこめばクリア！ 町・牧場・夜の街の3ステージ。',
-             en: 'Drag anywhere to move the hole (it moves as much as your finger does).<br>Hover over anything smaller than the hole — it wobbles, then drops in! Grow bigger to swallow cars, houses, even towers.<br>Swallow 70% before time runs out — town, farm and night city.' },
+    howto: { ja: '画面をなぞって穴を動かそう（指を動かした分だけ動きます）。<br>穴より小さいものの上でしばらく止まると、ぐらぐらしてから落ちる！ 吸いこむほど穴が大きくなって、車や家、ビルまで食べられるように。<br>コンボをつなぐとスピードUP・すいよせ・でっかい穴のパワーアップ！<br>時間内に7割を吸いこめばクリア！ 町・牧場・夜の街の3ステージ。',
+             en: 'Drag anywhere to move the hole (it moves as much as your finger does).<br>Hover over anything smaller than the hole — it wobbles, then drops in! Grow bigger to swallow cars, houses, even towers.<br>Chain combos for Speed, Magnet and Big Hole power-ups!<br>Swallow 70% before time runs out — town, farm and night city.' },
     newItems: function (E) {
       var k = E.stage, out = [];
+      if (k === 1) out.push({ text: T({ ja: '10・20・30コンボでパワーアップ！', en: 'Combo 10/20/30 = power-ups!' }), icon: function (c, x, y) { E.outlined(c, 'x10', x, y + 5, 14, '#ff8ad8'); } });
       if (k === 3) out.push({ text: T({ ja: '夜の街は車が走っている', en: 'Night traffic is on the move' }), icon: function (c, x, y) { E.G.drawKind(c, 'car', x, y, 13, 0, '#ff6b6b'); } });
       if (k === 2) out.push({ text: T({ ja: '動物は穴から逃げる！ 追いつめよう', en: 'Animals run from the hole — corner them!' }), icon: function (c, x, y) { E.G.drawKind(c, 'chicken', x, y, 9, 0, '#fff'); } },
                             { text: T({ ja: '爆弾を吸うと縮んで、時間も減る', en: 'Bombs shrink you and cost time' }), icon: function (c, x, y) { E.G.drawKind(c, 'bomb', x, y, 10, 0); } });
@@ -38,7 +45,7 @@
     init: function () {},
     setupStage: function (E) {
       var s = this, k = E.stage; s.th = THEMES[k - 1];
-      s.objs = []; s.falling = []; s.time = s.th.time; s.combo = 0; s.comboT = 0; s.hx = E.W / 2; s.hy = 600; s.tx = s.hx; s.ty = s.hy; s.hr = 15; s.tr = 15; s.drag = null; s.eaten = 0; s.total = 0; s.won = false;
+      s.objs = []; s.falling = []; s.time = s.th.time; s.combo = 0; s.comboT = 0; s.hx = E.W / 2; s.hy = 600; s.tx = s.hx; s.ty = s.hy; s.hr = 15; s.tr = 15; s.drag = null; s.eaten = 0; s.total = 0; s.won = false; s.perk = 0; s.perkT = 0; s.bigK = 1;
       s.roadsX = []; s.roadsY = [];
       function add(kind, x, y, o) { var r = KINDS[kind].r, ob = { kind: kind, x: x, y: y, r: r, rot: 0, col: null, inT: 0, vx: 0, vy: 0, wt: 0 }; for (var key in o) ob[key] = o[key]; s.objs.push(ob); return ob; }
       function free(x, y, r) { return s.objs.every(function (o) { return Math.hypot(o.x - x, o.y - y) > o.r + r + 3; }); }
@@ -60,18 +67,20 @@
         // 牧場：大きいもの → 中くらい → 動物
         add('barn', 110, 230); add('barn', 300, 520); add('silo', 330, 210); add('silo', 80, 560);
         scatter('tractor', 3, 0, 420, TOP, BOT); scatter('tree', 9, 0, 420, TOP, BOT); scatter('hay', 9, 0, 420, TOP, BOT);
-        scatter('cow', 9, 0, 420, TOP, BOT, { flee: 22 }); scatter('bush', 14, 0, 420, TOP, BOT); scatter('sheep', 16, 0, 420, TOP, BOT, { flee: 40 });
-        scatter('chicken', 30, 0, 420, TOP, BOT, { flee: 70 }); scatter('person', 6, 0, 420, TOP, BOT, { flee: 40 }); scatter('bomb', 3, 0, 420, TOP + 60, BOT - 60);
+        scatter('cow', 9, 0, 420, TOP, BOT, { flee: 18 }); scatter('bush', 14, 0, 420, TOP, BOT); scatter('sheep', 16, 0, 420, TOP, BOT, { flee: 30 });
+        scatter('chicken', 30, 0, 420, TOP, BOT, { flee: 42 }); scatter('person', 6, 0, 420, TOP, BOT, { flee: 30 }); scatter('bomb', 3, 0, 420, TOP + 60, BOT - 60);
       }
       s.total = s.objs.reduce(function (a, o) { return a + (KINDS[o.kind].bad ? 0 : o.r * o.r); }, 0);
       s.objs.sort(function (a, b) { return a.r - b.r; });
     },
     onDown: function (x, y) { this.drag = { x: x, y: y, tx: this.tx, ty: this.ty }; },
     onUp: function () { this.drag = null; },
-    vmax: function () { return 260 + this.hr * 2; },
+    vmax: function () { return (260 + this.hr * 2) * (this.perk >= 1 ? 1.2 : 1); },
     update: function (dt, E) {
       var s = this, i, W = E.W;
       s.time -= dt; if (s.comboT > 0) { s.comboT -= dt; if (s.comboT <= 0) s.combo = 0; }
+      if (s.perkT > 0) { s.perkT -= dt; if (s.perkT <= 0) { s.perk = 0; E.text(s.hx, s.hy - s.hr - 24, T({ ja: 'パワーアップ終了', en: 'Power-up over' }), '#ced4da', 16); } }
+      s.bigK += ((s.perk >= 3 ? 1.15 : 1) - s.bigK) * Math.min(1, dt * 4);
       // 指の動き → 目標地点。穴は目標へ、上限の速さで向かう
       if (E.down && s.drag) { s.tx = s.drag.tx + (E.px - s.drag.x) * 1.4; s.ty = s.drag.ty + (E.py - s.drag.y) * 1.4; } else if (!E.down) s.drag = null;
       var m = s.hr * 0.6; var ctx2 = Math.max(m, Math.min(W - m, s.tx)), cty = Math.max(TOP + m, Math.min(BOT - m, s.ty));
@@ -79,22 +88,25 @@
       var dx = s.tx - s.hx, dy = s.ty - s.hy, d = Math.hypot(dx, dy), step = s.vmax() * dt;
       if (d > step) { s.hx += dx / d * step; s.hy += dy / d * step; } else { s.hx = s.tx; s.hy = s.ty; }
       s.hr += (s.tr - s.hr) * Math.min(1, dt * 5);
+      var HR = s.hr * s.bigK; s.HR = HR;
       for (i = s.objs.length - 1; i >= 0; i--) {
-        var o = s.objs[i], dd = Math.hypot(o.x - s.hx, o.y - s.hy), edible = o.r < s.hr * 0.92;
+        var o = s.objs[i], dd = Math.hypot(o.x - s.hx, o.y - s.hy), edible = o.r < HR * 0.92;
         // 動くもの：逃げる動物・人、走る車
         if (o.flee) {
-          if (edible && dd < s.hr + 80) { var ax = (o.x - s.hx) / (dd || 1), ay = (o.y - s.hy) / (dd || 1); o.vx = ax * o.flee * 1.6; o.vy = ay * o.flee * 1.6; }
+          if (edible && dd < HR + 60) { var ax = (o.x - s.hx) / (dd || 1), ay = (o.y - s.hy) / (dd || 1); o.vx = ax * o.flee * 1.3; o.vy = ay * o.flee * 1.3; }
           else { o.wt -= dt; if (o.wt <= 0) { o.wt = E.rnd(0.8, 2.5); var a = Math.random() * 6.283, v = Math.random() < 0.4 ? 0 : o.flee * 0.35; o.vx = Math.cos(a) * v; o.vy = Math.sin(a) * v; } }
           if (o.inT > 0) { o.vx *= 0.3; o.vy *= 0.3; } // 穴のふちでは足がすべって逃げにくい
           o.x = Math.max(o.r, Math.min(W - o.r, o.x + o.vx * dt)); o.y = Math.max(TOP + o.r, Math.min(BOT - o.r, o.y + o.vy * dt));
         }
         if (o.drive && o.inT <= 0) { if (o.axis === 'x') { o.x += o.drive * dt; if (o.x > W + 30) o.x = -30; if (o.x < -30) o.x = W + 30; } else { o.y += o.drive * dt; if (o.y > BOT + 20) o.y = TOP - 20; if (o.y < TOP - 20) o.y = BOT + 20; } }
+        // すいよせ：近くの小さいものを穴へ引きよせる
+        if (s.perk >= 2 && edible && dd < HR + 45 && dd > 1) { var pull = 90 * dt; o.x -= (o.x - s.hx) / dd * pull; o.y -= (o.y - s.hy) / dd * pull; }
         // 穴の上にしばらく乗ると落ちる
-        var over = edible && dd < s.hr - o.r * 0.3;
+        var over = edible && dd < HR - o.r * 0.3;
         if (over) o.inT += dt; else o.inT = Math.max(0, o.inT - dt * 1.5);
-        var need = 0.02 + 1.0 * Math.pow(o.r / s.hr, 3);
+        var need = (0.02 + 1.0 * Math.pow(o.r / HR, 3)) * (s.perk >= 2 ? 0.6 : 1);
         if (over && o.inT >= need) { s.objs.splice(i, 1); s.swallow(E, o); }
-        else if (!edible && dd < s.hr + o.r * 0.3 && dd < o.r + s.hr) o.wob = 0.3;
+        else if (!edible && dd < HR + o.r * 0.3 && dd < o.r + HR) o.wob = 0.3;
         if (o.wob > 0) o.wob -= dt;
       }
       for (i = s.falling.length - 1; i >= 0; i--) { var f = s.falling[i]; f.t += dt / 0.45; if (f.t >= 1) s.falling.splice(i, 1); }
@@ -105,7 +117,7 @@
     swallow: function (E, o) {
       var s = this; s.falling.push({ o: o, t: 0, sx: o.x - s.hx, sy: o.y - s.hy });
       if (KINDS[o.kind].bad) { // 爆弾：穴が縮んで時間も減る
-        s.tr = Math.max(15, s.tr * 0.92); s.time = Math.max(0.5, s.time - 3); s.combo = 0;
+        s.tr = Math.max(15, s.tr * 0.92); s.time = Math.max(0.5, s.time - 3); s.combo = 0; s.perk = 0; s.perkT = 0;
         E.boom(0.45); E.shake(14); E.flash('#ff922b', 0.35); E.ring(s.hx, s.hy, '#ff922b', 100); E.burst(s.hx, s.hy, '#ffd43b', 30, 320, 4);
         E.text(s.hx, s.hy - s.hr - 30, T({ ja: 'ドカン！ 穴が縮んだ -3秒', en: 'BOOM! Shrunk  -3s' }), '#ff922b', 22); return;
       }
@@ -114,7 +126,12 @@
       var pts = KINDS[o.kind].pts * (1 + Math.floor(s.combo / 10)); E.addScore(pts, true);
       E.pop(Math.min(30, s.combo));
       if (o.r >= 24) { E.shake(o.r / 4); E.sfx(120, 0.25, 'sawtooth', 0.05, 0.5); E.text(o.x, o.y - 20, '+' + pts, '#ffd43b', 24); E.burst(o.x, o.y, '#ffd43b', 16, 200, 4); }
-      if (s.combo % 10 === 0) E.text(s.hx, s.hy - s.hr - 20, s.combo + ' COMBO!', '#ff8ad8', 22);
+      if (s.combo % 10 === 0) {
+        var lv = Math.min(3, s.combo / 10);
+        if (lv > s.perk) { s.perk = lv; var pk = PERKS[lv]; E.text(s.hx, s.hy - s.hr - 26, s.combo + ' COMBO! ' + T(pk), pk.col, 22); E.ring(s.hx, s.hy, pk.col, 90); E.sfx(660 + lv * 110, 0.2, 'square', 0.05); E.sfx(880 + lv * 110, 0.25, 'square', 0.05, 0, 0.1); }
+        else E.text(s.hx, s.hy - s.hr - 20, s.combo + ' COMBO!', '#ff8ad8', 22);
+        s.perkT = PERK_T;
+      }
     },
     // ものの絵（中心・半径）
     drawKind: function (c, k, x, y, r, rot, col, night) {
@@ -143,7 +160,7 @@
     drawObj: function (c, o, sc) {
       var s = this, x = o.x, y = o.y, rot = o.rot;
       if (o.inT > 0 && s.hr) { // 穴に引っぱられて、ぐらぐら傾く
-        var need = 0.02 + 1.0 * Math.pow(o.r / s.hr, 3), k = Math.min(1, o.inT / need), ang = Math.atan2(s.hy - o.y, s.hx - o.x);
+        var hr2 = s.HR || s.hr, need = (0.02 + 1.0 * Math.pow(o.r / hr2, 3)) * (s.perk >= 2 ? 0.6 : 1), k = Math.min(1, o.inT / need), ang = Math.atan2(s.hy - o.y, s.hx - o.x);
         x += Math.cos(ang) * k * o.r * 0.3 + Math.sin(E.t * 50) * k * 1.5; y += Math.sin(ang) * k * o.r * 0.3; sc = (sc || 1) * (1 - k * 0.15);
       }
       if (o.wob > 0) x += Math.sin(E.t * 50) * 1.5;
@@ -158,15 +175,22 @@
       c.fillStyle = E.stage === 3 ? '#ffd43b' : '#f8f9fa'; s.roadsY.forEach(function (y) { for (var x = 0; x < W; x += 26) c.fillRect(x, y - 1.5, 13, 3); }); s.roadsX.forEach(function (x) { for (var y = TOP; y < BOT; y += 26) c.fillRect(x - 1.5, y, 3, 13); });
       if (E.stage === 3) { for (i = 0; i < 9; i++) { var lx = 30 + (i % 3) * 180, ly = 280 + Math.floor(i / 3) * 160; var lg = c.createRadialGradient(lx, ly, 2, lx, ly, 50); lg.addColorStop(0, 'rgba(255,230,150,.35)'); lg.addColorStop(1, 'rgba(255,230,150,0)'); c.fillStyle = lg; c.fillRect(lx - 50, ly - 50, 100, 100); } }
       // 穴
-      var g = c.createRadialGradient(s.hx, s.hy, s.hr * 0.2, s.hx, s.hy, s.hr); g.addColorStop(0, '#000'); g.addColorStop(0.8, '#14101f'); g.addColorStop(1, '#3b2f5c');
-      c.fillStyle = g; c.beginPath(); c.arc(s.hx, s.hy, s.hr, 0, 6.283); c.fill();
-      c.strokeStyle = 'rgba(180,140,255,' + (0.5 + 0.3 * Math.sin(E.t * 6)) + ')'; c.lineWidth = 3; c.beginPath(); c.arc(s.hx, s.hy, s.hr + 1.5, 0, 6.283); c.stroke();
+      var HR = s.HR || s.hr, pc = s.perk ? PERKS[s.perk].col : null;
+      if (s.perk >= 2) { c.strokeStyle = 'rgba(177,151,252,.35)'; c.lineWidth = 2; c.setLineDash([3, 6]); c.beginPath(); c.arc(s.hx, s.hy, HR + 45 - (E.t * 60) % 45, 0, 6.283); c.stroke(); c.setLineDash([]); }
+      var g = c.createRadialGradient(s.hx, s.hy, HR * 0.2, s.hx, s.hy, HR); g.addColorStop(0, '#000'); g.addColorStop(0.8, '#14101f'); g.addColorStop(1, '#3b2f5c');
+      c.fillStyle = g; c.beginPath(); c.arc(s.hx, s.hy, HR, 0, 6.283); c.fill();
+      c.strokeStyle = pc || ('rgba(180,140,255,' + (0.5 + 0.3 * Math.sin(E.t * 6)) + ')'); c.lineWidth = pc ? 4 : 3; c.beginPath(); c.arc(s.hx, s.hy, HR + 1.5, 0, 6.283); c.stroke();
       // 目標地点（指の行き先）
       if (Math.hypot(s.tx - s.hx, s.ty - s.hy) > 8) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.setLineDash([4, 4]); c.lineWidth = 2; c.beginPath(); c.arc(s.tx, s.ty, Math.min(16, s.hr * 0.5), 0, 6.283); c.stroke(); c.setLineDash([]); }
-      s.falling.forEach(function (f) { var k = f.t, o = f.o; c.save(); c.beginPath(); c.arc(s.hx, s.hy, s.hr, 0, 6.283); c.clip(); c.globalAlpha = 1 - k * 0.6; c.translate(s.hx + f.sx * (1 - k), s.hy + f.sy * (1 - k) + k * 6); c.rotate(k * 3); s.drawKind(c, o.kind, 0, 0, o.r * (1 - k * 0.7), o.rot, o.col, E.stage === 3); c.restore(); });
+      s.falling.forEach(function (f) { var k = f.t, o = f.o; c.save(); c.beginPath(); c.arc(s.hx, s.hy, HR, 0, 6.283); c.clip(); c.globalAlpha = 1 - k * 0.6; c.translate(s.hx + f.sx * (1 - k), s.hy + f.sy * (1 - k) + k * 6); c.rotate(k * 3); s.drawKind(c, o.kind, 0, 0, o.r * (1 - k * 0.7), o.rot, o.col, E.stage === 3); c.restore(); });
       for (i = 0; i < s.objs.length; i++) s.drawObj(c, s.objs[i], 1);
       if (E.stage === 3) { c.fillStyle = 'rgba(10,15,40,.25)'; c.fillRect(0, TOP, W, BOT - TOP); }
-      if (s.combo >= 3) E.outlined(c, s.combo + ' COMBO', s.hx, s.hy - s.hr - 12, 14, '#ff8ad8');
+      if (s.combo >= 3) E.outlined(c, s.combo + ' COMBO', s.hx, s.hy - HR - 12, 14, '#ff8ad8');
+      if (s.perk && E.state === 'play') { // パワーアップ中の表示（画面上）
+        var names = []; for (var q = 1; q <= s.perk; q++) names.push(T(PERKS[q]));
+        E.outlined(c, names.join(' + '), W / 2, TOP + 22, 15, pc);
+        c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(W / 2 - 60, TOP + 30, 120, 5); c.fillStyle = pc; c.fillRect(W / 2 - 60, TOP + 30, 120 * Math.max(0, s.perkT / PERK_T), 5);
+      }
       if (E.state === 'play' && s.time > s.th.time - 4 && E.stage === 1) { E.outlined(c, T({ ja: 'なぞって穴を動かそう', en: 'Drag to move the hole' }), W / 2, 440, 18, '#fff'); E.outlined(c, T({ ja: 'ものの上で少し止まると落ちる', en: 'Hover a moment to drop things in' }), W / 2, 466, 14, '#ffe066'); }
     }
   });
