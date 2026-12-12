@@ -33,7 +33,7 @@ GAMES = [
     ("crowd", "🧟", {"ja": "ぞろぞろゾンビ", "en": "Zombie Horde"},
      {"ja": "ゾンビの群れを動かして、逃げる人間にかみついて仲間を増やそう。ゲートで×2、+20…ワクチンや警官をかわして、バリケード・装甲車・攻撃ヘリに大群で突撃！", "en": "Steer a zombie horde, bite fleeing humans and multiply through gates — dodge vaccines and police, then swarm a barricade, an armored dozer and a gunship!"}),
     ("press", "🔨", {"ja": "ペシャンコ工場", "en": "Scrap Squash"},
-     {"ja": "流れてくるスクラップをタップでプレス！ つぶした材料のブロックで、ロボット・ロケット・巨大メカを組み立てよう。爆弾に注意。", "en": "Tap to crush the scrap on the belt! Its blocks build a robot, a rocket and a giant mech. Watch out for bombs."}),
+     {"ja": "流れてくるスクラップをタップでプレス！ つぶした材料のブロックで、ロボットから要塞ロボまで10ステージ。逆走ベルトや？箱にも注意。", "en": "Tap to crush the scrap on the belt! Build 10 machines, from a robot to a fortress bot. Watch for bombs and reversing belts."}),
 ]
 BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "5acc8ae70fee4fbda4fb04f641d2e52f"}\'></script>'
 e = html.escape

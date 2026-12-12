@@ -2,7 +2,9 @@
    素材は 鉄（灰）・銅（オレンジ）・電子部品（緑）。設計図で足りない素材を選んでつぶすのが作戦。
    ・まとめて2個以上つぶすと、おまけブロック（いちばん足りない素材）
    ・かたいもの（エンジン・金庫）は2回プレスしないとつぶれないが、ブロック2個分
-   ・爆弾をつぶすとライフ -1。時間内に完成させればクリア。流していってもペナルティなし */
+   ・爆弾をつぶすとライフ -1。時間内に完成させればクリア。流していってもペナルティなし
+   10ステージ：ロボット → 車（金のスクラップ）→ ロケット（エンジン・電子）→ 潜水艦（ベルトの速さが波打つ）→ 巨大メカ（金庫）
+   → 機関車（ベルトが逆走）→ 飛行船（爆弾ラッシュ）→ 人工衛星（？箱）→ ドラゴンロボ（波＋逆走）→ 要塞ロボ（ぜんぶ） */
 (function () {
   var T = function (o) { return E.T(o); };
   var PX = 210, PW = 116;          // プレスの中心と幅
@@ -15,27 +17,52 @@
     coil: { m: 'C', w: 40, h: 30, n: 1 }, pipe: { m: 'C', w: 56, h: 20, n: 1 },
     tv: { m: 'E', w: 48, h: 42, n: 1 }, board: { m: 'E', w: 40, h: 18, n: 1 },
     engine: { m: 'I', w: 50, h: 42, n: 2, hp: 2 }, safe: { m: 'I', w: 42, h: 46, n: 2, hp: 2 },
+    bike: { m: 'I', w: 54, h: 34, n: 1 }, wire: { m: 'C', w: 40, h: 32, n: 1 }, phone: { m: 'E', w: 24, h: 38, n: 1 }, pc: { m: 'E', w: 46, h: 44, n: 2 },
+    gold: { m: '*', w: 38, h: 34, n: 3 }, box: { m: '?', w: 40, h: 40, n: 2 },
     bomb: { m: null, w: 36, h: 36, n: 0 }
   };
+  var BASIC = ['can', 'can', 'drum', 'fridge', 'bike', 'coil', 'coil', 'pipe', 'wire'], ELEC = ['tv', 'board', 'phone', 'pc'];
   // 設計図：上の行から。I=鉄 C=銅 E=電子 .=空き
+  // gold/box=出る確率、wave=ベルトの速さの波（0〜）、flip=逆走する間隔（秒）、cluster=2個つづきで来る確率
   var STAGE_DEF = [
     { name: { ja: 'ロボット', en: 'Robot' }, time: 50, pool: ['can', 'can', 'drum', 'fridge', 'coil', 'coil', 'pipe'], bomb: 0.08, speed: 110,
       bp: ['..III..', '..ICI..', '.IIIII.', 'C.III.C', '..I.I..', '..C.C..'] },
-    { name: { ja: 'ロケット', en: 'Rocket' }, time: 60, pool: ['can', 'drum', 'fridge', 'coil', 'pipe', 'tv', 'board', 'engine'], bomb: 0.11, speed: 130,
+    { name: { ja: '車', en: 'Car' }, time: 50, pool: ['can', 'drum', 'bike', 'coil', 'pipe', 'wire'], bomb: 0.08, speed: 120, gold: 0.07,
+      bp: ['...CCC...', '..CC.CC..', 'CCCCCCCCC', '.II...II.', '.II...II.'] },
+    { name: { ja: 'ロケット', en: 'Rocket' }, time: 55, pool: ['can', 'drum', 'fridge', 'coil', 'pipe', 'tv', 'board', 'engine'], bomb: 0.1, speed: 130, gold: 0.04,
       bp: ['...E...', '..III..', '..IEI..', '..III..', '..ICI..', '.CIIIC.', 'CC.I.CC'] },
-    { name: { ja: '巨大メカ', en: 'Giant Mech' }, time: 70, pool: ['can', 'drum', 'fridge', 'coil', 'pipe', 'tv', 'board', 'engine', 'safe'], bomb: 0.14, speed: 150,
-      bp: ['...EEE...', '...IEI...', 'CIIIIIIIC', 'C.IIEII.C', 'E.IIIII.E', '..II.II..', '..CC.CC..'] }
+    { name: { ja: '潜水艦', en: 'Submarine' }, time: 55, pool: BASIC.concat(['tv', 'phone', 'engine']), bomb: 0.1, speed: 125, gold: 0.05, wave: 0.5,
+      bp: ['....E....', '...III...', '.IIIIIII.', 'CIEIEIEIC', '.IIIIIII.'] },
+    { name: { ja: '巨大メカ', en: 'Giant Mech' }, time: 65, pool: ['can', 'drum', 'fridge', 'coil', 'pipe', 'tv', 'board', 'engine', 'safe'], bomb: 0.12, speed: 145, gold: 0.05,
+      bp: ['...EEE...', '...IEI...', 'CIIIIIIIC', 'C.IIEII.C', 'E.IIIII.E', '..II.II..', '..CC.CC..'] },
+    { name: { ja: '機関車', en: 'Locomotive' }, time: 60, pool: BASIC.concat(['board', 'engine', 'safe']), bomb: 0.1, speed: 135, gold: 0.05, flip: 9,
+      bp: ['.I.......', '.I..CCCC.', 'IIIIICECI', 'IIIIIIIII', '.C.C..C.C'] },
+    { name: { ja: '飛行船', en: 'Airship' }, time: 60, pool: BASIC.concat(['wire', 'coil', 'pipe', 'board']), bomb: 0.2, speed: 140, gold: 0.06, cluster: 0.6,
+      bp: ['..CCCCCC..', '.CCCCCCCC.', 'CCIIIIIICC', '.CCCCCCCC.', '....EE....', '....II....'] },
+    { name: { ja: '人工衛星', en: 'Satellite' }, time: 55, pool: ['can', 'drum', 'coil', 'pipe'].concat(ELEC, ELEC), bomb: 0.12, speed: 140, gold: 0.05, box: 0.15,
+      bp: ['EE.....EE', 'EEE.I.EEE', 'EEEIIIEEE', 'EEE.C.EEE', 'EE..C..EE'] },
+    { name: { ja: 'ドラゴンロボ', en: 'Dragon Bot' }, time: 70, pool: BASIC.concat(ELEC, ['engine', 'safe']), bomb: 0.13, speed: 145, gold: 0.06, wave: 0.4, flip: 10, box: 0.06,
+      bp: ['......II..', 'C....IIEI.', 'CC..IIIII.', '.CCIIIIC..', '..IIIIII..', '.CII..IIC.', '.I......I.'] },
+    { name: { ja: '要塞ロボ', en: 'Fortress Bot' }, time: 75, pool: BASIC.concat(ELEC, ['engine', 'safe']), bomb: 0.15, speed: 150, gold: 0.07, wave: 0.4, flip: 11, box: 0.08, cluster: 0.45,
+      bp: ['....EEE....', '...IIIII...', 'CC.IEIEI.CC', 'CCIIIIIIICC', 'E.IICCCII.E', '..IIIIIII..', '..II...II..', '.CCC...CCC.'] }
   ];
 
   E.run({
-    id: 'press', emoji: '🔨', STAGES: 3, tapStart: true,
+    id: 'press', emoji: '🔨', STAGES: 10, tapStart: true,
     name: { ja: 'ペシャンコ工場', en: 'Scrap Squash' },
-    howto: { ja: '流れてくるスクラップがプレスの下に来たら、タップ（スペースキー）でペシャンコに！ つぶすと素材ブロックになって、下の設計図に積み上がります。<br>鉄・銅・電子の足りない素材を選んでつぶそう。2個まとめてつぶすとおまけブロック。かたいものは2回プレス。<br>💣 爆弾はつぶさないで。時間内に完成させればクリア！',
-             en: 'When scrap slides under the press, tap (or Space) to SQUASH it into a material block that builds the blueprint below.<br>Pick the materials you still need: iron, copper, circuits. Flatten two at once for a bonus block. Tough stuff takes two hits.<br>Don\'t crush the 💣 bombs. Finish the build before time runs out!' },
+    howto: { ja: '流れてくるスクラップがプレスの下に来たら、タップ（スペースキー）でペシャンコに！ つぶすと素材ブロックになって、下の設計図に積み上がります。<br>鉄・銅・電子の足りない素材を選んでつぶそう。2個まとめてつぶすとおまけブロック。かたいものは2回プレス。<br>💣 爆弾はつぶさないで。時間内に完成させればクリア！ ロボットから要塞ロボまで10ステージ。',
+             en: 'When scrap slides under the press, tap (or Space) to SQUASH it into a material block that builds the blueprint below.<br>Pick the materials you still need: iron, copper, circuits. Flatten two at once for a bonus block. Tough stuff takes two hits.<br>Don\'t crush the 💣 bombs. Finish the build before time runs out — 10 machines from a robot to a fortress!' },
     newItems: function (E) {
-      var k = E.stage, out = [];
-      if (k === 2) out.push({ text: T({ ja: 'エンジンは2回プレス（ブロック2個）', en: 'Engines take 2 hits (2 blocks)' }), icon: function (c, x, y) { c.fillStyle = '#495057'; c.fillRect(x - 12, y - 9, 24, 18); c.fillStyle = '#868e96'; c.fillRect(x - 8, y - 13, 6, 5); c.fillRect(x + 2, y - 13, 6, 5); } }, { text: T({ ja: '電子部品（緑）が必要に', en: 'Now you need circuits (green)' }), icon: function (c, x, y) { c.fillStyle = '#40c057'; c.fillRect(x - 9, y - 9, 18, 18); } });
-      if (k === 3) out.push({ text: T({ ja: '金庫も登場。ベルトも速い！', en: 'Safes appear, and the belt is faster!' }), icon: function (c, x, y) { c.fillStyle = '#343a40'; c.fillRect(x - 11, y - 11, 22, 22); c.fillStyle = '#ffd43b'; c.beginPath(); c.arc(x, y, 5, 0, 6.283); c.fill(); } });
+      var k = E.stage, out = [], self = this, ic = function (kind) { return function (c, x, y) { var kd = KINDS[kind], sc = 22 / Math.max(kd.w, kd.h); c.save(); c.translate(x, y + 11); c.scale(sc, sc); self.drawItem(c, { k: kind, kd: kd, w: kd.w, h: kd.h, hp: 1, noTag: true }, -kd.w / 2, 0); c.restore(); }; };
+      if (k === 2) out.push({ text: T({ ja: '金のスクラップはブロック3個！', en: 'Gold scrap = 3 blocks!' }), icon: ic('gold') });
+      if (k === 3) out.push({ text: T({ ja: 'エンジンは2回プレス（ブロック2個）', en: 'Engines take 2 hits (2 blocks)' }), icon: ic('engine') }, { text: T({ ja: '電子部品（緑）が必要に', en: 'Now you need circuits (green)' }), icon: function (c, x, y) { c.fillStyle = '#40c057'; c.fillRect(x - 9, y - 9, 18, 18); } });
+      if (k === 4) out.push({ text: T({ ja: 'ベルトの速さが波のように変わる', en: 'The belt speeds up and slows down' }), icon: function (c, x, y) { c.strokeStyle = '#74c0fc'; c.lineWidth = 3; c.beginPath(); for (var q = -12; q <= 12; q++) c.lineTo(x + q, y + Math.sin(q / 3) * 6); c.stroke(); } });
+      if (k === 5) out.push({ text: T({ ja: '金庫も登場。ベルトも速い！', en: 'Safes appear, and the belt is faster!' }), icon: ic('safe') });
+      if (k === 6) out.push({ text: T({ ja: 'ベルトが逆向きに！ 矢印に注意', en: 'The belt reverses! Watch the arrows' }), icon: function (c, x, y) { E.outlined(c, '⇄', x, y + 2, 22, '#ffd43b'); } });
+      if (k === 7) out.push({ text: T({ ja: '爆弾ラッシュ！ まとめてつぶそう', en: 'Bomb rush! Crush in pairs' }), icon: ic('bomb') });
+      if (k === 8) out.push({ text: T({ ja: '？箱：中身はつぶすまでわからない', en: '? boxes: contents are a surprise' }), icon: ic('box') });
+      if (k === 9) out.push({ text: T({ ja: '速さの波と逆走がいっしょに！', en: 'Speed waves AND reversing!' }), icon: function (c, x, y) { E.outlined(c, '⇄', x, y + 2, 22, '#ffd43b'); } });
+      if (k === 10) out.push({ text: T({ ja: '最後は巨大な要塞ロボ！', en: 'Finale: the giant fortress bot!' }), icon: function (c, x, y) { c.fillStyle = '#adb5bd'; c.fillRect(x - 10, y - 10, 20, 20); c.fillStyle = '#40c057'; c.fillRect(x - 4, y - 14, 8, 6); } });
       return out;
     },
     goalText: function (E) { var d = STAGE_DEF[E.stage - 1]; return T(d.name) + T({ ja: 'を' + d.time + '秒で完成させよう！', en: ': finish it in ' + d.time + 's!' }); },
@@ -45,26 +72,30 @@
     setupStage: function (E) {
       var s = this, d = STAGE_DEF[E.stage - 1]; s.def = d;
       s.items = []; s.flat = []; s.cubes = []; s.combo = 0; s.spawnT = 0.5; s.t = 0; s.n = 0; s.time = d.time; s.speed = d.speed; s.filled = 0; s.lives = 3;
-      s.py = 0; s.ph = 'up'; s.pt = 0;
+      s.py = 0; s.ph = 'up'; s.pt = 0; s.dir = 1; s.vel = d.speed; s.flipT = d.flip || 0; s.warnFlip = false;
       // 設計図のマス（下の行から埋まる）
       var rows = d.bp.length, cols = d.bp[0].length, x0 = E.W / 2 - cols * CELL / 2, y0 = 708 - rows * CELL;
       s.cells = []; for (var r = rows - 1; r >= 0; r--) for (var c = 0; c < cols; c++) { var ch = d.bp[r][c]; if (ch !== '.') s.cells.push({ m: ch, x: x0 + c * CELL, y: y0 + r * CELL, on: false, res: false, pop: 0 }); }
     },
     need: function (m) { return this.cells.filter(function (c) { return c.m === m && !c.res; }).length; },
+    mostNeeded: function () { var s = this; return ['I', 'C', 'E'].sort(function (a, b) { return s.need(b) - s.need(a); })[0]; },
+    randomNeeded: function (E) { var s = this, ms = ['I', 'C', 'E'].filter(function (m) { return s.need(m) > 0; }); return ms.length ? E.pick(ms) : 'I'; },
     onDown: function (x, y, E) { this.slam(E); },
     onKey: function (k, E) { if (k === ' ' && E.state === 'play') this.slam(E); },
     slam: function (E) { var s = this; if (s.ph !== 'up') return; s.ph = 'down'; s.pt = 0; E.sfx(180, 0.08, 'square', 0.04, 0.6); },
     pickKind: function (E) {
       var s = this, d = s.def;
       if (s.n > 2 && Math.random() < d.bomb) return 'bomb';
+      if (s.n > 2 && d.gold && Math.random() < d.gold) return 'gold';
+      if (s.n > 1 && d.box && Math.random() < d.box) return 'box';
       // 足りない素材が少し出やすい
       var pool = d.pool.slice(); ['I', 'C', 'E'].forEach(function (m) { if (s.need(m) > 0) d.pool.forEach(function (k) { if (KINDS[k].m === m && Math.random() < 0.4) pool.push(k); }); });
       return E.pick(pool);
     },
     spawn: function (E) {
       var s = this, k = s.pickKind(E), kd = KINDS[k];
-      s.items.push({ k: k, kd: kd, x: -kd.w, w: kd.w, h: kd.h, hp: kd.hp || 1 }); s.n++;
-      if (s.n > 3 && Math.random() < 0.3) { var k2 = s.pickKind(E), kd2 = KINDS[k2]; s.items.push({ k: k2, kd: kd2, x: -kd.w - kd2.w - E.rnd(4, 18), w: kd2.w, h: kd2.h, hp: kd2.hp || 1 }); }
+      var x0 = s.dir > 0 ? -kd.w : E.W; s.items.push({ k: k, kd: kd, x: x0, w: kd.w, h: kd.h, hp: kd.hp || 1 }); s.n++;
+      if (s.n > 3 && Math.random() < (s.def.cluster || 0.3)) { var k2 = s.pickKind(E), kd2 = KINDS[k2], gap = E.rnd(4, 18); s.items.push({ k: k2, kd: kd2, x: s.dir > 0 ? x0 - kd2.w - gap : x0 + kd.w + gap, w: kd2.w, h: kd2.h, hp: kd2.hp || 1 }); }
     },
     // ブロックを設計図へ飛ばす
     addCube: function (E, m, x, y, delay) {
@@ -85,9 +116,11 @@
         it.hp--; if (it.hp > 0) { it.h *= 0.62; it.dent = 0.3; E.text(cx, BELT - 100, T({ ja: 'かたい！ もう1回', en: 'TOUGH! Again!' }), '#ffd43b', 20); E.sfx(900, 0.08, 'square', 0.05); E.burst(cx, BELT - it.h, '#fff', 8, 200, 2.5); return; }
         s.items.splice(s.items.indexOf(it), 1); crushed++;
         s.flat.push({ kd: kd, k: it.k, x: it.x - it.w * 0.2, w: it.w * 1.4 });
-        E.burst(cx, BELT - 8, MAT[kd.m].col, 18, 320, 4); E.burst(cx, BELT - 8, '#fff', 6, 220, 2.5);
+        if (kd.m === '?' ) E.text(cx, BELT - 140, '?', '#e599f7', 28);
+        E.burst(cx, BELT - 8, MAT[kd.m] ? MAT[kd.m].col : kd.m === '*' ? '#ffd43b' : '#e599f7', 18, 320, 4); E.burst(cx, BELT - 8, '#fff', 6, 220, 2.5);
         var perfect = Math.abs(cx - PX) < 12;
-        for (var q = 0; q < kd.n; q++) { if (s.addCube(E, kd.m, cx, BELT - 20, dly)) useful++; dly += 0.08; }
+        if (kd.m === '*') { E.text(cx, BELT - 140, T({ ja: '金のスクラップ！ +3秒', en: 'GOLD! +3s' }), '#ffd43b', 24); s.time += 3; E.flash('#fff3b0', 0.25); E.sfx(1046, 0.1, 'square', 0.05); E.sfx(1568, 0.2, 'square', 0.05, 0, 0.1); }
+        for (var q = 0; q < kd.n; q++) { var mm = kd.m === '*' ? s.mostNeeded() : kd.m === '?' ? s.randomNeeded(E) : kd.m; if (s.addCube(E, mm, cx, BELT - 20, dly)) useful++; dly += 0.08; }
         if (perfect) { E.text(cx, BELT - 120, 'PERFECT!', '#ffd43b', 24); E.addScore(50); E.sfx(1320, 0.12, 'square', 0.05, 1.2); }
         E.addScore(20 * kd.n, true);
       });
@@ -113,9 +146,13 @@
       if (E.state !== 'play') return;
       if (s.filled >= s.cells.length && !s.cubes.length) { E.text(E.W / 2, 330, T(s.def.name) + T({ ja: ' 完成！', en: ' COMPLETE!' }), '#ffd43b', 34); E.firework(E.W / 2, 640); var r = s.time > s.def.time * 0.35 ? 3 : s.time > s.def.time * 0.15 ? 2 : 1; return E.stageClear(Math.ceil(s.time) * 30 + s.lives * 200, r); }
       s.time -= dt; if (s.time <= 0) { s.time = 0; E.text(E.W / 2, 330, T({ ja: '時間切れ', en: 'TIME UP' }), '#fff', 32); return E.die({ x: E.W / 2, y: 650, color: '#adb5bd', soft: true }); }
+      // ベルトの速さ（波）と向き（逆走）
+      var d = s.def; s.vel = s.dir * s.speed * (d.wave ? 1 + d.wave * Math.sin(s.t * 1.4) : 1);
+      s.beltX = (s.beltX || 0) + s.vel * dt;
+      if (d.flip) { s.flipT -= dt; s.warnFlip = s.flipT < 1.6; if (s.flipT <= 0) { s.dir *= -1; s.flipT = d.flip; s.warnFlip = false; E.text(E.W / 2, BELT - 200, T({ ja: '逆走！', en: 'REVERSE!' }), '#ffd43b', 30); E.sfx(300, 0.15, 'square', 0.05, 2); E.shake(4); } }
       s.spawnT -= dt; if (s.spawnT <= 0) { s.spawn(E); s.spawnT = Math.max(0.7, 1.45 - s.filled * 0.01) * E.rnd(0.75, 1.25) * 120 / s.speed; }
-      for (i = s.items.length - 1; i >= 0; i--) { var it = s.items[i]; it.x += s.speed * dt; if (it.dent > 0) it.dent -= dt; if (it.x > E.W) { s.items.splice(i, 1); } }
-      for (i = s.flat.length - 1; i >= 0; i--) { var f = s.flat[i]; f.x += s.speed * dt; if (f.x > E.W + 20) s.flat.splice(i, 1); }
+      for (i = s.items.length - 1; i >= 0; i--) { var it = s.items[i]; it.x += s.vel * dt; if (it.dent > 0) it.dent -= dt; if (it.x > E.W + 60 || it.x < -it.w - 60) { s.items.splice(i, 1); } }
+      for (i = s.flat.length - 1; i >= 0; i--) { var f = s.flat[i]; f.x += s.vel * dt; if (f.x > E.W + 60 || f.x < -f.w - 60) s.flat.splice(i, 1); }
     },
     block: function (c, m, x, y, sz) { // 素材ブロック（中心）
       var M = MAT[m], h = sz / 2; c.fillStyle = M.dark; c.fillRect(x - h, y - h, sz, sz); c.fillStyle = M.col; c.fillRect(x - h + 1.5, y - h + 1.5, sz - 3, sz - 3);
@@ -135,11 +172,17 @@
         case 'board': c.fillStyle = '#2b8a3e'; c.fillRect(x, y - h, w, h); c.fillStyle = '#212529'; c.fillRect(x + 6, y - h + 4, 10, 8); c.fillRect(x + 22, y - h + 5, 12, 6); c.strokeStyle = '#ffd43b'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 2, y - 3); c.lineTo(x + w - 2, y - 3); c.stroke(); break;
         case 'engine': c.fillStyle = '#495057'; c.fillRect(x, y - h, w, h); c.fillStyle = '#868e96'; for (q = 0; q < 3; q++) c.fillRect(x + 6 + q * 14, y - h - 6, 9, 8); c.fillStyle = '#343a40'; c.fillRect(x + 4, cy, w - 8, 5); break;
         case 'safe': c.fillStyle = '#343a40'; c.fillRect(x, y - h, w, h); c.strokeStyle = '#868e96'; c.lineWidth = 2; c.strokeRect(x + 4, y - h + 4, w - 8, h - 8); c.fillStyle = '#ffd43b'; c.beginPath(); c.arc(cx, cy, 6, 0, 6.283); c.fill(); break;
+        case 'bike': c.strokeStyle = '#495057'; c.lineWidth = 3; c.beginPath(); c.arc(x + 11, y - 11, 10, 0, 6.283); c.arc(x + w - 11, y - 11, 10, 0, 6.283); c.stroke(); c.strokeStyle = '#e03131'; c.beginPath(); c.moveTo(x + 11, y - 11); c.lineTo(cx, y - h + 6); c.lineTo(x + w - 11, y - 11); c.lineTo(cx - 4, y - 12); c.closePath(); c.stroke(); c.fillStyle = '#212529'; c.fillRect(cx - 8, y - h + 2, 12, 4); break;
+        case 'wire': c.fillStyle = '#8b5a2b'; c.fillRect(x, y - h, 6, h); c.fillRect(x + w - 6, y - h, 6, h); c.fillStyle = '#e8590c'; c.fillRect(x + 6, y - h + 4, w - 12, h - 8); c.strokeStyle = '#ffa94d'; c.lineWidth = 1.5; for (q = 0; q < 6; q++) { c.beginPath(); c.moveTo(x + 8 + q * (w - 16) / 5, y - h + 4); c.lineTo(x + 8 + q * (w - 16) / 5, y - 4); c.stroke(); } break;
+        case 'phone': c.fillStyle = '#212529'; c.fillRect(x, y - h, w, h); c.fillStyle = '#4dabf7'; c.fillRect(x + 3, y - h + 4, w - 6, h - 10); c.fillStyle = '#868e96'; c.fillRect(cx - 3, y - 4, 6, 2); break;
+        case 'pc': c.fillStyle = '#ced4da'; c.fillRect(x, y - h, w, h); c.fillStyle = '#343a40'; c.fillRect(x + 4, y - h + 4, w - 8, h * 0.55); c.fillStyle = '#69db7c'; c.fillRect(x + 7, y - h + 7, w - 14, 3); c.fillRect(x + 7, y - h + 13, w - 22, 3); c.fillStyle = '#868e96'; for (q = 0; q < 4; q++) c.fillRect(x + 6 + q * 9, y - 12, 6, 6); break;
+        case 'gold': var gg = c.createLinearGradient(x, y - h, x + w, y); gg.addColorStop(0, '#fff3bf'); gg.addColorStop(0.5, '#fcc419'); gg.addColorStop(1, '#e67700'); c.fillStyle = gg; c.beginPath(); c.moveTo(x + 4, y); c.lineTo(x, y - h * 0.6); c.lineTo(x + w * 0.3, y - h); c.lineTo(x + w * 0.75, y - h * 0.85); c.lineTo(x + w, y - h * 0.4); c.lineTo(x + w - 4, y); c.closePath(); c.fill(); c.fillStyle = '#fff'; var tw = Math.sin(E.t * 8); c.globalAlpha = 0.5 + 0.5 * tw; c.beginPath(); c.arc(x + w * 0.35, y - h * 0.6, 3, 0, 6.283); c.fill(); c.globalAlpha = 1; break;
+        case 'box': c.fillStyle = '#9c36b5'; c.fillRect(x, y - h, w, h); c.fillStyle = '#be4bdb'; c.fillRect(x + 3, y - h + 3, w - 6, h - 6); c.fillStyle = '#862e9c'; c.fillRect(cx - 3, y - h, 6, h); E.outlined(c, '?', cx, cy + 1, 22, '#fff'); break;
         case 'bomb': c.fillStyle = '#212529'; c.beginPath(); c.arc(cx, cy + 2, w / 2, 0, 6.283); c.fill(); c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.arc(cx - 6, cy - 5, 5, 0, 6.283); c.fill(); c.strokeStyle = '#a47148'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx + 6, y - h + 2); c.quadraticCurveTo(cx + 12, y - h - 8, cx + 18, y - h - 4); c.stroke(); c.fillStyle = Math.sin(E.t * 30) > 0 ? '#ffd43b' : '#ff6b6b'; c.beginPath(); c.arc(cx + 18, y - h - 4, 3.5, 0, 6.283); c.fill(); break;
       }
       if (it.dent > 0) c.restore();
       // 素材の札
-      if (it.kd.m) { c.fillStyle = MAT[it.kd.m].col; c.beginPath(); c.arc(cx, y - h - (k === 'tv' ? 16 : 10), 5, 0, 6.283); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); if (it.hp > 1) E.outlined(c, '×' + it.hp, cx + 12, y - h - 10, 11, '#ffd43b'); }
+      if (it.kd.m && MAT[it.kd.m] && !it.noTag) { c.fillStyle = MAT[it.kd.m].col; c.beginPath(); c.arc(cx, y - h - (k === 'tv' ? 16 : 10), 5, 0, 6.283); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); if (it.hp > 1) E.outlined(c, '×' + it.hp, cx + 12, y - h - 10, 11, '#ffd43b'); }
     },
     draw: function (c, E) {
       var s = this, W = E.W, H = E.H, i, x;
@@ -149,8 +192,11 @@
       // 必要な素材の残り
       ['I', 'C', 'E'].forEach(function (m, j) { var n = s.cells.filter(function (cc) { return cc.m === m; }).length; if (!n) return; var left = s.need(m), xx = 70 + j * 140; s.block(c, m, xx - 26, 216, 16); E.outlined(c, T(MAT[m].name) + ' ' + (left ? T({ ja: 'あと', en: '' }) + left : '✓'), xx + 8, 217, 14, left ? '#fff' : '#69db7c'); });
       // ベルト
-      c.fillStyle = '#212529'; c.fillRect(0, BELT, W, 46); c.fillStyle = '#495057'; var off = (s.t * s.speed) % 30; for (x = -30 + off; x < W; x += 30) c.fillRect(x, BELT + 2, 16, 6);
-      c.fillStyle = '#868e96'; for (x = 20; x < W; x += 60) { c.beginPath(); c.arc(x, BELT + 30, 12, 0, 6.283); c.fill(); } c.fillStyle = '#343a40'; for (x = 20; x < W; x += 60) { c.save(); c.translate(x, BELT + 30); c.rotate(s.t * s.speed / 12); c.fillRect(-10, -1.5, 20, 3); c.restore(); }
+      c.fillStyle = '#212529'; c.fillRect(0, BELT, W, 46); c.fillStyle = '#495057'; var off = (((s.beltX || 0) % 30) + 30) % 30; for (x = -30 + off; x < W; x += 30) c.fillRect(x, BELT + 2, 16, 6);
+      c.fillStyle = '#868e96'; for (x = 20; x < W; x += 60) { c.beginPath(); c.arc(x, BELT + 30, 12, 0, 6.283); c.fill(); } c.fillStyle = '#343a40'; for (x = 20; x < W; x += 60) { c.save(); c.translate(x, BELT + 30); c.rotate((s.beltX || 0) / 12); c.fillRect(-10, -1.5, 20, 3); c.restore(); }
+      var dirNow = s.dir || 1, warn = s.warnFlip && Math.sin(E.t * 18) > 0;
+      c.fillStyle = warn ? '#ff6b6b' : 'rgba(255,255,255,.35)'; for (x = 30; x < W; x += 90) { var ax = x + ((s.t * 40 * dirNow) % 90 + 90) % 90 - 45; c.beginPath(); c.moveTo(ax + 7 * dirNow, BELT + 22); c.lineTo(ax - 5 * dirNow, BELT + 15); c.lineTo(ax - 5 * dirNow, BELT + 29); c.fill(); }
+      if (s.warnFlip) E.outlined(c, T({ ja: '⚠ まもなく逆走', en: '⚠ Reversing soon' }), W / 2, BELT + 66, 16, '#ffd43b');
       c.fillStyle = 'rgba(255,212,59,.25)'; c.fillRect(PX - PW / 2, BELT - 4, PW, 4); c.fillStyle = '#ffd43b'; c.fillRect(PX - 1.5, BELT - 8, 3, 8);
       s.flat.forEach(function (f) { c.fillStyle = MAT[f.kd.m] ? MAT[f.kd.m].dark : '#495057'; c.fillRect(f.x, BELT - 6, f.w, 6); c.fillStyle = MAT[f.kd.m] ? MAT[f.kd.m].col : '#868e96'; c.fillRect(f.x + 2, BELT - 6, f.w - 4, 2); });
       s.items.forEach(function (it) { s.drawItem(c, it, it.x, BELT); });
