@@ -9,6 +9,9 @@
   var T = function (o) { return E.T(o); };
   var TOP = 110, BOT = 712;
   var GOAL = 0.7;
+  var SZ = 1.2;  // 絵を大きく見せる倍率（2026-12-12 オーナー指示「引きすぎ、少し拡大」）。もの・穴の大きさだけを1.2倍にし、配置と穴の速さ（画面上）はそのまま
+  // 家以上の大きな建物は1.1倍にとどめる：区画に収まり、木や人を置く場所が残るように
+  function kr(kind) { var r = KINDS[kind].r; return r * (r >= 32 ? 1.1 : SZ); }
   var KINDS = {
     person: { r: 5, pts: 10 }, skier: { r: 5, pts: 15 }, knight: { r: 6, pts: 20 }, cone: { r: 6, pts: 10 }, chicken: { r: 6, pts: 15 }, chick: { r: 4, pts: 10 }, egg: { r: 4, pts: 8 }, crab: { r: 6, pts: 15 },
     balloon: { r: 5, pts: 10 }, clock: { r: 7, pts: 50, clock: true },
@@ -68,11 +71,11 @@
     init: function () {},
     setupStage: function (E) {
       var s = this, k = E.stage, th = THEMES[k - 1], W = E.W; s.th = th;
-      s.objs = []; s.falling = []; s.time = th.time; s.combo = 0; s.comboT = 0; s.hx = W / 2; s.hy = 600; s.tx = s.hx; s.ty = s.hy; s.hvx = 0; s.hvy = 0; s.hr = 15; s.tr = 15; s.drag = null; s.eaten = 0; s.total = 0; s.won = false; s.perk = 0; s.perkT = 0; s.bigK = 1;
+      s.objs = []; s.falling = []; s.time = th.time; s.combo = 0; s.comboT = 0; s.hx = W / 2; s.hy = 600; s.tx = s.hx; s.ty = s.hy; s.hvx = 0; s.hvy = 0; s.hr = 15 * SZ; s.tr = 15 * SZ; s.drag = null; s.eaten = 0; s.total = 0; s.won = false; s.perk = 0; s.perkT = 0; s.bigK = 1;
       s.roadsX = []; s.roadsY = []; s.deco = [];
-      function add(kind, x, y, o) { var r = KINDS[kind].r, ob = { kind: kind, x: x, y: y, r: r, rot: 0, col: null, inT: 0, vx: 0, vy: 0, wt: 0, ph: Math.random() * 6.283 }; for (var key in o) ob[key] = o[key]; s.objs.push(ob); return ob; }
+      function add(kind, x, y, o) { var r = kr(kind), ob = { kind: kind, x: x, y: y, r: r, rot: 0, col: null, inT: 0, vx: 0, vy: 0, wt: 0, ph: Math.random() * 6.283 }; for (var key in o) ob[key] = o[key]; s.objs.push(ob); return ob; }
       function free(x, y, r) { return s.objs.every(function (o) { return o.orb || Math.hypot(o.x - x, o.y - y) > o.r + r + 3; }); }
-      function scatter(kind, n, x0, x1, y0, y1, o) { var r = KINDS[kind].r; for (var i = 0, tries = 0; i < n && tries < n * 30; tries++) { var x = E.rnd(x0 + r, x1 - r), y = E.rnd(y0 + r, y1 - r); if (free(x, y, r) && Math.hypot(x - s.hx, y - s.hy) > 40) { add(kind, x, y, o ? (typeof o === 'function' ? o() : o) : null); i++; } } }
+      function scatter(kind, n, x0, x1, y0, y1, o) { var r = kr(kind); for (var i = 0, tries = 0; i < n && tries < n * 30; tries++) { var x = E.rnd(x0 + r, x1 - r), y = E.rnd(y0 + r, y1 - r); if (free(x, y, r) && Math.hypot(x - s.hx, y - s.hy) > 40) { add(kind, x, y, o ? (typeof o === 'function' ? o() : o) : null); i++; } } }
       function orbit(kind, n, cx, cy, rad, spd) { for (var i = 0; i < n; i++) add(kind, cx, cy, { orb: { cx: cx, cy: cy, r: rad, a: i / n * 6.283, spd: spd }, col: E.pick(CAR_COLS) }); }
       function bounce(sp) { return function () { var a = Math.random() * 6.283; return { bvx: Math.cos(a) * sp, bvy: Math.sin(a) * sp }; }; }
       // 町型：道路で6つの区画。o.big(i)=区画の大きいもの、o.drive=車が走る速さ、o.flee=人が逃げる
@@ -82,13 +85,16 @@
         var pk = o.person || 'person', po = o.personOpts || { flee: o.flee || 0 };
         blocks.forEach(function (b, i) {
           var cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, big = o.big(i);
-          if (big) add(big, cx, cy); else { add(o.small || 'house', cx - 26, cy - 24); add(o.small || 'house', cx + 26, cy + 26); }
+          if (big) add(big, cx, cy); else { add(o.small || 'house', cx - 28, cy - 26); add(o.small || 'house', cx + 28, cy + 26); }
+        });
+        // 車は先に置く（拡大で場所が足りなくなっても、育つための車が減らないように）
+        var dv = function () { return o.drive ? E.pick([-1, 1]) * E.rnd(o.drive[0], o.drive[1]) : 0; }, lane = function () { return o.drive ? (Math.random() < 0.5 ? -7 : 7) : E.rnd(-6, 6); };
+        s.roadsY.forEach(function (ry) { for (var x = 20; x < 410; x += E.rnd(40, 70)) { var kd = Math.random() < 0.15 ? 'truck' : 'car'; if (free(x, ry, kr(kd))) add(kd, x, ry + lane(), { col: E.pick(CAR_COLS), drive: dv(), axis: 'x' }); } });
+        s.roadsX.forEach(function (rx) { for (var y = TOP + 20; y < BOT; y += E.rnd(44, 70)) { if (free(rx, y, 15 * SZ)) add('car', rx + lane(), y, { rot: Math.PI / 2, col: E.pick(CAR_COLS), drive: dv(), axis: 'y' }); } });
+        blocks.forEach(function (b) {
           scatter(o.tree || 'tree', 3, b.x0, b.x1, b.y0, b.y1); scatter('bush', 5, b.x0, b.x1, b.y0, b.y1); scatter(o.bench || 'bench', 2, b.x0, b.x1, b.y0, b.y1); scatter(pk, 6, b.x0, b.x1, b.y0, b.y1, po);
         });
         scatter(pk, 14, 0, 58, TOP, BOT, po); scatter(pk, 14, 362, 420, TOP, BOT, po); scatter('cone', 10, 0, 420, TOP, 190); scatter('bush', 10, 0, 58, TOP, BOT); scatter('bush', 10, 362, 420, TOP, BOT);
-        var dv = function () { return o.drive ? E.pick([-1, 1]) * E.rnd(o.drive[0], o.drive[1]) : 0; }, lane = function () { return o.drive ? (Math.random() < 0.5 ? -7 : 7) : E.rnd(-6, 6); };
-        s.roadsY.forEach(function (ry) { for (var x = 20; x < 410; x += E.rnd(40, 70)) { var kd = Math.random() < 0.15 ? 'truck' : 'car'; if (free(x, ry, KINDS[kd].r)) add(kd, x, ry + lane(), { col: E.pick(CAR_COLS), drive: dv(), axis: 'x' }); } });
-        s.roadsX.forEach(function (rx) { for (var y = TOP + 20; y < BOT; y += E.rnd(44, 70)) { if (free(rx, y, 15)) add('car', rx + lane(), y, { rot: Math.PI / 2, col: E.pick(CAR_COLS), drive: dv(), axis: 'y' }); } });
         if (o.bombs) scatter('bomb', o.bombs, 0, 420, TOP + 60, BOT - 40);
       }
       var L = th.lay;
@@ -147,7 +153,7 @@
     },
     onDown: function (x, y) { this.drag = { x: x, y: y, tx: this.tx, ty: this.ty }; },
     onUp: function () { this.drag = null; },
-    vmax: function () { return (260 + this.hr * 2) * (this.perk >= 1 ? 1.2 : 1); },
+    vmax: function () { return (260 + this.hr / SZ * 2) * (this.perk >= 1 ? 1.2 : 1); },
     update: function (dt, E) {
       var s = this, i, W = E.W;
       s.time -= dt; if (s.comboT > 0) { s.comboT -= dt; if (s.comboT <= 0) s.combo = 0; }
@@ -195,14 +201,14 @@
     swallow: function (E, o) {
       var s = this, K = KINDS[o.kind]; s.falling.push({ o: o, t: 0, sx: o.x - s.hx, sy: o.y - s.hy });
       if (K.bad) { // 爆弾：穴が縮んで時間も減る
-        s.tr = Math.max(15, s.tr * 0.92); s.time = Math.max(0.5, s.time - 3); s.combo = 0; s.perk = 0; s.perkT = 0;
+        s.tr = Math.max(15 * SZ, s.tr * 0.92); s.time = Math.max(0.5, s.time - 3); s.combo = 0; s.perk = 0; s.perkT = 0;
         E.boom(0.45); E.shake(14); E.flash('#ff922b', 0.35); E.ring(s.hx, s.hy, '#ff922b', 100); E.burst(s.hx, s.hy, '#ffd43b', 30, 320, 4);
         E.text(s.hx, s.hy - s.hr - 30, T({ ja: 'ドカン！ 穴が縮んだ -3秒', en: 'BOOM! Shrunk  -3s' }), '#ff922b', 22); return;
       }
       s.combo++; s.comboT = 0.9;
       if (K.clock) { s.time += 5; E.text(s.hx, s.hy - s.hr - 30, T({ ja: '+5秒！', en: '+5s!' }), '#7ef0c6', 26); E.ring(s.hx, s.hy, '#7ef0c6', 80); E.sfx(988, 0.12, 'square', 0.05); E.sfx(1319, 0.2, 'square', 0.05, 0, 0.1); E.addScore(K.pts, true); }
       else {
-        s.eaten += o.r * o.r; s.tr = Math.min(120, Math.sqrt(s.tr * s.tr + o.r * o.r * 0.15));
+        s.eaten += o.r * o.r; s.tr = Math.min(120 * SZ, Math.sqrt(s.tr * s.tr + o.r * o.r * 0.15));
         var pts = K.pts * (1 + Math.floor(s.combo / 10)); E.addScore(pts, true); E.pop(Math.min(30, s.combo));
         if (o.r >= 24) { E.shake(o.r / 4); E.sfx(120, 0.25, 'sawtooth', 0.05, 0.5); E.text(o.x, o.y - 20, '+' + pts, '#ffd43b', 24); E.burst(o.x, o.y, '#ffd43b', 16, 200, 4); }
         if (o.r >= 50) { E.boom(0.3); E.flash('#fff3b0', 0.3); E.text(E.W / 2, 300, T({ ja: 'まるのみ！', en: 'GULP!' }), '#ffd43b', 34); }
