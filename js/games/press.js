@@ -12,6 +12,7 @@
   var TOPY = 240;                  // プレスが上がっているときの下の面
   var CELL = 13;
   var PRESS_K = 0.75;              // プレス回数の余裕（必要回数の何倍か）                   // 設計図のマス
+  var GOLD_HIT = 24;               // 金のスクラップがつぶれる範囲（プレスの中心から左右この幅。ふつうのものは約70）
   var BOMB_COST = 3;               // 爆弾をつぶしたときに減るプレス回数（そのプレス1回とは別）
   var MAT = { I: { col: '#adb5bd', dark: '#5c636a', name: { ja: '鉄', en: 'Iron' } }, C: { col: '#f08c00', dark: '#8a4b00', name: { ja: '銅', en: 'Copper' } }, E: { col: '#40c057', dark: '#1b6b2a', name: { ja: '電子', en: 'Circuit' } } };
   var KINDS = {
@@ -20,7 +21,7 @@
     tv: { m: 'E', w: 48, h: 42, n: 1 }, board: { m: 'E', w: 40, h: 18, n: 1 },
     engine: { m: 'I', w: 50, h: 42, n: 2, hp: 2 }, safe: { m: 'I', w: 42, h: 46, n: 2, hp: 2 },
     bike: { m: 'I', w: 54, h: 34, n: 1 }, wire: { m: 'C', w: 40, h: 32, n: 1 }, phone: { m: 'E', w: 24, h: 38, n: 1 }, pc: { m: 'E', w: 46, h: 44, n: 2 },
-    tire: { m: '-', w: 44, h: 44, n: 0 }, crate: { m: '-', w: 46, h: 38, n: 0 }, gold: { m: '*', w: 38, h: 34, n: 3 }, box: { m: '?', w: 40, h: 40, n: 2 },
+    tire: { m: '-', w: 44, h: 44, n: 0 }, crate: { m: '-', w: 46, h: 38, n: 0 }, gold: { m: '*', w: 22, h: 19, n: 3 }, box: { m: '?', w: 40, h: 40, n: 2 },
     bomb: { m: null, w: 36, h: 36, n: 0 }
   };
   var BASIC = ['can', 'can', 'drum', 'fridge', 'bike', 'coil', 'coil', 'pipe', 'wire'], ELEC = ['tv', 'board', 'phone', 'pc'];
@@ -57,7 +58,7 @@
     newItems: function (E) {
       var k = E.stage, out = [], self = this, ic = function (kind) { return function (c, x, y) { var kd = KINDS[kind], sc = 22 / Math.max(kd.w, kd.h); c.save(); c.translate(x, y + 11); c.scale(sc, sc); self.drawItem(c, { k: kind, kd: kd, w: kd.w, h: kd.h, hp: 1, noTag: true }, -kd.w / 2, 0); c.restore(); }; };
       if (k === 1) out.push({ text: T({ ja: 'プレスできる残り回数に注意（プレスの左）', en: 'Watch your presses left (next to the press)' }), icon: function (c, x, y) { E.outlined(c, String(self.pressMax || ''), x, y + 2, 16, '#ffd43b'); } }, { text: T({ ja: 'タイヤや木箱はゴミ。つぶさない', en: 'Tires and crates are junk: skip them' }), icon: ic('tire') });
-      if (k === 2) out.push({ text: T({ ja: '金のスクラップはブロック3個！', en: 'Gold scrap = 3 blocks!' }), icon: ic('gold') });
+      if (k === 2) out.push({ text: T({ ja: '金はブロック3個！ 小さいのでプレスのまん中で', en: 'Gold = 3 blocks! It\'s tiny: hit it dead center' }), icon: ic('gold') });
       if (k === 3) out.push({ text: T({ ja: 'エンジンは2回プレス（ブロック2個）', en: 'Engines take 2 hits (2 blocks)' }), icon: ic('engine') }, { text: T({ ja: '電子部品（緑）が必要に', en: 'Now you need circuits (green)' }), icon: function (c, x, y) { c.fillStyle = '#40c057'; c.fillRect(x - 9, y - 9, 18, 18); } });
       if (k === 4) out.push({ text: T({ ja: 'ベルトの速さが波のように変わる', en: 'The belt speeds up and slows down' }), icon: function (c, x, y) { c.strokeStyle = '#74c0fc'; c.lineWidth = 3; c.beginPath(); for (var q = -12; q <= 12; q++) c.lineTo(x + q, y + Math.sin(q / 3) * 6); c.stroke(); } });
       if (k === 5) out.push({ text: T({ ja: '金庫も登場。ベルトも速い！', en: 'Safes appear, and the belt is faster!' }), icon: ic('safe') });
@@ -114,7 +115,7 @@
     },
     impact: function (E) {
       var s = this, hit = [], bomb = false;
-      s.items.forEach(function (it) { var cx = it.x + it.w / 2; if (Math.abs(cx - PX) < PW / 2 + it.w * 0.25) hit.push(it); });
+      s.items.forEach(function (it) { var cx = it.x + it.w / 2; if (Math.abs(cx - PX) < (it.k === 'gold' ? GOLD_HIT : PW / 2 + it.w * 0.25)) hit.push(it); }); // 金は小さいので、プレスのまん中（黄色い目印）の近くでないとつぶれない
       E.shake(hit.length ? 7 : 3); E.boom(hit.length ? 0.3 : 0.12); E.burst(PX - PW / 2, BELT, '#adb5bd', 5, 120, 3); E.burst(PX + PW / 2, BELT, '#adb5bd', 5, 120, 3);
       if (!hit.length) { s.combo = 0; E.text(PX, BELT - 90, T({ ja: 'からぶり', en: 'MISS' }), '#adb5bd', 18); return; }
       s.presses--; s.pressFlash = 0.3; E.text(PX - 108, 152, '-1', '#ffd43b', 15);
