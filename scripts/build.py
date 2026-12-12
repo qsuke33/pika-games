@@ -31,7 +31,7 @@ GAMES = [
     ("hole", "🕳️", {"ja": "すいこみホール", "en": "Gulp Hole"},
      {"ja": "穴を動かして、ものの上で少し止まると吸いこめる。大きくなれば車も家もお城も丸のみ！ 町・海辺・遊園地・空港…大都会まで10ステージ。コンボでパワーアップ、爆弾に注意。", "en": "Move the hole and pause over things to swallow them. Grow big enough to gulp cars, houses, even a castle! Town, beach, theme park, airport… 10 stages up to the big city. Combos power you up — watch out for bombs."}),
     ("crowd", "🧟", {"ja": "ぞろぞろゾンビ", "en": "Zombie Horde"},
-     {"ja": "ゾンビの群れを動かして、逃げる人間にかみついて仲間を増やそう。ゲートで×2、+20…ワクチンや警官をかわして、バリケード・装甲車・攻撃ヘリに大群で突撃！", "en": "Steer a zombie horde, bite fleeing humans and multiply through gates — dodge vaccines and police, then swarm a barricade, an armored dozer and a gunship!"}),
+     {"ja": "夜の街で、旗を動かしてゾンビの群れを導こう。人間をかんで仲間を増やし、警官や兵士のスキをついて回り込み、夜明けまでに避難所のドアを破れ！", "en": "Lead a zombie horde through the night with a flag. Bite humans to grow, outflank police and soldiers, and break into the shelter before dawn!"}),
     ("press", "🔨", {"ja": "ペシャンコ工場", "en": "Scrap Squash"},
      {"ja": "流れてくるスクラップをタップでプレス！ つぶした材料のブロックで、ロボットから要塞ロボまで10ステージ。逆走ベルトや？箱にも注意。", "en": "Tap to crush the scrap on the belt! Build 10 machines, from a robot to a fortress bot. Watch for bombs and reversing belts."}),
 ]
