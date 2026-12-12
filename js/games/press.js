@@ -253,8 +253,6 @@
       if (!s.items) return;
       c.fillStyle = '#2b2f33'; c.fillRect(0, 140, W, 50); c.save(); c.beginPath(); c.rect(0, 180, W, 12); c.clip(); for (x = -20; x < W; x += 24) { c.fillStyle = '#fcc419'; c.beginPath(); c.moveTo(x, 192); c.lineTo(x + 12, 180); c.lineTo(x + 24, 180); c.lineTo(x + 12, 192); c.fill(); } c.restore();
       // 必要な素材の残り
-      var mats = ['I', 'C', 'E'].filter(function (m) { return s.cells.some(function (cc) { return cc.m === m; }); }); c.fillStyle = 'rgba(15,18,24,.82)'; c.beginPath(); c.roundRect(288, 140, 126, mats.length * 28 + 4, 8); c.fill();
-      var row = 0; ['I', 'C', 'E'].forEach(function (m) { var n = s.cells.filter(function (cc) { return cc.m === m; }).length; if (!n) return; var left = s.need(m), yy = 156 + row * 28; row++; s.block(c, m, 300, yy - 1, 16); E.outlined(c, T(MAT[m].name) + ' ' + (left ? T({ ja: 'あと', en: '' }) + left : '✓'), 314, yy, 14, left ? '#fff' : '#69db7c', 'left'); }); // 必要な素材の残り（プレスの右に縦に並べる。プレスの柱に隠れないように）
       // ベルト
       c.fillStyle = '#212529'; c.fillRect(0, BELT, W, 46); c.fillStyle = '#495057'; var off = (((s.beltX || 0) % 30) + 30) % 30; for (x = -30 + off; x < W; x += 30) c.fillRect(x, BELT + 2, 16, 6);
       c.fillStyle = '#868e96'; for (x = 20; x < W; x += 60) { c.beginPath(); c.arc(x, BELT + 30, 12, 0, 6.283); c.fill(); } c.fillStyle = '#343a40'; for (x = 20; x < W; x += 60) { c.save(); c.translate(x, BELT + 30); c.rotate((s.beltX || 0) / 12); c.fillRect(-10, -1.5, 20, 3); c.restore(); }
