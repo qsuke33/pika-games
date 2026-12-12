@@ -117,7 +117,7 @@
       s.items.forEach(function (it) { var cx = it.x + it.w / 2; if (Math.abs(cx - PX) < PW / 2 + it.w * 0.25) hit.push(it); });
       E.shake(hit.length ? 7 : 3); E.boom(hit.length ? 0.3 : 0.12); E.burst(PX - PW / 2, BELT, '#adb5bd', 5, 120, 3); E.burst(PX + PW / 2, BELT, '#adb5bd', 5, 120, 3);
       if (!hit.length) { s.combo = 0; E.text(PX, BELT - 90, T({ ja: 'からぶり', en: 'MISS' }), '#adb5bd', 18); return; }
-      s.presses--; s.pressFlash = 0.3; E.text(PX - 98, 150, '-1', '#ffd43b', 15);
+      s.presses--; s.pressFlash = 0.3; E.text(PX - 108, 152, '-1', '#ffd43b', 15);
       var crushed = 0, useful = 0, dly = 0, junk = false;
       hit.forEach(function (it) {
         var cx = it.x + it.w / 2, kd = it.kd;
@@ -283,7 +283,7 @@
       c.fillStyle = '#fcc419'; c.font = '900 13px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PRESS', PX, face - 24);
       c.fillStyle = '#495057'; c.fillRect(PX - 70, 100, 140, 30); c.fillStyle = s.ph === 'up' ? '#51cf66' : '#ff6b6b'; c.beginPath(); c.arc(PX + 52, 115, 6, 0, 6.283); c.fill();
       if (s.combo >= 3) E.outlined(c, s.combo + ' COMBO', W - 60, 260, 16, '#ff8ad8');
-      if (s.pressMax) { var low = s.presses <= 5, pk = 1 + Math.max(0, s.pressFlash) * 0.6; c.save(); c.translate(PX - 98, 115); c.scale(pk, pk); var pn = Math.max(0, s.presses); E.outlined(c, T({ ja: '残りプレス', en: 'PRESSES LEFT' }), 0, -12, 11, '#ced4da'); E.outlined(c, T({ ja: 'あと' + pn + '回', en: pn + ' left' }), 0, 6, 19, low ? (Math.sin(E.t * 10) > 0 ? '#ff6b6b' : '#fff') : '#ffd43b'); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(-30, 19, 60, 5); c.fillStyle = low ? '#ff6b6b' : '#ffd43b'; c.fillRect(-30, 19, 60 * pn / s.pressMax, 5); c.restore(); }
+      if (s.pressMax) { var low = s.presses <= 5, pk = 1 + Math.max(0, s.pressFlash) * 0.6; c.save(); c.translate(PX - 108, 115); c.scale(pk, pk); var pn = Math.max(0, s.presses); E.outlined(c, T({ ja: '残りプレス', en: 'PRESSES LEFT' }), 0, -12, 12, '#ced4da'); E.outlined(c, T({ ja: 'あと' + pn + '回', en: pn + ' left' }), 0, 6, 19, low ? (Math.sin(E.t * 10) > 0 ? '#ff6b6b' : '#fff') : '#ffd43b'); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(-30, 19, 60, 5); c.fillStyle = low ? '#ff6b6b' : '#ffd43b'; c.fillRect(-30, 19, 60 * pn / s.pressMax, 5); c.restore(); }
       if (E.state === 'play' && s.t < 4 && E.stage === 1) E.outlined(c, T({ ja: '下に来たらタップ！', en: 'Tap when it\'s underneath!' }), W / 2, 440, 20, '#fff');
     }
   });

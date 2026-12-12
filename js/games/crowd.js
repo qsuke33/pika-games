@@ -21,7 +21,7 @@
       c.putImageData(d, 0, 0); cv.naturalWidth = cv.width; cv.complete = true; return cv;
     } catch (e) { return null; } // 別のドメインから読んだ絵などで色を変えられないときは警官の絵のまま
   }
-  SPR.cop.addEventListener('load', function () { SPR.sol = recolor(SPR.cop, [1.05, 1.22, 0.72]) || SPR.cop; SPR.fire = recolor(SPR.cop, [1.4, 1.15, 0.7]) || SPR.cop; });
+  function troopSpr(k) { if (k === 'cop') return 'cop'; var n = k === 'fire' ? 'fire' : 'sol'; if (!SPR[n] && SPR.cop.complete && SPR.cop.naturalWidth) SPR[n] = recolor(SPR.cop, n === 'fire' ? [1.4, 1.15, 0.7] : [1.05, 1.22, 0.72]) || SPR.cop; return SPR[n] ? n : 'cop'; }
   // 絵ごとの大きさ（世界の座標）と、足もとの位置（絵の高さの何割か）
   var SD = { walk: [40, 0.77], dog: [38, 0.665], spit: [40, 0.77], bloat: [48, 0.736], brute: [66, 0.743], cop: [40, 0.77], civ: [40, 0.77] };
   var ZSPR = ['walk', 'dog', 'spit', 'bloat', 'brute'];
@@ -70,15 +70,15 @@
         [[M - 40, 112], [M, 110], [M + 40, 112], [24, 100], [VW - 24, 100], [VW - 58, 240]].forEach(function (p) { gun(s, 'cop', p[0], p[1], 0, 0); });
         [[M + 50, 290, 4], [M - 40, 230, 4], [M + 30, 178, 4], [60, 158, 3]].forEach(function (p) { civs(s, p[0], p[1], p[2]); });
       } },
-    { name: { ja: '病院', en: 'Hospital' }, theme: 'hosp', MH: VWH, dawn: 180, pts: 8, start: [10, 2, 1, 1, 0], unlock: [0, 1, 2, 3], x0: 10, x1: VW - 10,
+    { name: { ja: '病院', en: 'Hospital' }, theme: 'hosp', MH: VWH, dawn: 180, pts: 6, start: [9, 2, 1, 1, 0], unlock: [0, 1, 2, 3], x0: 10, x1: VW - 10,
       bld: { ja: '中央病院', en: 'CENTRAL HOSPITAL' },
-      build: function (s) { // 1画面：玄関前に土のう陣地（正面だけ撃つ）。フェンスのまん中は陣地の正面＝撃たれる道。横のフェンスを破って回り込む
+      build: function (s) { // 1画面：玄関前に土のう陣地（正面だけ撃つ）。まっすぐ進むと陣地の正面でフェンスを破ることになり撃たれる。横のフェンスを破って回り込む
         var M = VW / 2;
         s.door = { x: M - 30, y: 52, w: 60, h: 12, kind: 'door', hp: 1400, max: 1400 }; s.obs.push(s.door);
         nest(s, M, 126, 3, 72);
-        [[M - 56, 80], [M + 56, 80], [M, 72]].forEach(function (p) { gun(s, 'cop', p[0], p[1], 0, 0); });   // 玄関の警備員（懐中電灯）
+        [[M - 56, 80], [M + 56, 80], [M, 72], [40, 140], [VW - 40, 140]].forEach(function (p) { gun(s, 'cop', p[0], p[1], 0, 0); });   // 玄関の警備員（懐中電灯）
         tower(s, 28, 96, Math.PI * 0.3);                                                          // サーチライトの狙撃塔（左上）
-        wall(s, 10, 64, 168, 'fence', 260); wall(s, 64, M - 24, 168, 'fence', 260); wall(s, M + 24, VW - 64, 168, 'fence', 260); wall(s, VW - 64, VW - 10, 168, 'fence', 260);
+        wall(s, 10, 64, 168, 'fence', 260); wall(s, 64, M - 24, 168, 'fence', 260); wall(s, M - 24, M + 24, 168, 'fence', 260); wall(s, M + 24, VW - 64, 168, 'fence', 260); wall(s, VW - 64, VW - 10, 168, 'fence', 260);
         car(s, 30, 214, 24, 46, 'amb'); car(s, VW - 24, 286, 24, 46, 'amb'); car(s, M + 4, 212, 46, 22, 'amb');
         nest(s, M + 70, 214, 1, 40);                                                              // 右の見張り（1人）
         lamps(s, [[VW - 20, 150], [20, 300], [M - 60, 196]]);
@@ -467,7 +467,6 @@
         c.fillStyle = 'rgba(220,40,40,.22)'; c.fillRect(VW / 2 - 4, 262, 8, 26); c.fillRect(VW / 2 - 13, 271, 26, 8);
       } else { // モール：入口前のタイル、駐車場の白線、横断歩道
         c.fillStyle = 'rgba(200,190,170,.12)'; c.fillRect(0, 64, VW, 64); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 0.6; c.beginPath(); for (var tx = 0; tx < VW; tx += 16) { c.moveTo(tx, 64); c.lineTo(tx, 128); } for (y = 64; y <= 128; y += 16) { c.moveTo(0, y); c.lineTo(VW, y); } c.stroke();
-        c.fillStyle = 'rgba(235,235,220,.3)'; for (var zx = 18; zx < VW - 18; zx += 14) c.fillRect(zx, 136, 8, 14);
         c.strokeStyle = 'rgba(235,235,220,.28)'; c.lineWidth = 1.2; c.beginPath(); [226, 282].forEach(function (ry) { for (var px = 14; px < VW - 10; px += 30) { c.moveTo(px, ry - 22); c.lineTo(px, ry + 22); } }); c.stroke();
       }
       s.deco.forEach(function (d) {
@@ -532,8 +531,15 @@
       } else if (o.kind === 'fence') {
         c.strokeStyle = '#8d959c'; c.lineWidth = 1; c.beginPath(); for (var fx = o.x; fx < o.x + o.w; fx += 7) { c.moveTo(fx + jx, o.y); c.lineTo(fx + 7 + jx, o.y + o.h); c.moveTo(fx + 7 + jx, o.y); c.lineTo(fx + jx, o.y + o.h); } c.stroke(); c.fillStyle = '#6c757d'; for (var pf = o.x; pf <= o.x + o.w; pf += 38) c.fillRect(pf - 2, o.y - 2, 4, o.h + 4);
       } else if (o.kind === 'bar') { s.barricade(c, o, jx);
+      } else if (o.kind === 'mbar') { // 鉄のバリケード：鉄板＋黄色と黒のしま
+        var mx = o.x + jx, k2 = Math.max(0, o.hp) / o.max;
+        c.fillStyle = '#2b2f33'; c.fillRect(mx, o.y - 6, o.w, o.h + 6);
+        var mg = c.createLinearGradient(0, o.y - 6, 0, o.y + 2); mg.addColorStop(0, '#8a9198'); mg.addColorStop(1, '#4a5056'); c.fillStyle = mg; c.fillRect(mx, o.y - 6, o.w, 8);
+        c.save(); c.beginPath(); c.rect(mx, o.y + 2, o.w, o.h - 4); c.clip(); c.fillStyle = '#e0b81f'; c.fillRect(mx, o.y + 2, o.w, o.h - 4); c.fillStyle = '#1b1b1b'; for (var hz = mx - 12; hz < mx + o.w; hz += 12) { c.beginPath(); c.moveTo(hz, o.y + o.h - 2); c.lineTo(hz + 6, o.y + 2); c.lineTo(hz + 12, o.y + 2); c.lineTo(hz + 6, o.y + o.h - 2); c.fill(); } c.restore();
+        c.fillStyle = '#1e2226'; for (var mp = mx + 3; mp < mx + o.w; mp += 22) c.fillRect(mp, o.y - 8, 3, o.h + 9);
+        if (k2 < 0.6) { c.strokeStyle = '#111'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(mx + o.w * 0.3, o.y - 5); c.lineTo(mx + o.w * 0.36, o.y + 4); c.lineTo(mx + o.w * 0.32, o.y + 8); c.stroke(); }
       } else {
-        var mb = o.kind === 'mbar'; c.fillStyle = mb ? '#495057' : '#5e4630'; c.fillRect(o.x + jx, o.y, o.w, o.h);
+        var mb = false; c.fillStyle = mb ? '#495057' : '#5e4630'; c.fillRect(o.x + jx, o.y, o.w, o.h);
         c.fillStyle = mb ? '#5c636a' : '#7d5f3e'; for (var px = o.x + 2; px < o.x + o.w - 2; px += 12) c.fillRect(px + jx, o.y - 3, 8, o.h + 6);
         c.strokeStyle = '#bdbdbd'; c.lineWidth = 1; c.beginPath(); for (var wx = o.x; wx < o.x + o.w; wx += 6) { c.moveTo(wx + jx, o.y - 4); c.lineTo(wx + 3 + jx, o.y - 7); } c.stroke();
       }
@@ -582,7 +588,7 @@
         return;
       }
       if (h.bitten > 0) c.filter = 'sepia(1) saturate(4) hue-rotate(-30deg)';
-      var sn = h.k === 'cop' || !SPR[h.k === 'fire' ? 'fire' : 'sol'] ? 'cop' : h.k === 'fire' ? 'fire' : 'sol';
+      var sn = troopSpr(h.k);
       if (h.k === 'fire') { var bx = h.x - Math.cos(h.ang) * 4.5, by = h.y - 12 - Math.sin(h.ang) * 2.5; c.fillStyle = '#7a1c12'; c.beginPath(); c.roundRect(bx - 3.2, by - 5, 6.4, 10, 2.5); c.fill(); c.fillStyle = '#d9480f'; c.fillRect(bx - 2.2, by - 4, 1.6, 8); } // 背中の燃料タンク
       this.spr(c, sn, 'cop', h.x, h.y, h.ang, h.k === 'fire' ? (h.burnT > 0 ? 0 : h.rl > 0 ? 1 : 0) : h.rl > 0 ? 1 : 0);
       c.filter = 'none';
