@@ -12,6 +12,7 @@
   var TOPY = 240;                  // プレスが上がっているときの下の面
   var CELL = 13;
   var PRESS_K = 0.75;              // プレス回数の余裕（必要回数の何倍か）                   // 設計図のマス
+  var BOMB_COST = 3;               // 爆弾をつぶしたときに減るプレス回数（そのプレス1回とは別）
   var MAT = { I: { col: '#adb5bd', dark: '#5c636a', name: { ja: '鉄', en: 'Iron' } }, C: { col: '#f08c00', dark: '#8a4b00', name: { ja: '銅', en: 'Copper' } }, E: { col: '#40c057', dark: '#1b6b2a', name: { ja: '電子', en: 'Circuit' } } };
   var KINDS = {
     can: { m: 'I', w: 30, h: 40, n: 1 }, drum: { m: 'I', w: 40, h: 52, n: 1 }, fridge: { m: 'I', w: 44, h: 66, n: 2 },
@@ -51,8 +52,8 @@
   E.run({
     id: 'press', emoji: '🔨', STAGES: 10, tapStart: true,
     name: { ja: 'ペシャンコ工場', en: 'Scrap Squash' },
-    howto: { ja: '流れてくるスクラップがプレスの下に来たら、タップ（スペースキー）でペシャンコに！ つぶすと素材ブロックになって、下の設計図に積み上がります。<br>鉄・銅・電子の足りない素材を選んでつぶそう。2個まとめてつぶすとおまけブロック。かたいものは2回プレス。<br>💣 爆弾はつぶさないで。時間内に完成させればクリア！ ロボットから要塞ロボまで10ステージ。',
-             en: 'When scrap slides under the press, tap (or Space) to SQUASH it into a material block that builds the blueprint below.<br>Pick the materials you still need: iron, copper, circuits. Flatten two at once for a bonus block. Tough stuff takes two hits.<br>Don\'t crush the 💣 bombs. Finish the build before time runs out — 10 machines from a robot to a fortress!' },
+    howto: { ja: '流れてくるスクラップがプレスの下に来たら、タップ（スペースキー）でペシャンコに！ つぶすと素材ブロックになって、下の設計図に積み上がります。<br>鉄・銅・電子の足りない素材を選んでつぶそう。2個まとめてつぶすとおまけブロック。かたいものは2回プレス。<br>💣 爆弾をつぶすとプレス回数が' + BOMB_COST + '回へります。時間内に完成させればクリア！ ロボットから要塞ロボまで10ステージ。',
+             en: 'When scrap slides under the press, tap (or Space) to SQUASH it into a material block that builds the blueprint below.<br>Pick the materials you still need: iron, copper, circuits. Flatten two at once for a bonus block. Tough stuff takes two hits.<br>Crushing a 💣 bomb costs ' + BOMB_COST + ' presses. Finish the build before time runs out — 10 machines from a robot to a fortress!' },
     newItems: function (E) {
       var k = E.stage, out = [], self = this, ic = function (kind) { return function (c, x, y) { var kd = KINDS[kind], sc = 22 / Math.max(kd.w, kd.h); c.save(); c.translate(x, y + 11); c.scale(sc, sc); self.drawItem(c, { k: kind, kd: kd, w: kd.w, h: kd.h, hp: 1, noTag: true }, -kd.w / 2, 0); c.restore(); }; };
       if (k === 1) out.push({ text: T({ ja: 'プレスは回数に限りあり（左上）', en: 'Presses are limited (top left)' }), icon: function (c, x, y) { E.outlined(c, '14', x, y + 2, 16, '#ffd43b'); } }, { text: T({ ja: 'タイヤや木箱はゴミ。つぶさない', en: 'Tires and crates are junk: skip them' }), icon: ic('tire') });
@@ -69,7 +70,7 @@
     },
     goalText: function (E) { var d = STAGE_DEF[E.stage - 1]; return T(d.name) + T({ ja: 'を' + d.time + '秒で完成させよう！', en: ': finish it in ' + d.time + 's!' }); },
     progress: function () { return { v: this.filled / this.cells.length, text: T({ ja: '残り ' + Math.ceil(this.time) + '秒', en: Math.ceil(this.time) + 's left' }) }; },
-    hudRight: function (c, E, x, y) { E.drawHearts(c, x, y, this.lives, 3); },
+    hudRight: function () {},
     init: function () { this.lives = 3; },
     setupStage: function (E) {
       var s = this, d = STAGE_DEF[E.stage - 1]; s.def = d;
@@ -80,7 +81,7 @@
       s.cells = []; for (var r = rows - 1; r >= 0; r--) for (var c = 0; c < cols; c++) { var ch = d.bp[r][c]; if (ch !== '.') s.cells.push({ m: ch, x: x0 + c * CELL, y: y0 + r * CELL, r: r, c: c, on: false, res: false, pop: 0 }); }
       // プレスできる回数：必要な素材を集めるのに要る回数の約1.5倍＋少し（何でもつぶすと足りなくなる）
       var est = 0; ['I', 'C', 'E'].forEach(function (m) { var k = s.cells.filter(function (cl) { return cl.m === m; }).length; if (!k) return; var ks = d.pool.filter(function (q) { return KINDS[q].m === m; }), y = 0, hh = 0; if (!ks.length) { est += k; return; } ks.forEach(function (q) { y += KINDS[q].n; hh += KINDS[q].hp || 1; }); est += k / (y / ks.length) * (hh / ks.length); });
-      s.presses = s.pressMax = Math.ceil(est * PRESS_K) + 5 + (d.padj || 0); s.pressFlash = 0; s.outT = 0;
+      s.presses = s.pressMax = Math.ceil(est * PRESS_K) + 5 + (d.padj || 0); s.pressFlash = 0; s.outT = 0; s.warned = false;
       s.bb = { x0: x0, x1: x0 + cols * CELL, y0: y0, y1: y0 + rows * CELL, rows: rows, cols: cols }; s.fxT = 0;
     },
     need: function (m) { return this.cells.filter(function (c) { return c.m === m && !c.res; }).length; },
@@ -139,9 +140,9 @@
         E.text(PX, BELT - 170, T({ ja: crushed + '個まとめて！ おまけ', en: crushed + ' AT ONCE! Bonus' }), '#ff8ad8', 26); E.addScore(crushed * 60); E.flash('#ffd8f5', 0.2); E.shake(11);
       }
       if (crushed) { s.combo += crushed; E.pop(Math.min(20, s.combo)); E.sfx(90, 0.25, 'sawtooth', 0.06, 0.5); if (!useful && !junk) E.text(PX, BELT - 130, T({ ja: 'もう足りてる素材', en: 'Not needed' }), '#adb5bd', 16); }
-      if (bomb) { s.combo = 0; E.boom(0.5); E.flash('#ff922b', 0.4); E.shake(16); E.ring(PX, BELT - 20, '#ff922b', 120); s.lives--; E.text(E.W / 2, 330, T({ ja: '爆弾！ ♥-1', en: 'BOMB! ♥-1' }), '#ff6b6b', 28); if (s.lives <= 0) E.die({ x: PX, y: BELT - 30, color: '#ff922b' }); }
+      if (bomb) { s.combo = 0; E.boom(0.5); E.flash('#ff922b', 0.4); E.shake(16); E.ring(PX, BELT - 20, '#ff922b', 120); s.presses = Math.max(0, s.presses - BOMB_COST); s.pressFlash = 0.6; E.text(E.W / 2, 330, T({ ja: '爆弾！ プレス-' + BOMB_COST, en: 'BOMB! Presses -' + BOMB_COST }), '#ff6b6b', 28); }
       if (s.presses <= 0 && E.state === 'play') s.outT = 1.2; // 最後のブロックが届くのを少し待ってから判定
-      else if (s.presses === 5) E.text(E.W / 2, 300, T({ ja: 'プレスあと5回！', en: '5 presses left!' }), '#ff8787', 22);
+      else if (s.presses <= 5 && !s.warned) s.warned = true, E.text(E.W / 2, 300, T({ ja: 'プレスあと5回！', en: '5 presses left!' }), '#ff8787', 22);
     },
     update: function (dt, E) {
       var s = this, i; s.t += dt;

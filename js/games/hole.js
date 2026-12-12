@@ -10,7 +10,7 @@
   var TOP = 110, BOT = 712;
   var GOAL = 0.7;
   var KINDS = {
-    person: { r: 5, pts: 10 }, skier: { r: 5, pts: 15 }, knight: { r: 6, pts: 20 }, cone: { r: 6, pts: 10 }, chicken: { r: 6, pts: 15 }, crab: { r: 6, pts: 15 },
+    person: { r: 5, pts: 10 }, skier: { r: 5, pts: 15 }, knight: { r: 6, pts: 20 }, cone: { r: 6, pts: 10 }, chicken: { r: 6, pts: 15 }, chick: { r: 4, pts: 10 }, egg: { r: 4, pts: 8 }, crab: { r: 6, pts: 15 },
     balloon: { r: 5, pts: 10 }, clock: { r: 7, pts: 50, clock: true },
     cart: { r: 8, pts: 20 }, sheep: { r: 9, pts: 25 }, horse: { r: 9, pts: 30 }, bush: { r: 10, pts: 20 }, gondola: { r: 10, pts: 30 }, snowman: { r: 10, pts: 25 },
     bench: { r: 12, pts: 30 }, parasol: { r: 12, pts: 30 }, pipe: { r: 12, pts: 30 }, hay: { r: 13, pts: 40 }, stand: { r: 14, pts: 40 }, pile: { r: 14, pts: 35 }, pine: { r: 14, pts: 40 },
@@ -26,7 +26,7 @@
   var THEMES = [
     { name: { ja: '町', en: 'Town' }, time: 65, lay: 'town', ground: '#8fd18f', road: '#5f6670' },
     { name: { ja: '牧場', en: 'Farm' }, time: 60, lay: 'farm', ground: '#a9d672', road: '#c9a36b',
-      intro: [{ ja: '動物は穴から逃げる！ 追いつめよう', en: 'Animals flee — corner them!', icon: 'chicken' }, { ja: '爆弾を吸うと縮んで、時間も減る', en: 'Bombs shrink you and cost time', icon: 'bomb' }] },
+      intro: [{ ja: '卵とひよこから吸って大きくなろう', en: 'Start with eggs and chicks', icon: 'chick' }, { ja: '動物は穴から逃げる！ 追いつめよう', en: 'Animals flee — corner them!', icon: 'chicken' }, { ja: '爆弾を吸うと縮んで、時間も減る', en: 'Bombs shrink you and cost time', icon: 'bomb' }] },
     { name: { ja: '海辺', en: 'Beach' }, time: 55, lay: 'beach', ground: '#f3d9a4', road: '#5f6670',
       intro: [{ ja: '時計を吸うと＋5秒！', en: 'Swallow clocks for +5s!', icon: 'clock' }, { ja: '海ではボートが走っている', en: 'Boats are cruising the sea', icon: 'boat' }] },
     { name: { ja: '夜の街', en: 'Night City' }, time: 65, lay: 'night', ground: '#2f4a3a', road: '#2b2f36', night: true,
@@ -100,7 +100,7 @@
         add('barn', 110, 230); add('barn', 300, 520); add('silo', 330, 210); add('silo', 80, 560);
         scatter('tractor', 3, 0, 420, TOP, BOT); scatter('tree', 9, 0, 420, TOP, BOT); scatter('hay', 9, 0, 420, TOP, BOT);
         scatter('cow', 9, 0, 420, TOP, BOT, { flee: 18 }); scatter('bush', 14, 0, 420, TOP, BOT); scatter('sheep', 16, 0, 420, TOP, BOT, { flee: 30 });
-        scatter('chicken', 30, 0, 420, TOP, BOT, { flee: 42 }); scatter('person', 6, 0, 420, TOP, BOT, { flee: 30 }); scatter('bomb', 3, 0, 420, TOP + 60, BOT - 60);
+        scatter('egg', 18, 0, 420, TOP, BOT); scatter('chick', 22, 0, 420, TOP, BOT, { flee: 14 }); scatter('chicken', 16, 0, 420, TOP, BOT, { flee: 30 }); scatter('person', 6, 0, 420, TOP, BOT, { flee: 30 }); scatter('bomb', 3, 0, 420, TOP + 60, BOT - 60);
       } else if (L === 'beach') {
         var SEA = TOP + 150; s.sea = SEA;
         [150, 205].forEach(function (y, i) { for (var b = 0; b < 2; b++) add('boat', 60 + b * 220 + i * 100, y, { drive: (i ? -1 : 1) * E.rnd(30, 45), axis: 'x', col: E.pick(['#ff6b6b', '#4dabf7', '#ffd43b']), rot: i ? Math.PI : 0 }); });
@@ -227,6 +227,8 @@
       }
       else if (k === 'cone') { c.fillStyle = '#ff6b6b'; c.beginPath(); c.moveTo(0, -r); c.lineTo(r * 0.8, r * 0.8); c.lineTo(-r * 0.8, r * 0.8); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.fillRect(-r * 0.4, 0, r * 0.8, r * 0.25); }
       else if (k === 'chicken') { c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, r * 0.85, 0, 6.283); c.fill(); c.fillStyle = '#e03131'; c.beginPath(); c.arc(r * 0.3, -r * 0.6, r * 0.3, 0, 6.283); c.fill(); c.fillStyle = '#fab005'; c.beginPath(); c.moveTo(r * 0.8, -r * 0.1); c.lineTo(r * 1.3, r * 0.05); c.lineTo(r * 0.8, r * 0.25); c.fill(); }
+      else if (k === 'chick') { c.fillStyle = '#ffe066'; c.beginPath(); c.arc(0, 0, r * 0.85, 0, 6.283); c.fill(); c.fillStyle = '#fab005'; c.beginPath(); c.moveTo(r * 0.75, -r * 0.15); c.lineTo(r * 1.25, r * 0.05); c.lineTo(r * 0.75, r * 0.25); c.fill(); c.fillStyle = '#212529'; c.fillRect(r * 0.3, -r * 0.45, r * 0.22, r * 0.22); }
+      else if (k === 'egg') { c.fillStyle = 'rgba(0,0,0,.12)'; c.beginPath(); c.ellipse(r * 0.15, r * 0.2, r * 0.7, r * 0.9, 0, 0, 6.283); c.fill(); c.fillStyle = '#fff9ef'; c.beginPath(); c.ellipse(0, 0, r * 0.7, r * 0.92, 0, 0, 6.283); c.fill(); c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(-r * 0.2, -r * 0.35, r * 0.2, 0, 6.283); c.fill(); }
       else if (k === 'crab') { c.fillStyle = '#e8590c'; c.beginPath(); c.ellipse(0, 0, r * 0.9, r * 0.65, 0, 0, 6.283); c.fill(); c.beginPath(); c.arc(-r, -r * 0.6, r * 0.35, 0, 6.283); c.arc(r, -r * 0.6, r * 0.35, 0, 6.283); c.fill(); c.fillStyle = '#212529'; c.fillRect(-r * 0.35, -r * 0.4, r * 0.18, r * 0.18); c.fillRect(r * 0.17, -r * 0.4, r * 0.18, r * 0.18); }
       else if (k === 'sheep') { c.fillStyle = '#f8f9fa'; for (var q = 0; q < 6; q++) { a = q / 6 * 6.283; c.beginPath(); c.arc(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45, r * 0.5, 0, 6.283); c.fill(); } c.fillStyle = '#343a40'; c.beginPath(); c.arc(r * 0.75, 0, r * 0.35, 0, 6.283); c.fill(); }
       else if (k === 'horse') { c.rotate(rot || 0); c.fillStyle = col || '#f8f9fa'; c.beginPath(); c.ellipse(0, 0, r, r * 0.55, 0, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(r * 0.95, -r * 0.1, r * 0.42, r * 0.3, 0, 0, 6.283); c.fill(); c.fillStyle = col ? '#3b2410' : '#f783ac'; c.fillRect(r * 0.2, -r * 0.5, r * 0.6, r * 0.2); }
