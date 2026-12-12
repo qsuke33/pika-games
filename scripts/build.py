@@ -29,7 +29,7 @@ GAMES = [
     ("shooter", "🚀", {"ja": "スターブラスター", "en": "Star Blaster"},
      {"ja": "自動で撃ちまくる宇宙シューティング。敵を倒してボスに挑め！ 指で機体が隠れない操作。", "en": "An auto-firing space shooter. Blast the waves and take on the boss! Controls that never hide your ship."}),
     ("hole", "🕳️", {"ja": "すいこみホール", "en": "Gulp Hole"},
-     {"ja": "穴を動かして、ものの上で少し止まると吸いこめる。大きくなれば車も家もビルも丸のみ！ 町・牧場・夜の街の3ステージ。爆弾に注意。", "en": "Move the hole and pause over things to swallow them. Grow big enough to gulp cars, houses and towers! Town, farm and night city — watch out for bombs."}),
+     {"ja": "穴を動かして、ものの上で少し止まると吸いこめる。大きくなれば車も家もお城も丸のみ！ 町・海辺・遊園地・空港…大都会まで10ステージ。コンボでパワーアップ、爆弾に注意。", "en": "Move the hole and pause over things to swallow them. Grow big enough to gulp cars, houses, even a castle! Town, beach, theme park, airport… 10 stages up to the big city. Combos power you up — watch out for bombs."}),
     ("crowd", "🧟", {"ja": "ぞろぞろゾンビ", "en": "Zombie Horde"},
      {"ja": "ゾンビの群れを動かして、逃げる人間にかみついて仲間を増やそう。ゲートで×2、+20…ワクチンや警官をかわして、バリケード・装甲車・攻撃ヘリに大群で突撃！", "en": "Steer a zombie horde, bite fleeing humans and multiply through gates — dodge vaccines and police, then swarm a barricade, an armored dozer and a gunship!"}),
     ("press", "🔨", {"ja": "ペシャンコ工場", "en": "Scrap Squash"},
