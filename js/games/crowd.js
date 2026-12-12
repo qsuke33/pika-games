@@ -6,7 +6,8 @@
 (function () {
   var T = function (o) { return E.T(o); };
   var VT = 100, VH = 540, BAR = 640, GS = 10;
-  var ZM = 2, VW = 420 / ZM, VWH = VH / ZM, CELL = 96;      // ZM＝拡大率（約2倍）。VW/VWH＝見えている世界の幅と高さ
+  var ZM = 1.6, VW = 420 / ZM, VWH = VH / ZM, CELL = 96;    // ZM＝拡大率。VW/VWH＝見えている世界の幅と高さ（＝ステージ全体。1画面制）
+  var SLOW = 0.65;                                          // 全体をゆったり動かす（ゲーム内の時間の進み方）
   // 3Dで作ったキャラを前もって絵にしたもの（8方向。行0＝手前向き、反時計回り）
   var BASE = ((document.currentScript && document.currentScript.src) || 'js/games/crowd.js').replace(/[^\/]*$/, '') + 'crowd/';
   var SPR = {};
@@ -42,20 +43,21 @@
     for (var i = 0; i < (n || 2); i++) gun(s, 'sol', cx + (i - ((n || 2) - 1) / 2) * 26, cy - 20, Math.PI / 2, 0.6);
   }
   function gun(s, k, x, y, face, arc) { var g = GUN[k], h = { k: k, x: x, y: y, hp: g.hp, max: g.hp, g: g, mag: g.mag, cd: Math.random() * 0.5, rl: 0, ang: Math.PI / 2, face: face, arc: arc || 0, r: 8, flash: 0, sweep: Math.random() * 6 }; s.hs.push(h); return h; }
-  function civs(s, x, y, n, pal) { for (var i = 0; i < n; i++) s.hs.push({ k: 'civ', x: x + E.rnd(-40, 40), y: y + E.rnd(-30, 30), hp: 20, max: 20, r: 7, v: Math.floor(Math.random() * 3), vx: 0, vy: 0, wt: 0, ph: Math.random() * 6, trip: 0, ang: Math.random() * 6.283, cloth: E.pick(pal || CIVC), hair: E.pick(HAIR) }); }
+  function civs(s, x, y, n, pal) { for (var i = 0; i < n; i++) s.hs.push({ k: 'civ', x: x + E.rnd(-18, 18), y: y + E.rnd(-12, 12), hp: 20, max: 20, r: 7, v: Math.floor(Math.random() * 3), vx: 0, vy: 0, wt: 0, ph: Math.random() * 6, trip: 0, ang: Math.random() * 6.283, cloth: E.pick(pal || CIVC), hair: E.pick(HAIR) }); }
   function tower(s, x, y, base) { var h = gun(s, 'snp', x, y, 0, 0); h.tower = true; h.sl = { a: base, base: base, sw: 0.95, t: Math.random() * 6, lock: null }; }
   function lamps(s, list) { list.forEach(function (p) { s.lamps.push({ x: p[0], y: p[1], hp: 30, on: true }); }); }
   var STAGES = [
-    { name: { ja: '住宅街', en: 'Suburbs' }, theme: 'town', MH: 1500, dawn: 170, pts: 10, start: [12, 2, 0, 0, 0], unlock: [0, 1, 3], x0: 20, x1: 400,
-      bld: { ja: '避難所（体育館）', en: 'SHELTER (GYM)' },
-      build: function (s) {
-        s.door = { x: 160, y: 170, w: 100, h: 16, kind: 'door', hp: 420, max: 420 }; s.obs.push(s.door);
-        for (var y = 230; y < s.MH - 120; y += 125) { s.obs.push({ x: 0, y: y, w: 44, h: 86, kind: 'house', hv: Math.floor(srnd() * 4), hp: 0, col: ['#5b3a35', '#3d4a5c', '#4d4a3a', '#2f3e3a'][Math.floor(srnd() * 4)] }); s.obs.push({ x: 376, y: y + 40, w: 44, h: 86, kind: 'house', hv: Math.floor(srnd() * 4), hp: 0, col: ['#5b3a35', '#3d4a5c', '#4d4a3a', '#2f3e3a'][Math.floor(srnd() * 4)] }); }
-        car(s, 330, 1190, 34, 60); car(s, 100, 780, 34, 60); car(s, 130, 1010, 60, 32, 'police'); car(s, 290, 1000, 60, 32, 'police');
-        wall(s, 70, 163, 600, 'bar', 140); wall(s, 163, 257, 600, 'bar', 140); wall(s, 257, 350, 600, 'bar', 140);
-        lamps(s, [[54, 1300], [366, 1120], [54, 920], [366, 740], [54, 540], [366, 380], [54, 260]]);
-        [[150, 1250, 5], [290, 1140, 5], [200, 900, 6], [130, 820, 4], [290, 700, 4], [210, 450, 6], [130, 300, 3], [290, 280, 3]].forEach(function (p) { civs(s, p[0], p[1], p[2]); });
-        [[130, 1040], [290, 1030], [110, 565], [210, 560], [310, 565], [140, 250], [280, 250]].forEach(function (p) { gun(s, 'cop', p[0], p[1], 0, 0); });
+    { name: { ja: '住宅街', en: 'Suburbs' }, theme: 'town', MH: VWH, dawn: 150, pts: 10, start: [10, 1, 0, 0, 0], unlock: [0, 1, 3], x0: 10, x1: VW - 10,
+      bld: { ja: '避難所', en: 'SHELTER' },
+      build: function (s) { // 1画面：下から群れが入り、両はしのすき間を回ってバリケードの裏のドアへ
+        var M = VW / 2;
+        s.door = { x: M - 25, y: 52, w: 50, h: 12, kind: 'door', hp: 900, max: 900 }; s.obs.push(s.door);
+        wall(s, 36, M - 32, 128, 'bar', 180); wall(s, M - 32, M + 32, 128, 'bar', 180); wall(s, M + 32, VW - 36, 128, 'bar', 180);
+        s.obs.push({ x: 0, y: 180, w: 30, h: 58, kind: 'house', hv: 1, hp: 0 });
+        car(s, VW - 58, 212, 52, 28, 'police'); car(s, 74, 286, 24, 42);
+        lamps(s, [[20, 150], [VW - 20, 268]]);
+        [[M - 40, 112], [M, 110], [M + 40, 112], [24, 100], [VW - 24, 100], [VW - 58, 240]].forEach(function (p) { gun(s, 'cop', p[0], p[1], 0, 0); });
+        [[M + 50, 290, 4], [M - 40, 230, 4], [M + 30, 178, 4], [60, 158, 3]].forEach(function (p) { civs(s, p[0], p[1], p[2]); });
       } },
     { name: { ja: '病院', en: 'Hospital' }, theme: 'hosp', MH: 1700, dawn: 200, pts: 10, start: [14, 3, 0, 1, 0], unlock: [0, 1, 2, 3], x0: 20, x1: 400,
       bld: { ja: '中央病院', en: 'CENTRAL HOSPITAL' },
@@ -119,10 +121,10 @@
       s.MH = st.MH; s.dawn = st.dawn; s.pts = st.pts; s.t = 0; s.obs = []; s.hs = []; s.zs = []; s.lamps = []; s.apc = null; s.parts = []; s.splats = []; s.bodies = []; s.tracers = []; s.fires = []; s.globs = []; s.acid = []; s.gas = []; s.smoke = [];
       s.charge = 0; s.chargeCd = 0; s.inf = 0; s.saved = 0; s.won = false; s.drag = false; s.sfxT = 0; s.deco = []; s.flowT = 0; s.dirty = true; s.lastFlag = null;
       st.build(s); s.total = s.hs.length;
-      s.flag = { x: 210, y: s.MH - 90 }; s.camY = s.MH - VWH; s.camX = 210 - VW / 2;
-      st.start.forEach(function (n, ti) { for (var i = 0; i < n; i++) s.addZ(ti, 210 + E.rnd(-50, 50), s.MH - E.rnd(30, 80)); });
+      s.flag = { x: VW / 2, y: s.MH - 40 }; s.camY = 0; s.camX = 0;
+      st.start.forEach(function (n, ti) { for (var i = 0; i < n; i++) s.addZ(ti, VW / 2 + E.rnd(-40, 40), s.MH - E.rnd(10, 32)); });
       s.slots();
-      for (var j = 0; j < 40; j++) s.deco.push({ x: 30 + srnd() * 360, y: 240 + srnd() * (s.MH - 280), k: Math.floor(srnd() * 5), a: srnd() * 6.283, r: 6 + srnd() * 14 });
+      for (var j = 0; j < 14; j++) s.deco.push({ x: 20 + srnd() * (VW - 40), y: 80 + srnd() * (s.MH - 90), k: Math.floor(srnd() * 5), a: srnd() * 6.283, r: 6 + srnd() * 14 });
       s.tex = s.makeTex(st.theme);
       s.buildGrid(); s.flow();
     },
@@ -163,7 +165,7 @@
       var t = ZT[i];
       if (s.st.unlock.indexOf(i) < 0) { E.text(3 + i * 69.2 + 34, BAR - 12, T({ ja: 'まだ使えない', en: 'Locked' }), '#adb5bd', 14); return; }
       if (s.pts < t.cost) { E.text(3 + i * 69.2 + 34, BAR - 12, T({ ja: '肉が足りない', en: 'Need flesh' }), '#adb5bd', 14); return; }
-      s.pts -= t.cost; var x = Math.max(s.st.x0 + 30, Math.min(s.st.x1 - 30, s.flag.x + E.rnd(-30, 30))), y = Math.min(s.MH - 10, s.camY + VWH + 150);
+      s.pts -= t.cost; var x = Math.max(s.st.x0 + 30, Math.min(s.st.x1 - 30, s.flag.x + E.rnd(-30, 30))), y = s.MH - 6;
       s.addZ(i, x, y); s.slots(); E.sfx(180, 0.18, 'sawtooth', 0.05, 0.7);
       E.text(s.sx(x), s.sy(y) - 30, T({ ja: '援軍！', en: 'Backup!' }), '#a9e34b', 18);
     },
@@ -236,7 +238,7 @@
       s.blood(h.x, h.y, 18, 90); s.splat(h.x, h.y, 10);
       var z = s.addZ(0, h.x, h.y, h); z.rise = 0.9; if (h.k !== 'civ') { z.cloth = h.g.cloth; z.helmet = h.g.helmet; z.cap = h.g.cap; z.hp = z.max = 45; }
       s.slots();
-      if (!quiet) E.text(s.sx(h.x), s.sy(h.y) - 22, (h.k === 'civ' ? T({ ja: 'かみついた！', en: 'Bitten!' }) : T({ ja: '兵士がゾンビに！', en: 'Soldier turned!' })) + ' +' + gain, '#ff6b6b', 16);
+      if (!quiet) E.text(Math.max(80, Math.min(340, s.sx(h.x))), s.sy(h.y) - 22, (h.k === 'civ' ? T({ ja: 'かみついた！', en: 'Bitten!' }) : h.k === 'cop' ? T({ ja: '警官がゾンビに！', en: 'Cop turned!' }) : T({ ja: '兵士がゾンビに！', en: 'Soldier turned!' })) + ' +' + gain, '#ff6b6b', 16);
       if (s.sfxT <= 0) { s.sfxT = 0.1; E.sfx(140, 0.25, 'sawtooth', 0.06, 0.5); E.sfx(90, 0.3, 'square', 0.04, 0.6, 0.08); }
       if (h.k === 'fire') s.explode(h.x, h.y, E);
     },
@@ -268,17 +270,13 @@
     },
     update: function (dt, E) {
       var s = this, i, j;
-      s.t += dt; s.sfxT -= dt; s.pts = Math.min(60, s.pts + dt * 0.6);
-      if (s.charge > 0) s.charge -= dt; if (s.chargeCd > 0) s.chargeCd -= dt;
+      s.t += dt; if (s.charge > 0) s.charge -= dt; if (s.chargeCd > 0) s.chargeCd -= dt;
+      dt *= SLOW; s.sfxT -= dt; s.pts = Math.min(60, s.pts + dt * 0.6);
       if (s.drag && E.down && E.py < BAR) s.setFlag(E.px, E.py);
       // 経路の地図を作り直す（旗が動いた・壁がこわれた）
       s.flowT -= dt;
       if (s.dirty) s.buildGrid();
       if (s.flowT <= 0 && (!s.lastFlag || Math.abs(s.lastFlag.x - s.flag.x) + Math.abs(s.lastFlag.y - s.flag.y) > 6 || s.reflow)) { s.flow(); s.flowT = 0.12; s.lastFlag = { x: s.flag.x, y: s.flag.y }; s.reflow = false; }
-      // カメラ
-      var cy = 0, n = s.zs.length; s.zs.forEach(function (z) { cy += z.y; }); cy = n ? cy / n : s.flag.y;
-      var cx = 0; s.zs.forEach(function (z) { cx += z.x; }); cx = n ? cx / n : s.flag.x; if (s.drag) { cx = (cx + s.flag.x) / 2; cy = (cy + s.flag.y) / 2; } else { cx = cx * 0.75 + s.flag.x * 0.25; cy = cy * 0.75 + s.flag.y * 0.25; }
-      var tX = Math.max(0, Math.min(420 - VW, cx - VW / 2)), tY = Math.max(0, Math.min(s.MH - VWH, cy - VWH * 0.55)), kk = Math.min(1, dt * 2.5); s.camX += (tX - s.camX) * kk; s.camY += (tY - s.camY) * kk;
       for (i = 0; i < s.zs.length; i++) s.updZ(s.zs[i], dt, E);
       for (i = 0; i < s.zs.length; i++) { var a = s.zs[i]; if (a.gone) continue; for (j = i + 1; j < s.zs.length; j++) { var b = s.zs[j], dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r - 3, d2 = dx * dx + dy * dy; if (d2 < rr * rr && d2 > 0.01) { var d = Math.sqrt(d2), p = (rr - d) / 2; a.x -= dx / d * p; a.y -= dy / d * p; b.x += dx / d * p; b.y += dy / d * p; } } }
       for (i = 0; i < s.hs.length; i++) if (!s.hs[i].dead) s.updH(s.hs[i], dt, E);
@@ -327,7 +325,7 @@
       z.cd -= dt;
       if (z.bite) { var h = z.bite; if (h.dead || Math.hypot(z.x - h.x, z.y - h.y) > z.r + h.r + 8) z.bite = null; else { z.ph += dt * 4; z.ang = Math.atan2(h.y - z.y, h.x - z.x); h.hp -= t.dps * ch * dt; h.bitten = 0.25; if (Math.random() < dt * 8) s.blood(h.x, h.y, 2, 40); if (h.hp <= 0) s.convert(h, E); return; } }
       // 旗の近くにいる人間だけ襲う
-      var leash = t.k === 'dog' ? 160 : t.k === 'spit' ? 170 : 130, sight = (t.k === 'spit' ? 130 : t.k === 'dog' ? 80 : 60) * (s.charge > 0 ? 1.4 : 1), tgt = null, bd = sight;
+      var leash = t.k === 'dog' ? 110 : t.k === 'spit' ? 120 : 90, sight = (t.k === 'spit' ? 130 : t.k === 'dog' ? 80 : 60) * (s.charge > 0 ? 1.4 : 1), tgt = null, bd = sight;
       for (i = 0; i < s.hs.length; i++) { var hh = s.hs[i]; if (hh.dead) continue; var d = Math.hypot(z.x - hh.x, z.y - hh.y), pref = t.k === 'spit' && hh.k !== 'civ' ? -40 : 0; if (d + pref < bd && Math.hypot(hh.x - s.flag.x, hh.y - s.flag.y) < leash) { bd = d + pref; tgt = hh; } }
       // スピッター：離れて酸をはく（近づきすぎない）
       if (t.k === 'spit' && tgt) {
@@ -445,11 +443,11 @@
       var s = this, th = s.st.theme, y0 = s.camY - 20, y1 = s.camY + VWH + 20, y;
       c.fillStyle = s.tex.ground; c.fillRect(0, y0, 420, y1 - y0);
       if (th === 'town') {
-        c.fillStyle = s.tex.grass; c.fillRect(0, y0, 44, y1 - y0); c.fillRect(376, y0, 44, y1 - y0);
-        c.fillStyle = 'rgba(120,120,120,.35)'; c.fillRect(44, y0, 16, y1 - y0); c.fillRect(360, y0, 16, y1 - y0);
-        c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; for (y = Math.floor(y0 / 24) * 24; y < y1; y += 24) { c.beginPath(); c.moveTo(44, y); c.lineTo(60, y); c.moveTo(360, y); c.lineTo(376, y); c.stroke(); }
-        c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(60, y0, 3, y1 - y0); c.fillRect(357, y0, 3, y1 - y0);
-        c.fillStyle = 'rgba(215,180,70,.35)'; for (y = Math.floor(y0 / 46) * 46; y < y1; y += 46) c.fillRect(208, y, 4, 24);
+        c.fillStyle = s.tex.grass; c.fillRect(0, y0, 8, y1 - y0); c.fillRect(VW - 8, y0, 8, y1 - y0);
+        c.fillStyle = 'rgba(150,150,150,.4)'; c.fillRect(8, y0, 9, y1 - y0); c.fillRect(VW - 17, y0, 9, y1 - y0);
+        c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.6; for (y = Math.floor(y0 / 14) * 14; y < y1; y += 14) { c.beginPath(); c.moveTo(8, y); c.lineTo(17, y); c.moveTo(VW - 17, y); c.lineTo(VW - 8, y); c.stroke(); }
+        c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(17, y0, 1.5, y1 - y0); c.fillRect(VW - 18.5, y0, 1.5, y1 - y0);
+        c.fillStyle = 'rgba(215,180,70,.4)'; for (y = 70; y < y1; y += 30) c.fillRect(VW / 2 - 1.2, y, 2.4, 15);
       } else if (th === 'hosp') {
         c.fillStyle = 'rgba(255,255,255,.1)'; for (y = Math.floor(y0 / 300) * 300 + 120; y < y1; y += 300) { c.fillRect(200, y, 20, 60); c.fillRect(180, y + 20, 60, 20); }
         c.fillStyle = s.tex.grass; c.fillRect(0, y0, 18, y1 - y0); c.fillRect(402, y0, 18, y1 - y0);
@@ -467,24 +465,24 @@
         else { c.fillStyle = 'rgba(110,80,50,.45)'; c.fillRect(-7, -2, 14, 4); }
         c.restore();
       });
-      if (y0 < 230) {
-        var st = s.st, dr = s.door;
-        c.fillStyle = '#0f1114'; c.fillRect(0, 0, 420, dr.y);
-        var bc = st.theme === 'hosp' ? '#bfc5cb' : st.theme === 'mall' ? '#3a3f4a' : '#585e66';
-        c.fillStyle = bc; c.fillRect(30, 20, 360, dr.y - 20); c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(30, dr.y - 24, 360, 24);
-        c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 1; for (var by = 26; by < dr.y - 24; by += 8) { c.beginPath(); c.moveTo(30, by); c.lineTo(390, by); c.stroke(); }
-        c.fillStyle = 'rgba(255,214,102,.55)'; for (var wx = 50; wx < 380; wx += 34) { if (wx > dr.x - 20 && wx < dr.x + dr.w + 10) continue; c.fillRect(wx, 60, 16, 18); c.fillRect(wx, 104, 16, 18); }
-        if (st.theme === 'hosp') { c.fillStyle = '#e03131'; c.fillRect(202, 34, 16, 44); c.fillRect(188, 48, 44, 16); }
-        if (st.theme === 'mall') { c.shadowColor = '#ff6b9a'; c.shadowBlur = 12; E.outlined(c, 'MALL', 210, 56, 30, '#ff8fb1'); c.shadowBlur = 0; }
-        E.outlined(c, T(st.bld), 210, st.theme === 'mall' ? 92 : st.theme === 'hosp' ? 100 : 60, 15, '#fff');
+      if (y0 < 230) { // 奥の避難所（1画面の上はし）
+        var st = s.st, dr = s.door, bw = VW - 12;
+        c.fillStyle = '#0f1114'; c.fillRect(0, 0, VW, dr.y);
+        var bc = st.theme === 'hosp' ? '#bfc5cb' : st.theme === 'mall' ? '#3a3f4a' : '#5f656d';
+        var bg = c.createLinearGradient(0, 0, 0, dr.y); bg.addColorStop(0, bc); bg.addColorStop(1, '#474c53'); c.fillStyle = bg; c.fillRect(6, 0, bw, dr.y);
+        c.fillStyle = '#2b2f35'; c.fillRect(6, 0, bw, 5); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(6, dr.y - 12, bw, 12);
+        c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 0.6; for (var by = 8; by < dr.y - 12; by += 5) { c.beginPath(); c.moveTo(6, by); c.lineTo(6 + bw, by); c.stroke(); }
+        c.fillStyle = 'rgba(255,214,102,.6)'; for (var wx = 16; wx < VW - 20; wx += 22) { if (wx > dr.x - 16 && wx < dr.x + dr.w + 6) continue; c.fillRect(wx, 12, 10, 11); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(wx + 4.5, 12, 1, 11); c.fillStyle = 'rgba(255,214,102,.6)'; }
+        c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(dr.x - 6, dr.y - 34, dr.w + 12, 6);
+        E.outlined(c, T(st.bld), VW / 2, dr.y - 40, 9, '#fff');
         var k = Math.max(0, dr.hp) / dr.max;
         if (dr.hp > 0) {
-          c.fillStyle = dr.kind === 'shutter' ? '#6c757d' : k > 0.5 ? '#6e5034' : k > 0.25 ? '#5e4228' : '#43301e'; c.fillRect(dr.x + (dr.hurt > 0 ? E.rnd(-1, 1) : 0), dr.y - 30, dr.w, 30 + dr.h);
-          c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 1.5; for (var ly = dr.y - 24; ly < dr.y + dr.h; ly += dr.kind === 'shutter' ? 5 : 10) { c.beginPath(); c.moveTo(dr.x, ly); c.lineTo(dr.x + dr.w, ly); c.stroke(); }
+          c.fillStyle = dr.kind === 'shutter' ? '#6c757d' : k > 0.5 ? '#6e5034' : k > 0.25 ? '#5e4228' : '#43301e'; c.fillRect(dr.x + (dr.hurt > 0 ? E.rnd(-1, 1) : 0), dr.y - 26, dr.w, 26 + dr.h);
+          c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 1.5; for (var ly = dr.y - 22; ly < dr.y + dr.h; ly += dr.kind === 'shutter' ? 5 : 10) { c.beginPath(); c.moveTo(dr.x, ly); c.lineTo(dr.x + dr.w, ly); c.stroke(); }
           if (k < 0.6) { c.strokeStyle = '#111'; c.lineWidth = 2; c.beginPath(); c.moveTo(dr.x + 20, dr.y - 20); c.lineTo(dr.x + 35, dr.y - 5); c.lineTo(dr.x + 28, dr.y + 8); c.stroke(); }
           if (k < 0.85) { c.fillStyle = 'rgba(90,0,0,.6)'; c.fillRect(dr.x + dr.w * 0.6, dr.y - 6, 10, 18); }
           if (dr.hurt > 0) dr.hurt -= 1 / 60;
-        } else { c.fillStyle = '#000'; c.fillRect(dr.x, dr.y - 30, dr.w, 30 + dr.h); }
+        } else { c.fillStyle = '#000'; c.fillRect(dr.x, dr.y - 26, dr.w, 26 + dr.h); }
       }
     },
     drawObs: function (c, o, E) {
@@ -495,8 +493,8 @@
       var sp = o.kind === 'house' ? SPR['house' + (o.hv || 0)] : o.kind === 'police' ? SPR.police : o.kind === 'car' ? SPR[o.h > o.w ? 'car0' : 'car1'] : null;
       if (sp && sp.naturalWidth && !(o.kind === 'car' && o.w > o.h)) {
         var cx = o.x + o.w / 2, cy = o.y + o.h / 2;
-        if (o.kind === 'house') c.drawImage(sp, cx - 30 + jx, cy - 60 - 14.5, 60, 120);
-        else c.drawImage(sp, cx - 35 + jx, cy - 35 - 7, 70, 70);
+        if (o.kind === 'house') { var hw = o.w * 60 / 44; c.drawImage(sp, cx - hw / 2 + jx, cy - hw - hw * 0.24, hw, hw * 2); }
+        else { var cw = Math.max(o.w, o.h) * 70 / 60; c.drawImage(sp, cx - cw / 2 + jx, cy - cw / 2 - cw * 0.1, cw, cw); }
         return;
       }
       c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(o.x + 4, o.y + 5, o.w, o.h);
@@ -583,7 +581,7 @@
       c.strokeStyle = 'rgba(200,200,200,.75)'; c.lineWidth = 0.6; c.beginPath(); for (var wx = x; wx < x + w - 2; wx += 3) { c.moveTo(wx, y - 9); c.quadraticCurveTo(wx + 1.5, y - 13, wx + 3, y - 9); } c.stroke();
     },
     lampPost: function (c, l) {
-      var side = l.x < 210 ? 1 : -1; c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(l.x + 3, l.y + 2, 4, 2, 0, 0, 6.283); c.fill();
+      var side = l.x < VW / 2 ? 1 : -1; c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(l.x + 3, l.y + 2, 4, 2, 0, 0, 6.283); c.fill();
       c.fillStyle = '#4c5258'; c.fillRect(l.x - 1.2, l.y - 30, 2.4, 30); c.fillRect(side > 0 ? l.x : l.x - 11, l.y - 31, 11, 2);
       c.fillStyle = l.on ? '#fff4d0' : '#343a40'; c.beginPath(); c.arc(l.x + side * 10, l.y - 28.5, 2.2, 0, 6.283); c.fill();
     },
@@ -594,7 +592,7 @@
       c.save(); c.globalCompositeOperation = 'lighter';
       var pool = function (x, y, r, rgb, a) { var X = s.sx(x), Y = s.sy(y), R = r * ZM; if (Y < VT - R || Y > BAR + R || X < -R || X > 420 + R) return; var g = c.createRadialGradient(X, Y, 2, X, Y, R); g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); c.fillStyle = g; c.fillRect(X - R, Y - R, R * 2, R * 2); };
       var cone = function (x, y, ang, r, w, rgb, a) { var X = s.sx(x), Y = s.sy(y), R = r * ZM; if (Y < VT - R || Y > BAR + R) return; c.beginPath(); c.moveTo(X, Y); c.arc(X, Y, R, ang - w, ang + w); c.closePath(); var g = c.createRadialGradient(X, Y, 4, X, Y, R); g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); c.fillStyle = g; c.fill(); };
-      s.lamps.forEach(function (l) { if (l.on) pool(l.x + (l.x < 210 ? 10 : -10), l.y - 10, 85, '255,190,110', 0.30); });
+      s.lamps.forEach(function (l) { if (l.on) pool(l.x + (l.x < VW / 2 ? 10 : -10), l.y - 10, 85, '255,190,110', 0.30); });
       var on = Math.sin(E.t * 12) > 0; s.obs.forEach(function (o) { if (o.kind === 'police') pool(o.x + o.w / 2, o.y + o.h / 2, 60, on ? '255,40,40' : '40,90,255', 0.30); });
       s.fires.forEach(function (f) { pool(f.x, f.y, 70 + Math.sin(E.t * 20) * 4, '255,140,50', 0.45); });
       s.acid.forEach(function (a) { pool(a.x, a.y, 22, '150,230,60', 0.25); });
@@ -656,12 +654,10 @@
         if (h.sl && h.sl.lock) E.outlined(c, T({ ja: '狙撃', en: 'SNIPER' }), h.x, h.y - 30, 6.5, '#ff8787');
       });
       if (s.apc && s.apc.hp > 0 && s.apc.rl > 0) E.outlined(c, T({ ja: 'リロード', en: 'RELOAD' }), s.apc.x, s.apc.y - 34, 7, '#ffd43b');
-      c.strokeStyle = 'rgba(201,42,42,.5)'; c.lineWidth = 0.8; c.setLineDash([3, 3]); c.beginPath(); c.arc(s.flag.x, s.flag.y, 130, 0, 6.283); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = 'rgba(201,42,42,.5)'; c.lineWidth = 0.8; c.setLineDash([3, 3]); c.beginPath(); c.arc(s.flag.x, s.flag.y, 90, 0, 6.283); c.stroke(); c.setLineDash([]);
       s.drawFlag(c, s.flag.x, s.flag.y + 4);
       c.restore();
-      var fy = s.sy(s.flag.y), fx = s.sx(s.flag.x); if (fy < VT + 6 || fy > BAR - 6) E.outlined(c, fy < VT ? '▲' : '▼', Math.max(12, Math.min(408, fx)), fy < VT ? VT + 14 : BAR - 14, 16, '#ff6b6b');
       if (s.st.theme === 'town') { c.strokeStyle = 'rgba(170,190,230,.16)'; c.lineWidth = 1; c.beginPath(); for (var r = 0; r < 40; r++) { var rx = (r * 97 + E.t * 60) % 440 - 10, ry = VT + (r * 131 + E.t * 520) % VH; c.moveTo(rx, ry); c.lineTo(rx - 3, ry + 10); } c.stroke(); }
-      s.drawMap(c);
       s.drawBar(c, E);
     },
     drawMap: function (c) { // 右上の全体マップ
