@@ -56,7 +56,7 @@
              en: 'When scrap slides under the press, tap (or Space) to SQUASH it into a material block that builds the blueprint below.<br>Pick the materials you still need: iron, copper, circuits. Flatten two at once for a bonus block. Tough stuff takes two hits.<br>Crushing a 💣 bomb costs ' + BOMB_COST + ' presses. Finish the build before time runs out — 10 machines from a robot to a fortress!' },
     newItems: function (E) {
       var k = E.stage, out = [], self = this, ic = function (kind) { return function (c, x, y) { var kd = KINDS[kind], sc = 22 / Math.max(kd.w, kd.h); c.save(); c.translate(x, y + 11); c.scale(sc, sc); self.drawItem(c, { k: kind, kd: kd, w: kd.w, h: kd.h, hp: 1, noTag: true }, -kd.w / 2, 0); c.restore(); }; };
-      if (k === 1) out.push({ text: T({ ja: 'プレスは回数に限りあり（左上）', en: 'Presses are limited (top left)' }), icon: function (c, x, y) { E.outlined(c, '14', x, y + 2, 16, '#ffd43b'); } }, { text: T({ ja: 'タイヤや木箱はゴミ。つぶさない', en: 'Tires and crates are junk: skip them' }), icon: ic('tire') });
+      if (k === 1) out.push({ text: T({ ja: 'プレスできる残り回数に注意（プレスの左）', en: 'Watch your presses left (next to the press)' }), icon: function (c, x, y) { E.outlined(c, '14', x, y + 2, 16, '#ffd43b'); } }, { text: T({ ja: 'タイヤや木箱はゴミ。つぶさない', en: 'Tires and crates are junk: skip them' }), icon: ic('tire') });
       if (k === 2) out.push({ text: T({ ja: '金のスクラップはブロック3個！', en: 'Gold scrap = 3 blocks!' }), icon: ic('gold') });
       if (k === 3) out.push({ text: T({ ja: 'エンジンは2回プレス（ブロック2個）', en: 'Engines take 2 hits (2 blocks)' }), icon: ic('engine') }, { text: T({ ja: '電子部品（緑）が必要に', en: 'Now you need circuits (green)' }), icon: function (c, x, y) { c.fillStyle = '#40c057'; c.fillRect(x - 9, y - 9, 18, 18); } });
       if (k === 4) out.push({ text: T({ ja: 'ベルトの速さが波のように変わる', en: 'The belt speeds up and slows down' }), icon: function (c, x, y) { c.strokeStyle = '#74c0fc'; c.lineWidth = 3; c.beginPath(); for (var q = -12; q <= 12; q++) c.lineTo(x + q, y + Math.sin(q / 3) * 6); c.stroke(); } });
@@ -117,7 +117,7 @@
       s.items.forEach(function (it) { var cx = it.x + it.w / 2; if (Math.abs(cx - PX) < PW / 2 + it.w * 0.25) hit.push(it); });
       E.shake(hit.length ? 7 : 3); E.boom(hit.length ? 0.3 : 0.12); E.burst(PX - PW / 2, BELT, '#adb5bd', 5, 120, 3); E.burst(PX + PW / 2, BELT, '#adb5bd', 5, 120, 3);
       if (!hit.length) { s.combo = 0; E.text(PX, BELT - 90, T({ ja: 'からぶり', en: 'MISS' }), '#adb5bd', 18); return; }
-      s.presses--; s.pressFlash = 0.3;
+      s.presses--; s.pressFlash = 0.3; E.text(PX - 98, 150, '-1', '#ffd43b', 15);
       var crushed = 0, useful = 0, dly = 0, junk = false;
       hit.forEach(function (it) {
         var cx = it.x + it.w / 2, kd = it.kd;
@@ -283,7 +283,7 @@
       c.fillStyle = '#fcc419'; c.font = '900 13px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PRESS', PX, face - 24);
       c.fillStyle = '#495057'; c.fillRect(PX - 70, 100, 140, 30); c.fillStyle = s.ph === 'up' ? '#51cf66' : '#ff6b6b'; c.beginPath(); c.arc(PX + 52, 115, 6, 0, 6.283); c.fill();
       if (s.combo >= 3) E.outlined(c, s.combo + ' COMBO', W - 60, 260, 16, '#ff8ad8');
-      if (s.pressMax) { var low = s.presses <= 5, pk = 1 + Math.max(0, s.pressFlash) * 0.6; c.save(); c.translate(PX - 98, 115); c.scale(pk, pk); E.outlined(c, T({ ja: 'プレス', en: 'PRESS' }), 0, -8, 11, '#ced4da'); E.outlined(c, String(Math.max(0, s.presses)), 0, 9, 20, low ? (Math.sin(E.t * 10) > 0 ? '#ff6b6b' : '#fff') : '#ffd43b'); c.restore(); }
+      if (s.pressMax) { var low = s.presses <= 5, pk = 1 + Math.max(0, s.pressFlash) * 0.6; c.save(); c.translate(PX - 98, 115); c.scale(pk, pk); var pn = Math.max(0, s.presses); E.outlined(c, T({ ja: '残りプレス', en: 'PRESSES LEFT' }), 0, -12, 11, '#ced4da'); E.outlined(c, T({ ja: 'あと' + pn + '回', en: pn + ' left' }), 0, 6, 19, low ? (Math.sin(E.t * 10) > 0 ? '#ff6b6b' : '#fff') : '#ffd43b'); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(-30, 19, 60, 5); c.fillStyle = low ? '#ff6b6b' : '#ffd43b'; c.fillRect(-30, 19, 60 * pn / s.pressMax, 5); c.restore(); }
       if (E.state === 'play' && s.t < 4 && E.stage === 1) E.outlined(c, T({ ja: '下に来たらタップ！', en: 'Tap when it\'s underneath!' }), W / 2, 440, 20, '#fff');
     }
   });

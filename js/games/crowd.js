@@ -12,6 +12,16 @@
   var BASE = ((document.currentScript && document.currentScript.src) || 'js/games/crowd.js').replace(/[^\/]*$/, '') + 'crowd/';
   var SPR = {};
   'walk0 walk1 walk2 walk3 zcop dog spit bloat brute cop civ0 civ1 civ2 dead police car0 car1 house0 house1 house2 house3'.split(' ').forEach(function (n) { var im = new Image(); im.src = BASE + n + '.png'; SPR[n] = im; });
+  // 兵士・火炎兵の絵：警官の絵の青い制服を、オリーブ色（兵士）・カーキ色（火炎兵）にぬりかえて作る（肌はそのまま）
+  function recolor(src, rgb) {
+    try {
+      var cv = document.createElement('canvas'); cv.width = src.naturalWidth; cv.height = src.naturalHeight; var c = cv.getContext('2d'); c.drawImage(src, 0, 0);
+      var d = c.getImageData(0, 0, cv.width, cv.height), p = d.data;
+      for (var i = 0; i < p.length; i += 4) { if (!p[i + 3] || p[i + 2] < p[i] + 6) continue; var L = (p[i] + p[i + 1] + p[i + 2]) / 3 * 1.35 + 6; p[i] = Math.min(255, L * rgb[0]); p[i + 1] = Math.min(255, L * rgb[1]); p[i + 2] = Math.min(255, L * rgb[2]); }
+      c.putImageData(d, 0, 0); cv.naturalWidth = cv.width; cv.complete = true; return cv;
+    } catch (e) { return null; } // 別のドメインから読んだ絵などで色を変えられないときは警官の絵のまま
+  }
+  SPR.cop.addEventListener('load', function () { SPR.sol = recolor(SPR.cop, [1.05, 1.22, 0.72]) || SPR.cop; SPR.fire = recolor(SPR.cop, [1.4, 1.15, 0.7]) || SPR.cop; });
   // 絵ごとの大きさ（世界の座標）と、足もとの位置（絵の高さの何割か）
   var SD = { walk: [40, 0.77], dog: [38, 0.665], spit: [40, 0.77], bloat: [48, 0.736], brute: [66, 0.743], cop: [40, 0.77], civ: [40, 0.77] };
   var ZSPR = ['walk', 'dog', 'spit', 'bloat', 'brute'];
@@ -37,10 +47,11 @@
   // ---- ステージの組み立て ----
   function car(s, cx, cy, w, h, kind, col) { s.obs.push({ x: cx - w / 2, y: cy - h / 2, w: w, h: h, kind: kind || 'car', col: col || E.pick(['#6e2a2a', '#34506f', '#5d5f63', '#b9bcbf', '#2a2b2e']), hp: 0 }); }
   function wall(s, x1, x2, y, kind, hp) { s.obs.push({ x: x1, y: y - 8, w: x2 - x1, h: 16, kind: kind, hp: hp, max: hp }); }
-  function nest(s, cx, cy, n) { // 土のうの陣地：前と横に土のう、中に兵士（正面を向く）
-    s.obs.push({ x: cx - 44, y: cy - 8, w: 88, h: 16, kind: 'sand', hp: 0 });
-    s.obs.push({ x: cx - 52, y: cy - 34, w: 14, h: 34, kind: 'sand', hp: 0 }); s.obs.push({ x: cx + 38, y: cy - 34, w: 14, h: 34, kind: 'sand', hp: 0 });
-    for (var i = 0; i < (n || 2); i++) gun(s, 'sol', cx + (i - ((n || 2) - 1) / 2) * 26, cy - 20, Math.PI / 2, 0.6);
+  function nest(s, cx, cy, n, w) { // 土のうの陣地：前と横に土のう、中に兵士（正面＝下だけを向く。横と後ろが弱い）
+    n = n || 2; w = w || 64; var hw = w / 2;
+    s.obs.push({ x: cx - hw, y: cy - 7, w: w, h: 14, kind: 'sand', hp: 0 });
+    s.obs.push({ x: cx - hw - 8, y: cy - 30, w: 12, h: 30, kind: 'sand', hp: 0 }); s.obs.push({ x: cx + hw - 4, y: cy - 30, w: 12, h: 30, kind: 'sand', hp: 0 });
+    for (var i = 0; i < n; i++) gun(s, 'sol', cx + (i - (n - 1) / 2) * 22, cy - 17, Math.PI / 2, 0.6);
   }
   function gun(s, k, x, y, face, arc) { var g = GUN[k], h = { k: k, x: x, y: y, hp: g.hp, max: g.hp, g: g, mag: g.mag, cd: Math.random() * 0.5, rl: 0, ang: Math.PI / 2, face: face, arc: arc || 0, r: 8, flash: 0, sweep: Math.random() * 6 }; s.hs.push(h); return h; }
   function civs(s, x, y, n, pal) { for (var i = 0; i < n; i++) s.hs.push({ k: 'civ', x: x + E.rnd(-18, 18), y: y + E.rnd(-12, 12), hp: 20, max: 20, r: 7, v: Math.floor(Math.random() * 3), vx: 0, vy: 0, wt: 0, ph: Math.random() * 6, trip: 0, ang: Math.random() * 6.283, cloth: E.pick(pal || CIVC), hair: E.pick(HAIR) }); }
@@ -59,39 +70,39 @@
         [[M - 40, 112], [M, 110], [M + 40, 112], [24, 100], [VW - 24, 100], [VW - 58, 240]].forEach(function (p) { gun(s, 'cop', p[0], p[1], 0, 0); });
         [[M + 50, 290, 4], [M - 40, 230, 4], [M + 30, 178, 4], [60, 158, 3]].forEach(function (p) { civs(s, p[0], p[1], p[2]); });
       } },
-    { name: { ja: '病院', en: 'Hospital' }, theme: 'hosp', MH: 1700, dawn: 200, pts: 10, start: [14, 3, 0, 1, 0], unlock: [0, 1, 2, 3], x0: 20, x1: 400,
+    { name: { ja: '病院', en: 'Hospital' }, theme: 'hosp', MH: VWH, dawn: 180, pts: 8, start: [10, 2, 1, 1, 0], unlock: [0, 1, 2, 3], x0: 10, x1: VW - 10,
       bld: { ja: '中央病院', en: 'CENTRAL HOSPITAL' },
-      build: function (s) {
-        s.door = { x: 165, y: 182, w: 90, h: 16, kind: 'door', hp: 720, max: 720 }; s.obs.push(s.door);
-        car(s, 90, 1350, 36, 70, 'amb'); car(s, 330, 1290, 36, 70, 'amb'); car(s, 360, 560, 36, 70, 'amb');
-        nest(s, 110, 1150); nest(s, 310, 1150); nest(s, 90, 800); nest(s, 330, 800);
-        wall(s, 20, 95, 450, 'fence', 220); wall(s, 95, 170, 450, 'fence', 220); wall(s, 250, 325, 450, 'fence', 220); wall(s, 325, 400, 450, 'fence', 220);
-        gun(s, 'sol', 120, 412, Math.PI / 2, 0.9); gun(s, 'sol', 300, 412, Math.PI / 2, 0.9);
-        nest(s, 210, 300, 3); gun(s, 'cop', 120, 250, 0, 0); gun(s, 'cop', 300, 250, 0, 0);
-        tower(s, 210, 620, Math.PI / 2);
-        lamps(s, [[36, 1450], [384, 1250], [36, 1000], [384, 950], [36, 650], [384, 640], [36, 300], [384, 300]]);
+      build: function (s) { // 1画面：玄関前に土のう陣地（正面だけ撃つ）。フェンスのまん中は陣地の正面＝撃たれる道。横のフェンスを破って回り込む
+        var M = VW / 2;
+        s.door = { x: M - 30, y: 52, w: 60, h: 12, kind: 'door', hp: 1400, max: 1400 }; s.obs.push(s.door);
+        nest(s, M, 126, 3, 72);
+        [[M - 56, 80], [M + 56, 80], [M, 72]].forEach(function (p) { gun(s, 'cop', p[0], p[1], 0, 0); });   // 玄関の警備員（懐中電灯）
+        tower(s, 28, 96, Math.PI * 0.3);                                                          // サーチライトの狙撃塔（左上）
+        wall(s, 10, 64, 168, 'fence', 260); wall(s, 64, M - 24, 168, 'fence', 260); wall(s, M + 24, VW - 64, 168, 'fence', 260); wall(s, VW - 64, VW - 10, 168, 'fence', 260);
+        car(s, 30, 214, 24, 46, 'amb'); car(s, VW - 24, 286, 24, 46, 'amb'); car(s, M + 4, 212, 46, 22, 'amb');
+        nest(s, M + 70, 214, 1, 40);                                                              // 右の見張り（1人）
+        lamps(s, [[VW - 20, 150], [20, 300], [M - 60, 196]]);
         var pal = ['#e9ecef', '#a5d8ff', '#dee2e6', '#99e9f2', '#ffc9c9'];
-        [[200, 1450, 6], [320, 1040, 5], [100, 950, 5], [210, 600, 6], [110, 300, 5], [310, 280, 5]].forEach(function (p) { civs(s, p[0], p[1], p[2], pal); });
+        [[M - 66, 104, 3], [M + 72, 112, 3], [M + 56, 270, 4], [96, 204, 4], [VW - 30, 186, 3], [M - 10, 250, 3]].forEach(function (p) { civs(s, p[0], p[1], p[2], pal); });
       } },
-    { name: { ja: 'ショッピングモール', en: 'Shopping Mall' }, theme: 'mall', MH: 1900, dawn: 240, pts: 12, start: [16, 2, 2, 0, 1], unlock: [0, 1, 2, 3, 4], x0: 20, x1: 400,
+    { name: { ja: 'ショッピングモール', en: 'Shopping Mall' }, theme: 'mall', MH: VWH, dawn: 210, pts: 10, start: [12, 2, 2, 1, 1], unlock: [0, 1, 2, 3, 4], x0: 10, x1: VW - 10,
       bld: { ja: 'ショッピングモール', en: 'SHOPPING MALL' },
-      build: function (s) {
-        s.door = { x: 150, y: 192, w: 120, h: 16, kind: 'shutter', hp: 760, max: 760 }; s.obs.push(s.door);
-        [[80, 1600], [150, 1560], [300, 1620], [350, 1450], [90, 1300], [250, 1350], [340, 1150], [120, 1110]].forEach(function (p) { car(s, p[0], p[1], 34, 60); });
-        nest(s, 210, 1250, 1);
-        var f1 = gun(s, 'fire', 100, 1000, 0, 0), f2 = gun(s, 'fire', 320, 1000, 0, 0);
-        s.apc = { apc: true, x: 210, y: 860, w: 76, h: 42, x0: 90, x1: 330, dir: 1, hp: 520, max: 520, mag: 30, cd: 0, rl: 0, ang: Math.PI / 2, flash: 0, range: 170, dmg: 6, rate: 0.12 };
-        nest(s, 110, 600); nest(s, 310, 600);
-        tower(s, 64, 700, Math.PI * 0.4); tower(s, 356, 700, Math.PI * 0.6);
-        wall(s, 60, 160, 390, 'mbar', 240); wall(s, 160, 260, 390, 'mbar', 240); wall(s, 260, 360, 390, 'mbar', 240);
-        gun(s, 'sol', 140, 350, Math.PI / 2, 0.9); gun(s, 'sol', 280, 350, Math.PI / 2, 0.9); gun(s, 'fire', 210, 300, 0, 0);
-        lamps(s, [[40, 1700], [380, 1500], [40, 1300], [380, 1100], [40, 900], [380, 800], [40, 500], [380, 450]]);
-        [[300, 1700, 5], [110, 1450, 6], [260, 1200, 5], [330, 950, 5], [100, 800, 4], [210, 500, 6], [120, 260, 4], [300, 250, 4]].forEach(function (p) { civs(s, p[0], p[1], p[2]); });
+      build: function (s) { // 1画面：入口のシャッター前は鉄のバリケードで全部ふさがれている（こわすしかない）。後ろに兵士と火炎兵、中ほどを装甲車が行き来する
+        var M = VW / 2;
+        s.door = { x: M - 36, y: 52, w: 72, h: 12, kind: 'shutter', hp: 1700, max: 1700 }; s.obs.push(s.door);
+        wall(s, 10, M - 44, 118, 'mbar', 240); wall(s, M - 44, M + 44, 118, 'mbar', 300); wall(s, M + 44, VW - 10, 118, 'mbar', 240);
+        gun(s, 'sol', M - 70, 98, Math.PI / 2, 0.9); gun(s, 'sol', M - 34, 96, Math.PI / 2, 0.9); gun(s, 'sol', M + 34, 96, Math.PI / 2, 0.9); gun(s, 'sol', M + 70, 98, Math.PI / 2, 0.9); gun(s, 'fire', M, 90, 0, 0);
+        tower(s, 22, 160, Math.PI * 0.25); tower(s, VW - 22, 160, Math.PI * 0.75);
+        s.apc = { apc: true, x: M, y: 198, w: 56, h: 30, x0: 62, x1: VW - 62, dir: 1, hp: 480, max: 480, mag: 30, cd: 0, rl: 0, ang: Math.PI / 2, flash: 0, range: 150, dmg: 6, rate: 0.12 };
+        gun(s, 'fire', 88, 148, 0, 0);
+        car(s, 32, 250, 24, 42); car(s, 74, 292, 24, 42); car(s, 196, 298, 24, 42); car(s, VW - 30, 232, 24, 42);
+        lamps(s, [[M, 150], [20, 300], [VW - 20, 290]]);
+        [[M - 72, 82, 3], [M + 74, 84, 3], [56, 180, 3], [M + 62, 166, 3], [M - 40, 248, 4], [M + 44, 252, 4], [40, 306, 3]].forEach(function (p) { civs(s, p[0], p[1], p[2]); });
       } }
   ];
 
   E.run({
-    id: 'crowd', emoji: '🧟', STAGES: 1, tapStart: true,
+    id: 'crowd', emoji: '🧟', STAGES: 3, tapStart: true,
     name: { ja: 'ぞろぞろゾンビ', en: 'Zombie Horde' },
     howto: { ja: '画面をなぞって旗を動かすと、ゾンビの群れが障害物をよけて旗に集まります。旗の近くの人間を襲い、かまれた人間はゾンビになって仲間に！<br>ゾンビは5種類：犬のハウンドは速い、スピッターは離れて酸をはく、ブローターは近づいて自爆、ブルートは壁をこわす。<br>人間は銃で撃ち返してきます。リロード中をねらい、土のうの兵士は横から回り込もう。光に照らされると狙われる。夜明けまでに避難所のドアを壊せばクリア！',
              en: 'Drag to move the flag — the horde paths around obstacles to it, attacks nearby humans, and every bitten human joins you!<br>Five zombie types: fast Hounds, Spitters that spit acid from range, Bloaters that walk up and burst, and wall-smashing Brutes.<br>Humans shoot back. Strike while they reload, flank sandbagged troops, and stay out of the light. Break the shelter door before dawn!' },
@@ -448,12 +459,16 @@
         c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.6; for (y = Math.floor(y0 / 14) * 14; y < y1; y += 14) { c.beginPath(); c.moveTo(8, y); c.lineTo(17, y); c.moveTo(VW - 17, y); c.lineTo(VW - 8, y); c.stroke(); }
         c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(17, y0, 1.5, y1 - y0); c.fillRect(VW - 18.5, y0, 1.5, y1 - y0);
         c.fillStyle = 'rgba(215,180,70,.4)'; for (y = 70; y < y1; y += 30) c.fillRect(VW / 2 - 1.2, y, 2.4, 15);
-      } else if (th === 'hosp') {
-        c.fillStyle = 'rgba(255,255,255,.1)'; for (y = Math.floor(y0 / 300) * 300 + 120; y < y1; y += 300) { c.fillRect(200, y, 20, 60); c.fillRect(180, y + 20, 60, 20); }
-        c.fillStyle = s.tex.grass; c.fillRect(0, y0, 18, y1 - y0); c.fillRect(402, y0, 18, y1 - y0);
-      } else {
-        c.strokeStyle = 'rgba(235,235,220,.28)'; c.lineWidth = 1.5;
-        for (y = Math.floor(y0 / 140) * 140; y < y1; y += 140) { for (var px = 30; px < 400; px += 42) { c.beginPath(); c.moveTo(px, y); c.lineTo(px, y + 50); c.stroke(); } c.beginPath(); c.moveTo(30, y + 50); c.lineTo(400, y + 50); c.stroke(); }
+      } else if (th === 'hosp') { // 病院：両はしの植えこみ、救急車の乗り場（黄色のしま）、駐車場の白線、地面の赤十字
+        c.fillStyle = s.tex.grass; c.fillRect(0, y0, 9, y1 - y0); c.fillRect(VW - 9, y0, 9, y1 - y0);
+        c.fillStyle = 'rgba(150,150,150,.35)'; c.fillRect(9, 64, VW - 18, 20);
+        c.strokeStyle = 'rgba(230,190,60,.35)'; c.lineWidth = 2; c.beginPath(); for (var hx = 20; hx < VW - 20; hx += 9) { c.moveTo(hx, 186); c.lineTo(hx + 6, 180); } c.stroke();
+        c.strokeStyle = 'rgba(235,235,235,.3)'; c.lineWidth = 1; c.beginPath(); for (y = 200; y < 320; y += 30) { c.moveTo(9, y); c.lineTo(58, y); c.moveTo(VW - 58, y); c.lineTo(VW - 9, y); } c.stroke();
+        c.fillStyle = 'rgba(220,40,40,.22)'; c.fillRect(VW / 2 - 4, 262, 8, 26); c.fillRect(VW / 2 - 13, 271, 26, 8);
+      } else { // モール：入口前のタイル、駐車場の白線、横断歩道
+        c.fillStyle = 'rgba(200,190,170,.12)'; c.fillRect(0, 64, VW, 64); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 0.6; c.beginPath(); for (var tx = 0; tx < VW; tx += 16) { c.moveTo(tx, 64); c.lineTo(tx, 128); } for (y = 64; y <= 128; y += 16) { c.moveTo(0, y); c.lineTo(VW, y); } c.stroke();
+        c.fillStyle = 'rgba(235,235,220,.3)'; for (var zx = 18; zx < VW - 18; zx += 14) c.fillRect(zx, 136, 8, 14);
+        c.strokeStyle = 'rgba(235,235,220,.28)'; c.lineWidth = 1.2; c.beginPath(); [226, 282].forEach(function (ry) { for (var px = 14; px < VW - 10; px += 30) { c.moveTo(px, ry - 22); c.lineTo(px, ry + 22); } }); c.stroke();
       }
       s.deco.forEach(function (d) {
         if (d.y < y0 - 30 || d.y > y1 + 30) return;
@@ -475,6 +490,8 @@
         c.fillStyle = 'rgba(255,214,102,.6)'; for (var wx = 16; wx < VW - 20; wx += 22) { if (wx > dr.x - 16 && wx < dr.x + dr.w + 6) continue; c.fillRect(wx, 12, 10, 11); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(wx + 4.5, 12, 1, 11); c.fillStyle = 'rgba(255,214,102,.6)'; }
         c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(dr.x - 6, dr.y - 34, dr.w + 12, 6);
         E.outlined(c, T(st.bld), VW / 2, dr.y - 40, 9, '#fff');
+        if (st.theme === 'hosp') { c.fillStyle = '#e03131'; c.fillRect(dr.x - 14, 7, 4, 12); c.fillRect(dr.x - 18, 11, 12, 4); c.fillRect(dr.x + dr.w + 10, 7, 4, 12); c.fillRect(dr.x + dr.w + 6, 11, 12, 4); }
+        if (st.theme === 'mall') { var ng = Math.sin(E.t * 3) > -0.6; c.fillStyle = ng ? 'rgba(255,120,200,.85)' : 'rgba(255,120,200,.3)'; c.fillRect(dr.x - 6, dr.y - 31, dr.w + 12, 2); c.fillStyle = ng ? 'rgba(120,220,255,.85)' : 'rgba(120,220,255,.3)'; c.fillRect(dr.x - 6, dr.y - 28, dr.w + 12, 1.5); }
         var k = Math.max(0, dr.hp) / dr.max;
         if (dr.hp > 0) {
           c.fillStyle = dr.kind === 'shutter' ? '#6c757d' : k > 0.5 ? '#6e5034' : k > 0.25 ? '#5e4228' : '#43301e'; c.fillRect(dr.x + (dr.hurt > 0 ? E.rnd(-1, 1) : 0), dr.y - 26, dr.w, 26 + dr.h);
@@ -565,7 +582,9 @@
         return;
       }
       if (h.bitten > 0) c.filter = 'sepia(1) saturate(4) hue-rotate(-30deg)';
-      this.spr(c, 'cop', 'cop', h.x, h.y, h.ang, h.rl > 0 ? 1 : 0);
+      var sn = h.k === 'cop' || !SPR[h.k === 'fire' ? 'fire' : 'sol'] ? 'cop' : h.k === 'fire' ? 'fire' : 'sol';
+      if (h.k === 'fire') { var bx = h.x - Math.cos(h.ang) * 4.5, by = h.y - 12 - Math.sin(h.ang) * 2.5; c.fillStyle = '#7a1c12'; c.beginPath(); c.roundRect(bx - 3.2, by - 5, 6.4, 10, 2.5); c.fill(); c.fillStyle = '#d9480f'; c.fillRect(bx - 2.2, by - 4, 1.6, 8); } // 背中の燃料タンク
+      this.spr(c, sn, 'cop', h.x, h.y, h.ang, h.k === 'fire' ? (h.burnT > 0 ? 0 : h.rl > 0 ? 1 : 0) : h.rl > 0 ? 1 : 0);
       c.filter = 'none';
       if (h.flash > 0) { c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(h.x + Math.cos(h.ang) * 13, h.y - 15 + Math.sin(h.ang) * 9, 3.5, 0, 6.283); c.fill(); }
     },
