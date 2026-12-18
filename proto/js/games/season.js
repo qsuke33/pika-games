@@ -295,9 +295,9 @@
     } else if (ch === 'L') {
       if (s === 'autumn') { c.fillStyle = '#e8590c'; c.beginPath(); c.ellipse(x + TS / 2, y + TS - 4, TS / 2 + 4, 16, 0, Math.PI, 0); c.fill(); c.fillStyle = '#fab005'; c.beginPath(); c.ellipse(x + TS / 2 - 4, y + TS - 10, 9, 6, 0, 0, 6.283); c.fill(); c.fillStyle = '#d9480f'; c.beginPath(); c.ellipse(x + TS / 2 + 7, y + TS - 6, 7, 5, 0.4, 0, 6.283); c.fill(); }
       else { // 秋になると落ち葉がつもる場所：点線の山と、散った葉っぱ数枚
-        var pa = 0.45 + 0.2 * Math.sin(E.t * 3);
-        c.save(); c.globalAlpha = pa; c.strokeStyle = '#e8590c'; c.lineWidth = 2; c.setLineDash([4, 4]);
-        c.beginPath(); c.ellipse(x + TS / 2, y + TS - 4, TS / 2 + 4, 16, 0, Math.PI, 0); c.stroke(); c.setLineDash([]);
+        var pa = 0.75 + 0.2 * Math.sin(E.t * 3);
+        c.save(); c.globalAlpha = pa; c.fillStyle = 'rgba(255,146,43,.18)'; c.strokeStyle = '#e8590c'; c.lineWidth = 2.5; c.setLineDash([5, 4]);
+        c.beginPath(); c.ellipse(x + TS / 2, y + TS - 4, TS / 2 + 4, 16, 0, Math.PI, 0); c.fill(); c.stroke(); c.setLineDash([]);
         c.fillStyle = '#e8590c'; c.beginPath(); c.ellipse(x + 8, y + TS - 3, 4, 2.5, 0.5, 0, 6.283); c.fill();
         c.fillStyle = '#fab005'; c.beginPath(); c.ellipse(x + TS / 2 + 2, y + TS - 2, 4, 2.5, -0.4, 0, 6.283); c.fill();
         c.fillStyle = '#d9480f'; c.beginPath(); c.ellipse(x + TS - 7, y + TS - 3, 4, 2.5, 0.2, 0, 6.283); c.fill();
