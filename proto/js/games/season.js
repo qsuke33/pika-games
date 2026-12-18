@@ -4,7 +4,7 @@
    季節を切りかえるタイミングで、コロを巣穴まで連れていく。 */
 (function () {
   var T = function (o) { return E.T(o); };
-  var TS = 35, COLS = 12, OY = 150, FALL = 7, CLIMB = 2.4, SPEED = 1.45;
+  var TS = 35, COLS = 12, OY = 150, FALL = 7, CLIMB = 2.4, SPEED = 1.45, GRAV = 30, JUMPV = 14.7;
   var SEASONS = [
     { id: 'spring', ja: '春', en: 'Spring', col: '#f783ac', sky: ['#a5d8ff', '#ffdeeb'], grass: '#69db7c' },
     { id: 'summer', ja: '夏', en: 'Summer', col: '#fab005', sky: ['#4dabf7', '#d0ebff'], grass: '#37b24d' },
@@ -12,7 +12,7 @@
     { id: 'winter', ja: '冬', en: 'Winter', col: '#74c0fc', sky: ['#adb5bd', '#f1f3f5'], grass: '#f8f9fa' }
   ];
   var SI = { spring: 0, summer: 1, autumn: 2, winter: 3 };
-  // ステージ：# 地面 ~ 池 v つた L 落ち葉 F 滝 G 巣穴
+  // ステージ：# 地面 ~ 池 v つた L 落ち葉 F 滝 M キノコ（秋にジャンプ台） S 雪のかべ（冬だけ通れない） G 巣穴
   var LEVELS = [
     { seasons: ['spring', 'winter'], first: 'spring', speed: 1.05, hint: 3.2, start: { x: 1.5, y: 9 },
       goal: { ja: '冬にして池をこおらせ、巣穴へ！', en: 'Freeze the ponds with winter and get home!' },
@@ -42,7 +42,37 @@
       goal: { ja: '4つの季節をぜんぶ使って巣穴へ！', en: 'Use all four seasons to get home!' },
       map: ['...........#', '...........#', '...........#', '...##~~###v#', '.....##F..v#', '.......F..v#', 'G.L....F..v#', '###....F..v#', '.......F..v#',
             '.......F..v#', '###~~#######', '############'],
-      acorns: [{ c: 3, r: 9 }, { c: 7, r: 9 }, { c: 5, r: 3 }] }
+      acorns: [{ c: 3, r: 9 }, { c: 7, r: 9 }, { c: 5, r: 3 }] },
+    { seasons: ['spring', 'autumn', 'winter'], first: 'spring', speed: 1.35, hint: 1.6,
+      start: { x: 1.5, y: 9 },
+      goal: { ja: '秋のキノコでジャンプ！上の段へ', en: 'Bounce on the autumn mushroom!' },
+      map: ['............', '............', '............', '............', '............', '............', '...........G', '......##~~##', '............',
+            '.....M......', '##~~########', '############'],
+      acorns: [{ c: 2, r: 9 }, { c: 5, r: 5 }, { c: 9, r: 6 }] },
+    { seasons: ['spring', 'autumn', 'winter'], first: 'autumn', speed: 1.35, hint: 1.6,
+      start: { x: 6.5, y: 9 },
+      goal: { ja: '冬の雪のかべで、コロをUターン！', en: 'Turn Koro around with a winter snow wall!' },
+      map: ['............', '............', '............', '............', 'G...........', '#v..........', '.v..........', '.v..........', '.v..........',
+            '.v......S..#', '###~~####..#', '#########~~#'],
+      acorns: [{ c: 7, r: 9 }, { c: 3, r: 9 }, { c: 1, r: 6 }] },
+    { seasons: ['summer', 'autumn', 'winter'], first: 'summer', speed: 1.4, hint: 1.5,
+      start: { x: 1.5, y: 9 },
+      goal: { ja: 'キノコで上へ、雪のかべで折り返し', en: 'Bounce up, then turn back at the snow wall' },
+      map: ['............', '............', '............', '.F..........', '.F..........', '.F..........', 'GF........S.', '####~~~#####', '............',
+            '......M.....', '##~~########', '############'],
+      acorns: [{ c: 3, r: 9 }, { c: 6, r: 5 }, { c: 9, r: 6 }] },
+    { seasons: ['summer', 'autumn', 'winter'], first: 'summer', speed: 1.45, hint: 1.4,
+      start: { x: 3.5, y: 9 },
+      goal: { ja: '折り返してから、キノコで左上へ', en: 'Turn back first, then bounce up-left' },
+      map: ['............', '............', '............', '............', '.......F....', '.......F....', '.......F...G', '##~#########', '............',
+            '..M......S..', '#####~~####.', '##########~~'],
+      acorns: [{ c: 5, r: 9 }, { c: 2, r: 5 }, { c: 9, r: 6 }] },
+    { seasons: ['spring', 'summer', 'autumn', 'winter'], first: 'summer', speed: 1.45, hint: 1.4,
+      start: { x: 1.5, y: 9 },
+      goal: { ja: '最終面：ぜんぶのしかけで巣穴へ！', en: 'Final: every trick to get home!' },
+      map: ['.....F......', '.....F......', '.....F.....G', '#v######~~##', '.v..........', '.v..........', '.v..........', '#######.....', '............',
+            '.......M.S..', '###~~######.', '##########~~'],
+      acorns: [{ c: 4, r: 9 }, { c: 4, r: 6 }, { c: 7, r: 2 }] }
   ];
   var BTN_Y = 640, BTN_R = 34;
   var S, w, L, MAP, ROWS, START, ACORNS;
@@ -51,7 +81,7 @@
   function sea() { return SEASONS[S.season].id; }
   function grown() { var s = sea(); return s === 'spring' || s === 'summer'; }
   function solid(c, r) { var ch = cell(c, r); return ch === '#' || (ch === '~' && sea() === 'winter'); }
-  function blocked(c, r) { return solid(c, r) || (cell(c, r) === 'F' && sea() !== 'summer'); }
+  function blocked(c, r) { return solid(c, r) || (cell(c, r) === 'F' && sea() !== 'summer') || (cell(c, r) === 'S' && sea() === 'winter'); }
   function vineTop(c, r) { return cell(c, r) === 'v' && grown() && cell(c, r - 1) !== 'v'; }
   function support(c, r) { return solid(c, r + 1) || vineTop(c, r + 1); }
   function wet(c, r) { var s = sea(); return cell(c, r) === '~' && (s === 'spring' || s === 'autumn'); }
@@ -95,6 +125,8 @@
       if (c < 0 || c >= COLS) break;
       if (cell(c, ry) === '#') break;
       if (cell(c, ry) === 'F' && sea() !== 'summer') return 'summer';
+      if (cell(c, ry) === 'S') return sea() !== 'winter' ? 'winter' : null;
+      if (cell(c, ry) === 'M') return sea() !== 'autumn' ? 'autumn' : null;
       if (cell(c, ry) === 'v' && !grown()) return L.seasons.indexOf('spring') >= 0 ? 'spring' : 'summer';
       if (cell(c, ry + 1) === '~') {
         if (L.seasons.indexOf('summer') >= 0 && pondToVine(c, ry + 1)) return sea() === 'summer' ? null : 'summer';
@@ -111,7 +143,7 @@
   }
 
   E.run({
-    id: 'season', emoji: '🍂', STAGES: 5, tapStart: true,
+    id: 'season', emoji: '🍂', STAGES: 10, tapStart: true,
     name: { ja: 'きせつスイッチ', en: 'Season Switch' },
     howto: { ja: 'ハリネズミのコロは自分で歩きます。あなたは下のボタンで季節を切りかえるだけ。<br>季節が変わると、池が凍ったり、つたが伸びたりします。コロの頭の上に出るマークがヒント。<br>コロを巣穴まで連れて帰ろう！ どんぐりを集めると星が増えます。',
              en: 'Koro the hedgehog walks on his own. All you do is switch the season with the buttons below.<br>Seasons freeze ponds, grow vines and more. Watch the hint bubble above Koro.<br>Get Koro home! Acorns earn extra stars.' },
@@ -126,7 +158,13 @@
         { text: T({ ja: '干上がった池で冬→氷で押し上げ', en: 'Freeze a dry pond to be pushed up by the ice' }), icon: sc('winter') }];
       if (st === 4) return [{ text: T({ ja: '秋：落ち葉で高い所からも着地OK', en: 'Autumn: leaf piles cushion big drops' }), icon: sc('autumn') },
         { text: T({ ja: '滝：夏だけ通れる（ほかは押し戻す）', en: 'Waterfall: passable only in summer' }), icon: function (c, x, y) { c.fillStyle = '#4dabf7'; c.fillRect(x - 5, y - 10, 10, 20); } }];
-      return [{ text: T({ ja: '最終面：4つの季節をぜんぶ使う', en: 'Final: all four seasons' }), icon: sc('autumn') }];
+      if (st === 5) return [{ text: T({ ja: '4つの季節をぜんぶ使う', en: 'All four seasons at once' }), icon: sc('autumn') }];
+      if (st === 6) return [{ text: T({ ja: 'キノコ：秋だけ大きくなり、乗ると上へジャンプ', en: 'Mushroom: grows in autumn and bounces Koro up' }), icon: function (c, x, y) { mush(c, x, y + 8, 0.55); } }];
+      if (st === 7) return [{ text: T({ ja: '雪のかべ：冬だけ出て、コロが折り返す', en: 'Snow wall: appears in winter and turns Koro back' }), icon: function (c, x, y) { c.fillStyle = '#fff'; c.fillRect(x - 9, y - 10, 18, 20); c.strokeStyle = '#74c0fc'; c.lineWidth = 2; c.strokeRect(x - 9, y - 10, 18, 20); } },
+        { text: T({ ja: '先が危ないときは、折り返して別の道へ', en: 'If the way ahead is deadly, turn back' }), icon: sc('winter') }];
+      if (st === 8) return [{ text: T({ ja: 'キノコ・雪のかべ・滝の組み合わせ', en: 'Mushroom, snow wall and waterfall together' }), icon: sc('autumn') }];
+      if (st === 9) return [{ text: T({ ja: '左向きでもキノコでジャンプできる', en: 'Mushrooms work facing left too' }), icon: sc('autumn') }];
+      return [{ text: T({ ja: '最終面：ぜんぶのしかけを使う', en: 'Final: every trick' }), icon: sc('spring') }];
     },
     setup: function (E) { this.init(E); this.setupStage(E); },
     init: function () { S = { lives: 3 }; },
@@ -147,7 +185,7 @@
     },
     onKey: function (k) { var av = avail(), i = '1234'.indexOf(k); if (i >= 0 && i < av.length) setSeason(av[i]); },
     update: function (dt, E) {
-      S.blend = Math.min(1, S.blend + dt * 4);
+      S.blend = Math.min(1, S.blend + dt * 4); if (S.boing) S.boing = Math.max(0, S.boing - dt);
       if (S.msg) { S.msg.t -= dt; if (S.msg.t <= 0) S.msg = null; }
       ambient(dt);
       if (S.done) { S.done += dt; if (S.done > 1.2 && !S.cleared) { S.cleared = true; var n = Object.keys(S.got).length; E.stageClear(n * 500 + S.lives * 300, Math.max(1, n)); } return; }
@@ -160,6 +198,10 @@
         if (wet(cx, ry)) { hurt('water'); return; }
         if (cell(cx, ry) === 'G') { w.mode = 'home'; S.done = 0.001; E.fanfare(false); E.ring(w.x * TS, OY + ry * TS + 17, '#ffd166', 90); E.burst(w.x * TS, OY + ry * TS + 17, '#ffd166', 30, 260, 4); return; }
         if (cell(cx, ry) === 'v' && grown() && Math.abs(w.x - (cx + 0.5)) < 0.12) { w.mode = 'climb'; w.x = cx + 0.5; E.sfx(520, 0.1, 'triangle', 0.05, 1.3); return; }
+        if (cell(cx, ry) === 'M' && sea() === 'autumn' && Math.abs(w.x - (cx + 0.5)) < 0.12) {
+          w.mode = 'jump'; w.vy = -JUMPV; w.jy = ry; w.x = cx + 0.5; S.boing = 0.35;
+          var bx = w.x * TS, by = OY + (ry + 1) * TS; E.burst(bx, by - 8, '#ff6b6b', 16, 200, 3, 0.3); E.sfx(260, 0.25, 'triangle', 0.07, 3); E.text(bx, by - 50, T({ ja: 'ボヨーン！', en: 'BOING!' }), '#ffc9c9', 22); return;
+        }
         if (!support(cx, ry)) { w.mode = 'fall'; w.fy = w.y; w.x = cx + 0.5; return; }
         var nx = w.x + w.dir * SPEED * dt, ahead = Math.floor(nx + w.dir * 0.4);
         if (blocked(ahead, ry)) {
@@ -177,6 +219,25 @@
           if (cell(cx, ry) === 'L' && sea() === 'autumn') { E.burst(px, py - 10, '#ff922b', 24, 220, 4, 0.4); E.burst(px, py - 10, '#ffd43b', 12, 160, 3, 0.4); E.sfx(300, 0.2, 'triangle', 0.06, 1.6); E.text(px, py - 40, T({ ja: 'ふわっ', en: 'Fwump!' }), '#ffd8a8', 22); }
           else if (dist > 3.2) hurt('fall');
           else E.burst(px, py, 'rgba(255,255,255,.8)', 6, 80, 2, 0.3);
+        }
+      } else if (w.mode === 'jump') {
+        w.vy = Math.min(12, w.vy + GRAV * dt);
+        var ny = w.y + w.vy * dt;
+        if (w.vy < 0 && solid(cx, Math.floor(ny))) { w.vy = 0; ny = Math.floor(ny) + 1; }
+        w.y = ny;
+        var jx = w.x + w.dir * SPEED * dt, ah = Math.floor(jx + w.dir * 0.4);
+        if (!blocked(ah, Math.floor(w.y + 0.1)) && !blocked(ah, Math.floor(w.y + 0.9))) w.x = jx; // 壁ぞいは横に進まず上下だけ
+        cx = Math.floor(w.x);
+        if (w.vy > 0) {
+          if (wet(cx, Math.floor(w.y + 0.5))) { hurt('water'); return; }
+          var fr = Math.floor(w.y);
+          if (support(cx, fr) && w.y - fr < 0.35) {
+            w.y = fr; w.mode = 'walk';
+            var lx = w.x * TS, ly = OY + (fr + 1) * TS;
+            if (cell(cx, fr) === 'L' && sea() === 'autumn') { E.burst(lx, ly - 10, '#ff922b', 24, 220, 4, 0.4); E.text(lx, ly - 40, T({ ja: 'ふわっ', en: 'Fwump!' }), '#ffd8a8', 22); }
+            else if (fr - w.jy > 3.2) hurt('fall');
+            else E.burst(lx, ly, 'rgba(255,255,255,.8)', 8, 90, 2, 0.3);
+          }
         }
       } else if (w.mode === 'climb') {
         if (!grown() || cell(cx, Math.round(w.y)) !== 'v' && cell(cx, Math.ceil(w.y)) !== 'v') { w.mode = 'fall'; w.fy = w.y; return; }
@@ -240,16 +301,16 @@
     S.prev = S.season; S.season = i; S.blend = 0;
     var s = SEASONS[i]; E.sfx([523, 659, 784, 440][i], 0.15, 'triangle', 0.06, 1.2); E.flash(s.col, 0.18);
     for (var r = 0; r < ROWS; r++) for (var col = 0; col < COLS; col++) {
-      var ch = MAP[r][col]; if ('~vLF'.indexOf(ch) < 0) continue;
-      if (ch !== 'L' || s.id === 'autumn' || SEASONS[S.prev].id === 'autumn')
+      var ch = MAP[r][col]; if ('~vLFMS'.indexOf(ch) < 0) continue;
+      if ('LM'.indexOf(ch) < 0 || s.id === 'autumn' || SEASONS[S.prev].id === 'autumn')
         E.burst((col + 0.5) * TS, OY + r * TS + 17, s.id === 'winter' ? '#e7f5ff' : s.col, 3, 80, 2.5, 0.2);
     }
     // 何が変わったかを一言で
     var m = [];
-    if (s.id === 'winter') { if (has('~')) m.push(T({ ja: '池が凍った', en: 'Ponds froze' })); if (has('F')) m.push(T({ ja: '滝も凍った', en: 'Falls froze' })); if (has('v')) m.push(T({ ja: 'つたが枯れた', en: 'Vines withered' })); }
+    if (s.id === 'winter') { if (has('~')) m.push(T({ ja: '池が凍った', en: 'Ponds froze' })); if (has('F')) m.push(T({ ja: '滝も凍った', en: 'Falls froze' })); if (has('v')) m.push(T({ ja: 'つたが枯れた', en: 'Vines withered' })); if (has('S')) m.push(T({ ja: '雪のかべ', en: 'Snow walls' })); }
     if (s.id === 'spring') { if (has('v')) m.push(T({ ja: 'つたが伸びた', en: 'Vines grew' })); if (has('~')) m.push(T({ ja: '池は水', en: 'Ponds are water' })); }
     if (s.id === 'summer') { if (has('~')) m.push(T({ ja: '池が干上がった', en: 'Ponds dried up' })); if (has('F')) m.push(T({ ja: '滝が止まった', en: 'Falls stopped' })); if (has('v')) m.push(T({ ja: 'つたが伸びた', en: 'Vines grew' })); }
-    if (s.id === 'autumn') { if (has('L')) m.push(T({ ja: '落ち葉が積もった', en: 'Leaves piled up' })); if (has('~')) m.push(T({ ja: '池は水', en: 'Ponds are water' })); }
+    if (s.id === 'autumn') { if (has('L')) m.push(T({ ja: '落ち葉が積もった', en: 'Leaves piled up' })); if (has('M')) m.push(T({ ja: 'キノコが育った', en: 'Mushrooms grew' })); if (has('~')) m.push(T({ ja: '池は水', en: 'Ponds are water' })); }
     if (m.length) S.msg = { text: T(s) + '：' + m.join('・'), col: '#fff', t: 1.6 };
   }
   function ambient(dt) {
@@ -302,7 +363,29 @@
         c.fillStyle = '#fab005'; c.beginPath(); c.ellipse(x + TS / 2 + 2, y + TS - 2, 4, 2.5, -0.4, 0, 6.283); c.fill();
         c.fillStyle = '#d9480f'; c.beginPath(); c.ellipse(x + TS - 7, y + TS - 3, 4, 2.5, 0.2, 0, 6.283); c.fill();
         c.restore(); }
+    } else if (ch === 'M') {
+      if (s === 'autumn') { var sq = S.boing ? 1 - Math.sin(S.boing / 0.35 * Math.PI) * 0.25 : 1; c.save(); c.translate(x + TS / 2, y + TS); c.scale(1 / sq, sq); mush(c, 0, 0, 0.82); c.restore(); }
+      else { // 秋になるとキノコが育つ場所：点線のかさと、小さな芽
+        c.save(); c.globalAlpha = 0.75 + 0.2 * Math.sin(E.t * 3); c.strokeStyle = '#e03131'; c.lineWidth = 2.5; c.setLineDash([5, 4]);
+        c.beginPath(); c.ellipse(x + TS / 2, y + TS - 15, 18, 12, 0, Math.PI, 0); c.stroke(); c.setLineDash([]);
+        c.fillStyle = '#fff4e6'; c.fillRect(x + TS / 2 - 2, y + TS - 6, 4, 6); c.fillStyle = '#c92a2a'; c.beginPath(); c.ellipse(x + TS / 2, y + TS - 6, 5, 3.5, 0, Math.PI, 0); c.fill();
+        c.restore(); }
+    } else if (ch === 'S') {
+      if (s === 'winter') { c.fillStyle = '#f8f9fa'; c.beginPath(); c.roundRect ? c.roundRect(x + 2, y - 4, TS - 4, TS + 4, 8) : c.rect(x + 2, y - 4, TS - 4, TS + 4); c.fill(); c.strokeStyle = '#74c0fc'; c.lineWidth = 2.5; c.stroke();
+        c.fillStyle = '#d0ebff'; c.fillRect(x + 6, y + 8, TS - 12, 3); c.fillRect(x + 6, y + 20, TS - 12, 3); }
+      else { // 冬になると雪のかべが立つ場所：点線の四角と、雪の残り
+        c.save(); c.globalAlpha = 0.75 + 0.2 * Math.sin(E.t * 3); c.strokeStyle = '#4dabf7'; c.lineWidth = 2.5; c.setLineDash([5, 4]);
+        c.strokeRect(x + 3, y - 2, TS - 6, TS + 1); c.setLineDash([]);
+        c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.ellipse(x + TS / 2, y + TS - 2, 12, 4, 0, 0, 6.283); c.fill();
+        c.restore(); }
     }
+  }
+  function mush(c, x, y, k) { // 大きなキノコ（x,y は根元）
+    c.save(); c.translate(x, y); c.scale(k, k);
+    c.fillStyle = '#fff4e6'; c.fillRect(-7, -18, 14, 18);
+    c.fillStyle = '#e03131'; c.beginPath(); c.ellipse(0, -18, 22, 15, 0, Math.PI, 0); c.fill(); c.fillRect(-22, -19, 44, 4);
+    c.fillStyle = '#fff'; [[-11, -24, 4], [4, -29, 4.5], [13, -21, 3]].forEach(function (d) { c.beginPath(); c.arc(d[0], d[1], d[2], 0, 6.283); c.fill(); });
+    c.restore();
   }
   function acorn(c, x, y) {
     c.fillStyle = '#a0522d'; c.beginPath(); c.ellipse(x, y + 3, 7, 9, 0, 0, 6.283); c.fill();
