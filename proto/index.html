@@ -2,8 +2,8 @@
 <html lang="ja"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>新作ミニゲーム2本 見比べ（10面試作）</title>
-<meta name="claude:search" content="新作ミニゲーム試作 ジブンリレー きせつスイッチ 10面 見比べ PIKA GAMES">
+<title>新作ミニゲーム2本 見比べ（15面試作）</title>
+<meta name="claude:search" content="新作ミニゲーム試作 ジブンリレー きせつスイッチ 15面 見比べ PIKA GAMES">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#12121c;color:#f1f3f5;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
 body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
@@ -25,8 +25,8 @@ iframe{display:block;flex:1;width:100%;min-height:0;border:0;background:#000}
 <script>
 var D={loop:'<b>数秒ごとに時間が巻き戻り</b>、さっきの自分が同じ動きをくり返します。自分どうしでスイッチを押して扉を開け、宝石へ。最初は目的だけ、困ったら💡で2段階のヒント。',
 season:'ハリネズミのコロは自分で歩きます。あなたは<b>季節のボタンを押すだけ</b>。コロの頭の上のマークが「次にする季節」。秋や冬にだけ出るもの（落ち葉・キノコ・雪のかべ）は、点線で場所が見えます。'};
-var N={loop:['扉1つ（2人）','扉2つのリレー（3人）','スイッチ2つ同時の扉','タイマー床','見回りロボ','新：レーザー','新：ワープ','新：宝石2つ','ワープ＋レーザー','最終：ぜんぶ（4人）'],
-season:['春・冬で池をこおらせる','春のつた','夏：池が干上がる','秋の落ち葉・滝','4季節ぜんぶ','新：秋のキノコでジャンプ','新：冬の雪のかべでUターン','キノコ＋雪のかべ＋滝','折り返してからキノコ','最終：ぜんぶ']};
+var N={loop:['扉1つ（2人）','扉2つのリレー（3人）','スイッチ2つ同時の扉','タイマー床','見回りロボ','新：レーザー','新：ワープ','新：宝石2つ','ワープ＋レーザー','最終：ぜんぶ（4人）','新：青いレーザー（青スイッチで止まる）','ワープ2つ＋扉','タイマー床＋ロボ＋レーザー','宝石2つ＋青いレーザー','最後：ワープ・ロボ・青いレーザー（4人）'],
+season:['春・冬で池をこおらせる','春のつた','夏：池が干上がる','秋の落ち葉・滝','4季節ぜんぶ','新：秋のキノコでジャンプ','新：冬の雪のかべでUターン','キノコ＋雪のかべ＋滝','折り返してからキノコ','最終：ぜんぶ','新：春だけ咲く花の橋','花の橋→池→つた','キノコ2回＋花の橋','雪のかべ＋滝＋花の橋','最後：ぜんぶ（速め）']};
 var bs=document.querySelectorAll('.bar button[data-g]'),sel=document.getElementById('st'),f=document.getElementById('f'),d=document.getElementById('desc'),cur='loop',st=1;
 function load(){f.src=cur+'.html'+(st>1?'?stage='+st:'');d.innerHTML=D[cur]+' <a href="https://claude.ai/artifact/HPiQLpP9hzPDRSuitG6kQE" target="_blank" rel="noopener">企画レポート</a>';bs.forEach(function(b){b.classList.toggle('on',b.dataset.g===cur)});sel.innerHTML=N[cur].map(function(t,i){return '<option value="'+(i+1)+'"'+(i+1===st?' selected':'')+'>'+(i+1)+'面 '+t+'</option>'}).join('');}
 bs.forEach(function(b){b.onclick=function(){cur=b.dataset.g;st=1;load()}});sel.onchange=function(){st=+sel.value;load()};load();
