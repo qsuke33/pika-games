@@ -204,9 +204,9 @@
       var fb = function (c, x, y) { c.fillStyle = '#8ce99a'; c.fillRect(x - 12, y - 2, 24, 8); c.fillStyle = '#f783ac'; [-6, 6].forEach(function (d) { c.beginPath(); c.arc(x + d, y - 4, 4, 0, 6.283); c.fill(); }); };
       if (st === 11) return [{ text: T({ ja: '花の橋：春だけ咲いて、上を歩ける', en: 'Flower bridge: blooms in spring so Koro can cross' }), icon: fb },
         { text: T({ ja: 'ほかの季節は消えて、下へ落ちる', en: 'In other seasons it vanishes and Koro falls' }), icon: sc('spring') }];
-      if (st === 12) return [{ text: T({ ja: '花の橋と池が続く。切りかえは1マスのすきまで', en: 'Bridge then pond: switch on the one-tile gap' }), icon: fb }];
+      if (st === 12) return [{ text: T({ ja: '花の橋と池。すきまで切りかえよう', en: 'Bridge then pond: switch on the one-tile gap' }), icon: fb }];
       if (st === 13) return [{ text: T({ ja: '花の橋・キノコ・つたの組み合わせ', en: 'Flower bridges, mushrooms and vines' }), icon: sc('autumn') }];
-      if (st === 14) return [{ text: T({ ja: '雪のかべで折り返して、滝とつたで上へ', en: 'Turn at the snow wall, then up past the falls' }), icon: sc('winter') }];
+      if (st === 14) return [{ text: T({ ja: '雪のかべで折り返し、滝とつたで上へ', en: 'Turn at the snow wall, then up past the falls' }), icon: sc('winter') }];
       return [{ text: T({ ja: '最後の面：ぜんぶのしかけを、速めのコロで', en: 'Last stage: every trick, with a faster Koro' }), icon: sc('spring') }];
     },
     setup: function (E) { this.init(E); this.setupStage(E); },
