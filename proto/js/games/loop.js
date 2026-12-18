@@ -58,7 +58,7 @@
       return [
         { text: T({ ja: 'スイッチに乗っている間だけ扉が開く', en: 'Doors stay open only while a switch is held' }), icon: function (c, x, y) { drawPlate(c, x, y, PLATES[0], true, 0.7); } },
         { text: T({ ja: 'オレンジの扉はスイッチ2つが同時に必要', en: 'The orange door needs both switches at once' }), icon: function (c, x, y) { drawPlate(c, x, y, PLATES[1], false, 0.7); } },
-        { text: T({ ja: '自分は最大8人まで。⟲ボタンでやり直せる', en: 'Up to 8 selves. Use the buttons to undo' }), icon: function (c, x, y) { drawBot(c, x, y, 1, 0, -1, 0.8, false); } }
+        { text: T({ ja: '自分は最大8人。下のボタンでやり直せる', en: 'Up to 8 selves. Use the buttons to undo' }), icon: function (c, x, y) { drawBot(c, x, y, 1, 0, -1, 0.8, false); } }
       ];
     },
     setup: function (E) { this.init(E); this.setupStage(E); },
