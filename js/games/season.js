@@ -146,7 +146,7 @@
     id: 'season', emoji: '🍂', STAGES: 10, tapStart: true,
     name: { ja: 'きせつスイッチ', en: 'Season Switch' },
     howto: { ja: 'ハリネズミのコロは自分で歩きます。あなたは下のボタンで季節を切りかえるだけ。<br>季節が変わると、池が凍ったり、つたが伸びたりします。コロの頭の上に出るマークがヒント。<br>コロを巣穴まで連れて帰ろう！ どんぐりを集めると星が増えます。',
-             en: 'Koro the hedgehog walks on his own. All you do is switch the season with the buttons below.<br>Seasons freeze ponds, grow vines and more. Watch the hint bubble above Koro.<br>Get Koro home! Acorns earn extra stars.' },
+             en: 'Koro the hedgehog walks on its own. All you do is switch the season with the buttons below.<br>Seasons freeze ponds, grow vines and more. Watch the hint bubble above Koro.<br>Get Koro home! Acorns earn extra stars.' },
     newItems: function (E) {
       var st = E.stage, sc = function (id) { return function (c, x, y) { dot(c, x, y, SEASONS[SI[id]].col); }; };
       if (st === 1) return [
