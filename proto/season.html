@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>きせつスイッチ（試作）</title>
+<link rel="stylesheet" href="css/style.css">
+<style>.ov-link{display:none}</style>
+<script>try{localStorage.getItem('t')}catch(e){try{var m={};Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)}}})}catch(_){}}</script>
+</head>
+<body class="game-body">
+<header class="bar">
+  <span class="ttl">🍂 きせつスイッチ（試作）</span>
+  <span class="sc"><small>スコア</small><span id="score">0</span></span>
+  <span class="sc"><small>ベスト</small><span id="best">0</span></span>
+  <button id="mute" type="button">🔊</button>
+</header>
+<div class="stage"><canvas id="cv" aria-label="きせつスイッチ"></canvas><div id="ov" hidden></div></div>
+<script src="js/engine.js"></script>
+<script src="js/games/season.js"></script>
+</body>
+</html>
