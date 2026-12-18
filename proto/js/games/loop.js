@@ -108,14 +108,14 @@
     newItems: function (E) {
       var st = E.stage;
       if (st === 1) return [
-        { text: T({ ja: 'なぞった分だけ動く。時間がくると「過去の自分」になる', en: 'Drag to move. When time runs out you become a past self' }), icon: function (c, x, y) { drawBot(c, x, y, 1, 0, -1, 0.8, true); } },
+        { text: T({ ja: 'なぞると動く。時間切れで「過去の自分」に', en: 'Drag to move. Time up = you become a past self' }), icon: function (c, x, y) { drawBot(c, x, y, 1, 0, -1, 0.8, true); } },
         { text: T({ ja: 'スイッチに乗っている間だけ扉が開く', en: 'Doors stay open only while a switch is held' }), icon: function (c, x, y) { drawPlate(c, x, y, { col: BLUE }, true, 0.7); } },
-        { text: T({ ja: '画面の下に「何人目が何をするか」が出る', en: 'The bar at the bottom tells each self what to do' }), icon: function (c, x, y) { drawArrow(c, x, y + 8, 0.8); } }
+        { text: T({ ja: '下の帯と矢印が「やること」を教える', en: 'The bar and arrow show what to do' }), icon: function (c, x, y) { drawArrow(c, x, y + 8, 0.8); } }
       ];
-      if (st === 2) return [{ text: T({ ja: '扉が2つ。スイッチも2つ。3人でリレー', en: 'Two doors, two switches. A relay of three' }), icon: function (c, x, y) { drawPlate(c, x, y, { col: ORANGE }, false, 0.7); } }];
-      if (st === 3) return [{ text: T({ ja: 'オレンジの扉はスイッチ2つが同時に必要', en: 'This door needs both switches at once' }), icon: function (c, x, y) { drawPlate(c, x - 10, y, { col: ORANGE }, true, 0.5); drawPlate(c, x + 10, y, { col: ORANGE }, true, 0.5); } }];
-      if (st === 4) return [{ text: T({ ja: '新しい床：黄色のタイマー床。ふむと扉が少しの間だけ開く', en: 'New: yellow timer plate. Opens the door for a moment' }), icon: function (c, x, y) { drawPlate(c, x, y, { col: YELLOW, timer: true }, false, 0.7); } }];
-      return [{ text: T({ ja: '新しい敵：見回りロボ。今の自分がさわるとやり直し。過去の自分にぶつかると引き返す', en: 'New: patrol bot. Touch it and the loop restarts. It turns back at past selves' }), icon: function (c, x, y) { drawRobot(c, x, y, 1, 0.7); } }];
+      if (st === 2) return [{ text: T({ ja: '扉が2つ。3人でリレーしよう', en: 'Two doors. A relay of three' }), icon: function (c, x, y) { drawPlate(c, x, y, { col: ORANGE }, false, 0.7); } }];
+      if (st === 3) return [{ text: T({ ja: 'この扉はスイッチ2つが同時に必要', en: 'This door needs both switches' }), icon: function (c, x, y) { drawPlate(c, x - 10, y, { col: ORANGE }, true, 0.5); drawPlate(c, x + 10, y, { col: ORANGE }, true, 0.5); } }];
+      if (st === 4) return [{ text: T({ ja: '黄色のタイマー床：ふむと扉が1.6秒だけ開く', en: 'Yellow timer plate: door opens for 1.6s' }), icon: function (c, x, y) { drawPlate(c, x, y, { col: YELLOW, timer: true }, false, 0.7); } }];
+      return [{ text: T({ ja: '赤いロボにさわると、その回はやり直し', en: 'Touch the red bot and the loop restarts' }), icon: function (c, x, y) { drawRobot(c, x, y, 1, 0.7); } }];
     },
     setup: function (E) { this.init(E); this.setupStage(E); },
     init: function () { S = { ghosts: [], won: false }; L = LEVELS[0]; },
@@ -123,7 +123,7 @@
       L = LEVELS[(E.stage || 1) - 1]; NSTEP = Math.round(L.loop / STEP); MAXSELF = L.par + 5;
       S.ghosts = []; S.won = false; S.acc = 0; S.celebrate = 0; newLoop();
     },
-    goalText: function () { return T({ ja: '過去の自分と協力して宝石をとれ！（目標 ' + L.par + '人）', en: 'Team up with your past selves for the gem! (par ' + L.par + ')' }); },
+    goalText: function () { return T({ ja: '過去の自分と宝石をとれ！（目標' + L.par + '人）', en: 'Get the gem with your past selves! (par ' + L.par + ')' }); },
     progress: function () {
       var n = S.ghosts.length + 1;
       return { v: S.phase === 'run' ? S.step / NSTEP : 0, text: T({ ja: '自分 ' + n + '/' + MAXSELF + '人目', en: 'Self ' + n + '/' + MAXSELF }) };

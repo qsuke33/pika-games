@@ -331,6 +331,7 @@
   function start() {
     audio(); ov.hidden = true; E.score = 0; $score.textContent = '0';
     E.parts = []; E.texts = []; E.rings = []; E.shakeAmt = 0; E.flashA = 0; E._newBest = false; E.stage = 1;
+    try { var qs = +((location.search.match(/stage=(\d+)/) || [])[1] || 1); if (qs > 1 && qs <= G.STAGES) E.stage = qs; } catch (x) {} // 試作用：?stage=n でその面から
     G.init(E); beginStage();
   }
   // ゲームオーバーのあと、ライフを戻して同じステージからやり直す（得点はそのまま）
