@@ -14,47 +14,44 @@
     if (x < X1) out.push({ x: x, y: y, w: X1 - x, h: 18 });
     return out;
   }
-  // 5面。par＝いちばん少ない人数。tips＝何人目に何をするか（わかりやすさ優先）
+  // 5面。par＝いちばん少ない人数。goal＝最初に見せる目的、hints＝💡で1段ずつ出すヒント
   var LEVELS = [
     { loop: 6, par: 2, start: { x: 210, y: 568 }, gem: { x: 210, y: 200 },
       walls: hwall(360, [[180, 240]]),
       doors: [{ id: 'A', x: 180, y: 360, w: 60, h: 18, need: ['P1'], col: BLUE }],
       plates: [{ id: 'P1', x: 80, y: 480, col: BLUE }],
-      tips: [{ ja: '1人目：青いスイッチに乗って、そのまま待とう', en: 'Self 1: step on the blue switch and stay there', at: 'P1' },
-             { ja: '2人目：扉が開いたら通って宝石へ', en: 'Self 2: go through the open door to the gem', at: 'gem' }] },
+      goal: { ja: 'スイッチに乗ると扉が開く。でも1人では…？', en: 'Switches open doors. But alone…?' },
+      hints: [{ ja: '時間がくると、今の自分は「過去の自分」になって同じ動きをくり返す', en: 'When time is up, you replay as a past self' }, { ja: '1人目はスイッチの上で待ってみよう', en: 'Try having self 1 wait on the switch' }] },
     { loop: 6, par: 3, start: { x: 210, y: 568 }, gem: { x: 330, y: 190 },
       walls: hwall(450, [[180, 240]]).concat(hwall(290, [[300, 360]])),
       doors: [{ id: 'A', x: 180, y: 450, w: 60, h: 18, need: ['P1'], col: BLUE },
               { id: 'B', x: 300, y: 290, w: 60, h: 18, need: ['P2'], col: ORANGE }],
       plates: [{ id: 'P1', x: 70, y: 530, col: BLUE }, { id: 'P2', x: 90, y: 370, col: ORANGE }],
-      tips: [{ ja: '1人目：青いスイッチで待とう', en: 'Self 1: wait on the blue switch', at: 'P1' },
-             { ja: '2人目：青い扉を通って、オレンジのスイッチへ', en: 'Self 2: through the blue door, onto the orange switch', at: 'P2' },
-             { ja: '3人目：扉を2つ通って宝石へ', en: 'Self 3: through both doors to the gem', at: 'gem' }] },
+      goal: { ja: '扉が2つ。宝石まで行けるかな？', en: 'Two doors. Can you reach the gem?' },
+      hints: [{ ja: '扉ごとに、だれかがスイッチを押しておく必要がある', en: 'Each door needs someone on its switch' }, { ja: '1人目は青、2人目はオレンジのスイッチ。3人目が宝石へ', en: 'Self 1 blue, self 2 orange, self 3 gem' }] },
     { loop: 6, par: 3, start: { x: 210, y: 568 }, gem: { x: 210, y: 190 },
       walls: hwall(300, [[180, 240]]).concat([{ x: 150, y: 470, w: 46, h: 46, crate: true }, { x: 250, y: 400, w: 46, h: 46, crate: true }]),
       doors: [{ id: 'B', x: 180, y: 300, w: 60, h: 18, need: ['P2', 'P3'], col: ORANGE }],
       plates: [{ id: 'P2', x: 70, y: 420, col: ORANGE }, { id: 'P3', x: 350, y: 420, col: ORANGE }],
-      tips: [{ ja: '1人目：左のスイッチで待とう', en: 'Self 1: wait on the left switch', at: 'P2' },
-             { ja: '2人目：右のスイッチへ。2つそろうと扉が開く', en: 'Self 2: the right switch. Both open the door', at: 'P3' },
-             { ja: '3人目：宝石へ', en: 'Self 3: to the gem', at: 'gem' }] },
+      goal: { ja: 'オレンジの扉は、スイッチが2つとも押されている間だけ開く', en: 'This door opens only while both switches are held' },
+      hints: [{ ja: '2つのスイッチに、別々の自分を立たせよう', en: 'Put a different self on each switch' }, { ja: '1人目と2人目でスイッチを1つずつ。3人目が宝石へ', en: 'Selves 1 and 2 hold switches, self 3 gets the gem' }] },
     { loop: 6, par: 2, start: { x: 210, y: 568 }, gem: { x: 90, y: 180 }, timer: 1.6,
       walls: hwall(260, [[320, 376]]).concat([{ x: 110, y: 380, w: 150, h: 18 }]),
       doors: [{ id: 'T', x: 320, y: 260, w: 56, h: 18, need: ['T1'], col: YELLOW, timer: true }],
       plates: [{ id: 'T1', x: 64, y: 560, col: YELLOW, timer: true }],
-      tips: [{ ja: '1人目：黄色のタイマー床をふもう（扉は1.6秒だけ開く）', en: 'Self 1: step on the yellow timer (door opens 1.6s)', at: 'T1' },
-             { ja: '2人目：黄色の扉の前で待ち、開いたらすぐ通ろう', en: 'Self 2: wait at the yellow door, dash through when it opens', at: 'T' }] },
+      goal: { ja: '黄色の床をふむと、扉が1.6秒だけ開く', en: 'The yellow plate opens the door for 1.6s' },
+      hints: [{ ja: '1人だと、床から扉まで1.6秒では間に合わない', en: 'Alone, you cannot reach the door in 1.6s' }, { ja: '1人目が床をふみ、2人目は扉の前で待とう', en: 'Self 1 steps on the plate, self 2 waits at the door' }] },
     { loop: 7, par: 3, start: { x: 210, y: 568 }, gem: { x: 300, y: 190 },
       walls: hwall(450, [[180, 240]]).concat(hwall(270, [[40, 100]])),
       doors: [{ id: 'A', x: 180, y: 450, w: 60, h: 18, need: ['P1'], col: BLUE },
               { id: 'B', x: 40, y: 270, w: 60, h: 18, need: ['P2'], col: ORANGE }],
       plates: [{ id: 'P1', x: 70, y: 540, col: BLUE }, { id: 'P2', x: 350, y: 300, col: ORANGE }],
       robot: { y: 360, x0: 40, x1: 380, sx: 370, dir: -1, speed: 130 },
-      tips: [{ ja: '1人目：青いスイッチで待とう', en: 'Self 1: wait on the blue switch', at: 'P1' },
-             { ja: '2人目：赤いロボをよけて、オレンジのスイッチへ', en: 'Self 2: dodge the red bot to the orange switch', at: 'P2' },
-             { ja: '3人目：ロボが通りすぎたら、左の扉から宝石へ', en: 'Self 3: once the bot passes, left door to the gem', at: 'gem' }] }
+      goal: { ja: '赤いロボにさわると、その回はやり直し', en: 'Touch the red bot and the loop restarts' },
+      hints: [{ ja: '扉は2つ。ロボは過去の自分にぶつかると引き返す', en: 'Two doors. The bot turns back at past selves' }, { ja: '1人目は青、2人目はロボをよけてオレンジ、3人目が宝石へ', en: 'Self 1 blue, self 2 dodges to orange, self 3 gem' }] }
   ];
   var L, NSTEP, MAXSELF;
-  var BTN_UNDO = { x: 16, y: 656, w: 150, h: 50 }, BTN_RETRY = { x: 254, y: 656, w: 150, h: 50 };
+  var BTN_HINT = { x: 362, y: 616, w: 46, h: 34 }, BTN_UNDO = { x: 16, y: 656, w: 150, h: 50 }, BTN_RETRY = { x: 254, y: 656, w: 150, h: 50 };
   var S; E.__dbg = function () { return { S: S, L: L }; };
 
   function inBtn(b, x, y) { return x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; }
@@ -110,7 +107,7 @@
       if (st === 1) return [
         { text: T({ ja: 'なぞると動く。時間切れで「過去の自分」に', en: 'Drag to move. Time up = you become a past self' }), icon: function (c, x, y) { drawBot(c, x, y, 1, 0, -1, 0.8, true); } },
         { text: T({ ja: 'スイッチに乗っている間だけ扉が開く', en: 'Doors stay open only while a switch is held' }), icon: function (c, x, y) { drawPlate(c, x, y, { col: BLUE }, true, 0.7); } },
-        { text: T({ ja: '下の帯と矢印が「やること」を教える', en: 'The bar and arrow show what to do' }), icon: function (c, x, y) { drawArrow(c, x, y + 8, 0.8); } }
+        { text: T({ ja: '困ったら 💡 でヒント（2段階）', en: 'Stuck? Tap 💡 for a hint (2 steps)' }), icon: function (c, x, y) { c.font = '20px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('💡', x, y); } }
       ];
       if (st === 2) return [{ text: T({ ja: '扉が2つ。3人でリレーしよう', en: 'Two doors. A relay of three' }), icon: function (c, x, y) { drawPlate(c, x, y, { col: ORANGE }, false, 0.7); } }];
       if (st === 3) return [{ text: T({ ja: 'この扉はスイッチ2つが同時に必要', en: 'This door needs both switches' }), icon: function (c, x, y) { drawPlate(c, x - 10, y, { col: ORANGE }, true, 0.5); drawPlate(c, x + 10, y, { col: ORANGE }, true, 0.5); } }];
@@ -121,7 +118,7 @@
     init: function () { S = { ghosts: [], won: false }; L = LEVELS[0]; },
     setupStage: function (E) {
       L = LEVELS[(E.stage || 1) - 1]; NSTEP = Math.round(L.loop / STEP); MAXSELF = L.par + 5;
-      S.ghosts = []; S.won = false; S.acc = 0; S.celebrate = 0; newLoop();
+      S.ghosts = []; S.won = false; S.hint = 0; S.acc = 0; S.celebrate = 0; newLoop();
     },
     goalText: function () { return T({ ja: '過去の自分と宝石をとれ！（目標' + L.par + '人）', en: 'Get the gem with your past selves! (par ' + L.par + ')' }); },
     progress: function () {
@@ -136,6 +133,7 @@
       S.lx = x; S.ly = y; S.drag = false;
       if (inBtn(BTN_UNDO, x, y)) { S.btn = 'undo'; return; }
       if (inBtn(BTN_RETRY, x, y)) { S.btn = 'retry'; return; }
+      if (inBtn(BTN_HINT, x, y)) { S.btn = null; S.drag = false; if ((S.hint || 0) < L.hints.length) { S.hint = (S.hint || 0) + 1; E.sfx(880, 0.1, 'triangle', 0.05); } return; }
       S.btn = null; S.drag = true;
     },
     onMove: function (x, y, E, hover) {
@@ -259,13 +257,6 @@
       });
       // 今の自分
       if (S.phase !== 'won') drawBot(c, S.me.x, S.me.y - jump, S.ghosts.length + 1, S.me.fx, S.me.fy, 1, true);
-      // 今の自分がやること（矢印つき）
-      var tip = L.tips[Math.min(S.ghosts.length, L.tips.length - 1)], tgt = S.ghosts.length < L.tips.length ? find(tip.at) : null;
-      if (tgt && S.phase !== 'won') {
-        var a = 0.55 + 0.35 * Math.sin(E.t * 6);
-        c.globalAlpha = a; c.strokeStyle = '#ffd166'; c.lineWidth = 4; c.beginPath(); c.arc(tgt.x, tgt.y, 28 + 3 * Math.sin(E.t * 6), 0, 6.283); c.stroke();
-        drawArrow(c, tgt.x, tgt.y - 40 - 4 * Math.abs(Math.sin(E.t * 4)), 1); c.globalAlpha = 1;
-      }
       // 待機中の案内
       if (S.phase === 'ready') { // スタート位置のそばに小さく
         var rb = 0.6 + 0.4 * Math.sin(E.t * 5);
@@ -277,9 +268,13 @@
       }
       // 下：やることの帯とボタン
       c.fillStyle = '#1f2a44'; c.fillRect(0, 612, E.W, 108);
-      var tipText = S.ghosts.length < L.tips.length ? T(tip) : T({ ja: '少ない人数でクリアすると星が増える。↶で戻せる', en: 'Fewer selves = more stars. ↶ to undo' });
-      c.fillStyle = 'rgba(255,209,102,.14)'; c.fillRect(12, 616, E.W - 24, 34);
-      fitText(c, tipText, 210, 634, E.W - 36, 15, '#ffd166');
+      var hl = S.hint || 0, tipText = hl ? '💡 ' + T(L.hints[hl - 1]) : T(L.goal);
+      c.fillStyle = hl ? 'rgba(255,209,102,.22)' : 'rgba(255,255,255,.08)'; c.fillRect(12, 616, E.W - 70, 34);
+      fitText(c, tipText, 12 + (E.W - 70) / 2, 634, E.W - 84, 15, hl ? '#ffd166' : '#e9ecef');
+      var stuck = !hl && S.ghosts.length >= L.par + 1, hp = stuck ? 0.5 + 0.5 * Math.sin(E.t * 6) : 0;
+      c.fillStyle = hl >= L.hints.length ? 'rgba(255,255,255,.12)' : 'rgba(255,209,102,' + (0.35 + 0.4 * hp) + ')';
+      c.beginPath(); if (c.roundRect) c.roundRect(BTN_HINT.x, BTN_HINT.y, BTN_HINT.w, BTN_HINT.h, 9); else c.rect(BTN_HINT.x, BTN_HINT.y, BTN_HINT.w, BTN_HINT.h); c.fill();
+      c.font = '20px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText('💡', BTN_HINT.x + BTN_HINT.w / 2, BTN_HINT.y + BTN_HINT.h / 2 + 1);
       button(c, BTN_UNDO, T({ ja: '↶ 1人前に戻す', en: '↶ Undo self' }), S.ghosts.length > 0, S.btn === 'undo');
       button(c, BTN_RETRY, T({ ja: '⟲ この回をやり直す', en: '⟲ Redo loop' }), true, S.btn === 'retry');
       E.outlined(c, (S.ghosts.length + 1) + '/' + MAXSELF, 210, 674, 20, '#fff');
