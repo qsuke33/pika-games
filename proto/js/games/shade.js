@@ -133,7 +133,7 @@
       // 日差し
       var h = heat() > 1;
       c.fillStyle = h ? 'rgba(255,200,60,.16)' : 'rgba(255,240,180,.07)'; c.fillRect(0, 0, E.W, E.H);
-      c.save(); c.translate(380, 130); c.rotate(E.t * 0.3);
+      c.save(); c.translate(388, 600); c.rotate(E.t * 0.3);
       c.fillStyle = h ? '#ff922b' : '#ffd43b'; for (i = 0; i < 12; i++) { c.rotate(0.5236); c.fillRect(30, -3, h ? 22 : 14, 6); }
       c.beginPath(); c.arc(0, 0, 26, 0, 6.283); c.fill(); c.restore();
       // 雲（いちばん上）
