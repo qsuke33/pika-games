@@ -7,9 +7,9 @@
   var SH_DY = 86, SH_RX = 64, SH_RY = 44, WIND = 9, WALK = 27, DRAIN = 17, REGEN = 12;
   var IGLOO = { x: 210, y: 652 };
   var PATHS = [
-    [[66, 120], [66, 290], [150, 370], [150, 520], [210, 640]],
-    [[210, 120], [300, 220], [300, 410], [226, 520], [210, 640]],
-    [[358, 120], [376, 300], [320, 460], [252, 566], [210, 640]]
+    [[66, 165], [66, 290], [150, 370], [150, 520], [210, 640]],
+    [[210, 165], [300, 220], [300, 410], [226, 520], [210, 640]],
+    [[358, 165], [376, 300], [320, 460], [252, 566], [210, 640]]
   ];
   var TREES = [{ x: 112, y: 318, r: 40 }, { x: 330, y: 326, r: 40 }, { x: 186, y: 470, r: 36 }];
   var KIDS = [{ hat: '#e03131', scarf: '#ffd43b', delay: 0.8 }, { hat: '#1971c2', scarf: '#ff8787', delay: 6 }, { hat: '#2f9e44', scarf: '#74c0fc', delay: 11 }];
@@ -43,7 +43,7 @@
     init: function () { S = {}; },
     setupStage: function () {
       S.time = 0; S.drag = null; S.ended = 0;
-      S.clouds = [{ x: 90, y: 150 }, { x: 290, y: 150 }];
+      S.clouds = [{ x: 90, y: 205 }, { x: 290, y: 205 }];
       S.kids = KIDS.map(function (k, i) { return { k: k, path: PATHS[i], len: pathLen(PATHS[i]), d: 0, hp: 100, wait: false, state: 'idle', t: 0, x: PATHS[i][0][0], y: PATHS[i][0][1] }; });
     },
     goalText: function () { return T({ ja: '雲の影で守って、2人以上おうちへ！', en: 'Shade them and get 2+ kids home!' }); },
@@ -76,7 +76,7 @@
       S.clouds.forEach(function (cl) {
         if (S.drag && S.drag.cl === cl) { cl.x += (S.drag.tx - cl.x) * Math.min(1, dt * 14); cl.y += (S.drag.ty - cl.y) * Math.min(1, dt * 14); }
         else { cl.x += WIND * (S.time > 18 && S.time < 24 ? 2 : 1) * dt; if (cl.x > 480) cl.x = -60; }
-        cl.y = Math.max(100, Math.min(560, cl.y));
+        cl.y = Math.max(120, Math.min(560, cl.y));
       });
       if (S.time > 17 && S.time < 17 + dt * 1.5) { E.text(210, 300, T({ ja: '日差しが強くなる！', en: 'HEAT WAVE!' }), '#ff922b', 28); E.flash('#fff3bf', 0.4); E.sfx(200, 0.5, 'sawtooth', 0.04, 2); }
       var alive = 0, home = 0, melted = 0;
@@ -122,7 +122,7 @@
         if (k.wait) { c.fillStyle = '#fff'; c.beginPath(); if (c.roundRect) c.roundRect(k.x - 18, k.y - 66, 36, 18, 9); else c.rect(k.x - 18, k.y - 66, 36, 18); c.fill(); c.fillStyle = '#e8590c'; c.font = '900 11px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(T({ ja: 'まって', en: 'WAIT' }), k.x, k.y - 57); }
         // 体力バー
         if (k.state === 'walk') { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(k.x - 16, k.y + 6, 32, 5); c.fillStyle = k.hp > 50 ? '#74c0fc' : k.hp > 25 ? '#ffa94d' : '#ff6b6b'; c.fillRect(k.x - 16, k.y + 6, 32 * k.hp / 100, 5); if (!k.shade) { c.fillStyle = '#ffd43b'; c.beginPath(); c.arc(k.x + 22, k.y + 8, 4, 0, 6.283); c.fill(); } }
-        if (k.state === 'idle') E.outlined(c, Math.ceil(k.k.delay - S.time) + '', k.x, k.y - 60, 16, '#fff');
+        if (k.state === 'idle') E.outlined(c, Math.ceil(k.k.delay - S.time) + '', k.x, k.y - 46, 16, '#fff');
       });
       // 木
       TREES.forEach(function (t) {

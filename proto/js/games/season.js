@@ -39,7 +39,7 @@
   function wet(c, r) { var s = sea(); return cell(c, r) === '~' && (s === 'spring' || s === 'autumn'); }
   function btnX(i) { return 60 + i * 100; }
 
-  function respawn() { w = { x: START.x, y: START.y, dir: 1, mode: 'wait', t: 1.0, fy: 0, face: 0 }; }
+  function respawn() { w = { x: START.x, y: START.y, dir: 1, mode: 'wait', t: 1.8, fy: 0, face: 0 }; }
   function hurt(kind) {
     if (w.mode === 'hurt') return;
     var px = w.x * TS, py = OY + w.y * TS + TS / 2;
