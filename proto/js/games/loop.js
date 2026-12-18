@@ -267,9 +267,9 @@
         drawArrow(c, tgt.x, tgt.y - 40 - 4 * Math.abs(Math.sin(E.t * 4)), 1); c.globalAlpha = 1;
       }
       // 待機中の案内
-      if (S.phase === 'ready') {
-        c.fillStyle = 'rgba(20,16,50,.6)'; c.fillRect(70, 500, 280, 34);
-        E.outlined(c, T({ ja: 'なぞるとスタート（' + (S.ghosts.length + 1) + '人目）', en: 'Drag to start (self #' + (S.ghosts.length + 1) + ')' }), 210, 518, 16, '#ffd166');
+      if (S.phase === 'ready') { // スタート位置のそばに小さく
+        var rb = 0.6 + 0.4 * Math.sin(E.t * 5);
+        c.globalAlpha = rb; E.outlined(c, T({ ja: 'なぞってスタート', en: 'Drag to start' }), L.start.x + 108, L.start.y, 14, '#ffd166'); c.globalAlpha = 1;
       }
       // 残り時間のリング（自分の上）
       if (S.phase === 'run') {
