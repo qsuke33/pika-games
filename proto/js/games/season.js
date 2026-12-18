@@ -119,13 +119,13 @@
       var st = E.stage, sc = function (id) { return function (c, x, y) { dot(c, x, y, SEASONS[SI[id]].col); }; };
       if (st === 1) return [
         { text: T({ ja: '冬：池が凍って、上を歩ける', en: 'Winter: ponds freeze so Koro can walk on them' }), icon: sc('winter') },
-        { text: T({ ja: '頭の上のマークは「この季節にして」の合図', en: 'The bubble over Koro shows which season he needs' }), icon: function (c, x, y) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 9, 0, 6.283); c.fill(); dot(c, x, y, SEASONS[3].col, 5); } }];
+        { text: T({ ja: '頭の上のマーク＝次にする季節', en: 'Bubble over Koro = season to pick' }), icon: function (c, x, y) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 9, 0, 6.283); c.fill(); dot(c, x, y, SEASONS[3].col, 5); } }];
       if (st === 2) return [{ text: T({ ja: '春：つたが伸びて、登れる', en: 'Spring: vines grow and can be climbed' }), icon: sc('spring') },
-        { text: T({ ja: 'つたの上で冬にすると、つたが枯れて落ちる', en: 'Switch to winter on a vine and it withers' }), icon: sc('winter') }];
-      if (st === 3) return [{ text: T({ ja: '夏：池が干上がって、底を歩ける（つたも伸びる）', en: 'Summer: ponds dry up (and vines grow)' }), icon: sc('summer') },
-        { text: T({ ja: '干上がった池で冬にすると、氷で押し上げられる', en: 'Freeze a dry pond to be pushed up by the ice' }), icon: sc('winter') }];
-      if (st === 4) return [{ text: T({ ja: '秋：落ち葉がクッションに。高い所から飛びおりられる', en: 'Autumn: leaf piles cushion big drops' }), icon: sc('autumn') },
-        { text: T({ ja: '滝：夏だけ通れる（ほかの季節は押し戻される）', en: 'Waterfall: passable only in summer' }), icon: function (c, x, y) { c.fillStyle = '#4dabf7'; c.fillRect(x - 5, y - 10, 10, 20); } }];
+        { text: T({ ja: 'つたの上で冬→つたが枯れて落ちる', en: 'Switch to winter on a vine and it withers' }), icon: sc('winter') }];
+      if (st === 3) return [{ text: T({ ja: '夏：池が干上がり、底を歩ける', en: 'Summer: ponds dry up (and vines grow)' }), icon: sc('summer') },
+        { text: T({ ja: '干上がった池で冬→氷で押し上げ', en: 'Freeze a dry pond to be pushed up by the ice' }), icon: sc('winter') }];
+      if (st === 4) return [{ text: T({ ja: '秋：落ち葉で高い所からも着地OK', en: 'Autumn: leaf piles cushion big drops' }), icon: sc('autumn') },
+        { text: T({ ja: '滝：夏だけ通れる（ほかは押し戻す）', en: 'Waterfall: passable only in summer' }), icon: function (c, x, y) { c.fillStyle = '#4dabf7'; c.fillRect(x - 5, y - 10, 10, 20); } }];
       return [{ text: T({ ja: '最終面：4つの季節をぜんぶ使う', en: 'Final: all four seasons' }), icon: sc('autumn') }];
     },
     setup: function (E) { this.init(E); this.setupStage(E); },
