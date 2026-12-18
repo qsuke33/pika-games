@@ -4,42 +4,64 @@
    季節を切りかえるタイミングで、コロを巣穴まで連れていく。 */
 (function () {
   var T = function (o) { return E.T(o); };
-  var TS = 35, COLS = 12, OY = 150, SPEED = 1.45, FALL = 7, CLIMB = 2.4;
-  var MAP = [
-    '............',
-    '............',
-    '............',
-    '............',
-    '####~~~~##..',
-    'G...####....',
-    '###v........',
-    '###v........',
-    '###v........',
-    '##.v..~~..LL',
-    '############',
-    '############'
-  ];
-  var ROWS = MAP.length, START = { x: 1.5, y: 3 };
-  var ACORNS = [{ c: 6, r: 3 }, { c: 5, r: 4 }, { c: 2, r: 9 }];
+  var TS = 35, COLS = 12, OY = 150, FALL = 7, CLIMB = 2.4, SPEED = 1.45;
   var SEASONS = [
     { id: 'spring', ja: '春', en: 'Spring', col: '#f783ac', sky: ['#a5d8ff', '#ffdeeb'], grass: '#69db7c' },
     { id: 'summer', ja: '夏', en: 'Summer', col: '#fab005', sky: ['#4dabf7', '#d0ebff'], grass: '#37b24d' },
     { id: 'autumn', ja: '秋', en: 'Autumn', col: '#e8590c', sky: ['#ffc078', '#fff4e6'], grass: '#d9a521' },
     { id: 'winter', ja: '冬', en: 'Winter', col: '#74c0fc', sky: ['#adb5bd', '#f1f3f5'], grass: '#f8f9fa' }
   ];
+  var SI = { spring: 0, summer: 1, autumn: 2, winter: 3 };
+  // ステージ：# 地面 ~ 池 v つた L 落ち葉 F 滝 G 巣穴
+  var LEVELS = [
+    { seasons: ['spring', 'winter'], first: 'spring', speed: 1.05, hint: 3.2, start: { x: 1.5, y: 9 },
+      goal: { ja: '冬にして池をこおらせ、巣穴へ！', en: 'Freeze the ponds with winter and get home!' },
+      map: ['............', '............', '............', '............', '............', '............', '............', '............', '............',
+            '...........G', '###~~###~~##', '############'],
+      acorns: [{ c: 3, r: 9 }, { c: 6, r: 9 }, { c: 9, r: 9 }] },
+    { seasons: ['winter', 'spring'], first: 'winter', speed: 1.15, hint: 3,
+      start: { x: 1.5, y: 9 },
+      goal: { ja: '春のつたで上の段へ。上の池は冬で！', en: 'Climb the spring vine, then freeze the upper pond!' },
+      map: ['...........#', '...........#', '...........#', '...........#', 'G..........#', '####~~####v#', '..........v#', '..........v#', '..........v#',
+            '..........v#', '#####~~#####', '############'],
+      acorns: [{ c: 5, r: 9 }, { c: 10, r: 7 }, { c: 4, r: 4 }] },
+    { seasons: ['spring', 'summer', 'winter'], first: 'spring', speed: 1.25, hint: 2.2,
+      start: { x: 1.5, y: 9 },
+      goal: { ja: '夏は池が干上がる。池の底からつたへ！', en: 'Summer dries the pond: walk the bottom to the vine!' },
+      map: ['...........#', '...........#', '...........#', '...........#', 'G..........#', '###~~~####v#', '...###....v#', '..........v#', '..........v#',
+            '..........v#', '####~~~~~~v#', '############'],
+      acorns: [{ c: 7, r: 10 }, { c: 4, r: 5 }, { c: 10, r: 7 }] },
+    { seasons: ['summer', 'autumn', 'winter'], first: 'summer', speed: 1.3, hint: 2,
+      start: { x: 1.5, y: 2 },
+      goal: { ja: '秋の落ち葉に飛びおりて、滝は夏に！', en: 'Land on autumn leaves, pass the falls in summer!' },
+      map: ['............', '............', '............', '####........', '............', '............', '............', '..........F.', '..........F.',
+            '....L.....FG', '######~~####', '############'],
+      acorns: [{ c: 4, r: 6 }, { c: 7, r: 9 }, { c: 10, r: 9 }] },
+    { seasons: ['spring', 'summer', 'autumn', 'winter'], first: 'autumn', speed: 1.4, hint: 1.4,
+      start: { x: 1.5, y: 9 },
+      goal: { ja: '4つの季節をぜんぶ使って巣穴へ！', en: 'Use all four seasons to get home!' },
+      map: ['...........#', '...........#', '...........#', '...##~~###v#', '.....##F..v#', '.......F..v#', 'G.L....F..v#', '###....F..v#', '.......F..v#',
+            '.......F..v#', '###~~#######', '############'],
+      acorns: [{ c: 3, r: 9 }, { c: 7, r: 9 }, { c: 5, r: 3 }] }
+  ];
   var BTN_Y = 640, BTN_R = 34;
-  var S, w;
+  var S, w, L, MAP, ROWS, START, ACORNS;
 
   function cell(c, r) { if (c < 0 || c >= COLS || r >= ROWS) return '#'; if (r < 0) return '.'; return MAP[r][c]; }
   function sea() { return SEASONS[S.season].id; }
   function grown() { var s = sea(); return s === 'spring' || s === 'summer'; }
   function solid(c, r) { var ch = cell(c, r); return ch === '#' || (ch === '~' && sea() === 'winter'); }
+  function blocked(c, r) { return solid(c, r) || (cell(c, r) === 'F' && sea() !== 'summer'); }
   function vineTop(c, r) { return cell(c, r) === 'v' && grown() && cell(c, r - 1) !== 'v'; }
   function support(c, r) { return solid(c, r + 1) || vineTop(c, r + 1); }
   function wet(c, r) { var s = sea(); return cell(c, r) === '~' && (s === 'spring' || s === 'autumn'); }
-  function btnX(i) { return 60 + i * 100; }
+  function pondToVine(c, r) { while (cell(c, r) === '~') c += w.dir; return cell(c, r) === 'v'; }
+  function avail() { return L.seasons.map(function (id) { return SI[id]; }).sort(); }
+  function btnX(k, n) { return 210 + (k - (n - 1) / 2) * 100; }
+  function has(ch) { return MAP.some(function (row) { return row.indexOf(ch) >= 0; }); }
+  function goalPos() { for (var r = 0; r < ROWS; r++) { var c = MAP[r].indexOf('G'); if (c >= 0) return { c: c, r: r }; } return { c: 0, r: 0 }; }
 
-  function respawn() { w = { x: START.x, y: START.y, dir: 1, mode: 'wait', t: 1.8, fy: 0, face: 0 }; }
+  function respawn() { w = { x: START.x, y: START.y, dir: 1, mode: 'wait', t: E.stage === 1 ? 2.2 : 1.6, fy: 0, face: 0 }; }
   function hurt(kind) {
     if (w.mode === 'hurt') return;
     var px = w.x * TS, py = OY + w.y * TS + TS / 2;
@@ -47,36 +69,86 @@
     if (kind === 'water') { E.burst(px, py, '#74c0fc', 30, 260, 4); E.burst(px, py, '#fff', 12, 180, 3); E.sfx(220, 0.4, 'sine', 0.07, 0.4); E.text(px, py - 30, T({ ja: 'ドボン！', en: 'SPLASH!' }), '#a5d8ff', 24); }
     else { E.shake(8); E.burst(px, py, '#ffd43b', 20, 220, 3); E.sfx(160, 0.3, 'square', 0.06, 0.5); E.text(px, py - 30, T({ ja: 'いたっ！', en: 'OUCH!' }), '#ff8787', 24); }
   }
+  // コロの少し先にある「季節が必要なもの」を調べて、吹き出しで知らせる
+  function needAhead() {
+    if (w.mode !== 'walk' && w.mode !== 'fall') return null;
+    var ry = Math.round(w.y), lim = L.hint;
+    if (w.mode === 'fall') { // 着地点が落ち葉で、高さがある
+      var r = Math.floor(w.y); while (r < ROWS && !support(Math.floor(w.x), r)) r++;
+      if (cell(Math.floor(w.x), r) === 'L' && r - w.fy > 3.2 && sea() !== 'autumn') return 'autumn';
+      return null;
+    }
+    // 干上がった池に落ちて出られないときは、冬で押し上げる
+    if (cell(Math.floor(w.x), ry) === '~' && sea() === 'summer' && !pondToVine(Math.floor(w.x), ry)) return 'winter';
+    var hit = scanAhead(ry, lim);
+    if (!hit) return null;
+    // いまの足場をこわす季節はすすめない（凍った池の上で春にする、など）
+    var cx = Math.floor(w.x), under = cell(cx, ry + 1);
+    if (under === '~' && hit !== 'winter' && !(hit === 'summer' && pondToVine(cx, ry + 1))) return null;
+    if (under === 'v' && hit !== 'spring' && hit !== 'summer') return null;
+    if (cell(Math.floor(w.x + w.dir * 0.45), ry + 1) === '~' && hit !== 'winter' && hit !== 'summer') return null;
+    return hit;
+  }
+  function scanAhead(ry, lim) {
+    for (var d = 0; d <= lim; d += 0.25) {
+      var c = Math.floor(w.x + w.dir * (0.5 + d));
+      if (c < 0 || c >= COLS) break;
+      if (cell(c, ry) === '#') break;
+      if (cell(c, ry) === 'F' && sea() !== 'summer') return 'summer';
+      if (cell(c, ry) === 'v' && !grown()) return L.seasons.indexOf('spring') >= 0 ? 'spring' : 'summer';
+      if (cell(c, ry + 1) === '~') {
+        if (L.seasons.indexOf('summer') >= 0 && pondToVine(c, ry + 1)) return sea() === 'summer' ? null : 'summer';
+        if (sea() !== 'winter') return 'winter';
+        return null; // 凍っている池の先は、渡ってから
+      }
+      if (!support(c, ry) && cell(c, ry + 1) !== '~') { // がけ：下に落ち葉があり高い
+        var rr = ry; while (rr < ROWS && !support(c, rr)) rr++;
+        if (cell(c, rr) === 'L' && rr - ry > 3.2 && sea() !== 'autumn') return 'autumn';
+        break;
+      }
+    }
+    return null;
+  }
 
   E.run({
-    id: 'season', emoji: '🍂', STAGES: 1, tapStart: true,
+    id: 'season', emoji: '🍂', STAGES: 5, tapStart: true,
     name: { ja: 'きせつスイッチ', en: 'Season Switch' },
-    howto: { ja: 'ハリネズミのコロは自分で歩きます。あなたは下のボタンで季節を切りかえるだけ。<br>冬は池が凍り、春と夏はつたが伸び、夏は池が干上がり、秋は落ち葉がクッションに。<br>切りかえるタイミングで、コロを巣穴まで連れて帰ろう！ どんぐりを集めると星が増える。',
-             en: 'Koro the hedgehog walks on his own. All you do is switch the season with the buttons below.<br>Winter freezes ponds, spring and summer grow vines, summer dries ponds, autumn piles soft leaves.<br>Switch at the right moment to get Koro home! Acorns earn extra stars.' },
-    newItems: function () {
-      return [
-        { text: T({ ja: '冬：池が凍って上を歩ける', en: 'Winter: ponds freeze so you can walk on them' }), icon: function (c, x, y) { dot(c, x, y, SEASONS[3].col); } },
-        { text: T({ ja: '春・夏：つたが伸びて登れる', en: 'Spring/Summer: vines grow and can be climbed' }), icon: function (c, x, y) { dot(c, x, y, SEASONS[0].col); } },
-        { text: T({ ja: '夏：池が干上がる（春・秋の池はドボン）', en: 'Summer: ponds dry up (spring/autumn = splash!)' }), icon: function (c, x, y) { dot(c, x, y, SEASONS[1].col); } },
-        { text: T({ ja: '秋：落ち葉に飛び降りれば高くても平気', en: 'Autumn: leaf piles cushion big drops' }), icon: function (c, x, y) { dot(c, x, y, SEASONS[2].col); } }
-      ];
+    howto: { ja: 'ハリネズミのコロは自分で歩きます。あなたは下のボタンで季節を切りかえるだけ。<br>季節が変わると、池が凍ったり、つたが伸びたりします。コロの頭の上に出るマークがヒント。<br>コロを巣穴まで連れて帰ろう！ どんぐりを集めると星が増えます。',
+             en: 'Koro the hedgehog walks on his own. All you do is switch the season with the buttons below.<br>Seasons freeze ponds, grow vines and more. Watch the hint bubble above Koro.<br>Get Koro home! Acorns earn extra stars.' },
+    newItems: function (E) {
+      var st = E.stage, sc = function (id) { return function (c, x, y) { dot(c, x, y, SEASONS[SI[id]].col); }; };
+      if (st === 1) return [
+        { text: T({ ja: '冬：池が凍って、上を歩ける', en: 'Winter: ponds freeze so Koro can walk on them' }), icon: sc('winter') },
+        { text: T({ ja: '頭の上のマークは「この季節にして」の合図', en: 'The bubble over Koro shows which season he needs' }), icon: function (c, x, y) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 9, 0, 6.283); c.fill(); dot(c, x, y, SEASONS[3].col, 5); } }];
+      if (st === 2) return [{ text: T({ ja: '春：つたが伸びて、登れる', en: 'Spring: vines grow and can be climbed' }), icon: sc('spring') },
+        { text: T({ ja: 'つたの上で冬にすると、つたが枯れて落ちる', en: 'Switch to winter on a vine and it withers' }), icon: sc('winter') }];
+      if (st === 3) return [{ text: T({ ja: '夏：池が干上がって、底を歩ける（つたも伸びる）', en: 'Summer: ponds dry up (and vines grow)' }), icon: sc('summer') },
+        { text: T({ ja: '干上がった池で冬にすると、氷で押し上げられる', en: 'Freeze a dry pond to be pushed up by the ice' }), icon: sc('winter') }];
+      if (st === 4) return [{ text: T({ ja: '秋：落ち葉がクッションに。高い所から飛びおりられる', en: 'Autumn: leaf piles cushion big drops' }), icon: sc('autumn') },
+        { text: T({ ja: '滝：夏だけ通れる（ほかの季節は押し戻される）', en: 'Waterfall: passable only in summer' }), icon: function (c, x, y) { c.fillStyle = '#4dabf7'; c.fillRect(x - 5, y - 10, 10, 20); } }];
+      return [{ text: T({ ja: '最終面：4つの季節をぜんぶ使う', en: 'Final: all four seasons' }), icon: sc('autumn') }];
     },
     setup: function (E) { this.init(E); this.setupStage(E); },
     init: function () { S = { lives: 3 }; },
-    setupStage: function () { S.season = 0; S.got = {}; S.lives = 3; S.flake = []; S.blend = 1; S.prev = 0; S.done = 0; respawn(); },
-    goalText: function () { return T({ ja: '季節を変えて、コロを巣穴へ！', en: 'Change the seasons to get Koro home!' }); },
+    setupStage: function (E) {
+      L = LEVELS[Math.min(E.stage, LEVELS.length) - 1]; MAP = L.map; ROWS = MAP.length; START = L.start; ACORNS = L.acorns; SPEED = L.speed;
+      S.season = SI[L.first]; S.got = {}; S.lives = 3; S.flake = []; S.blend = 1; S.prev = S.season; S.done = 0; S.cleared = false; S.msg = null; respawn();
+    },
+    goalText: function () { return T(L.goal); },
     progress: function () {
       var n = Object.keys(S.got).length;
-      return { v: w.mode === 'home' ? 1 : Math.min(0.95, n / 3 * 0.5 + (w.y > 6 ? 0.3 : 0) + (w.y < 6 && w.x < 3 && w.mode !== 'wait' && S.done ? 0.2 : 0)), text: T({ ja: 'どんぐり ' + n + '/3', en: 'Acorns ' + n + '/3' }) };
+      return { v: w.mode === 'home' ? 1 : Math.min(0.95, n / 3 * 0.9), text: T({ ja: 'どんぐり ' + n + '/3', en: 'Acorns ' + n + '/3' }) };
     },
     hudRight: function (c, E, x, y) { E.drawHearts(c, x, y, S.lives, 3); },
     onDown: function (x, y) {
       if (y < BTN_Y - 50) return;
-      for (var i = 0; i < 4; i++) if (Math.hypot(x - btnX(i), y - BTN_Y) < BTN_R + 12) setSeason(i);
+      var av = avail();
+      for (var k = 0; k < av.length; k++) if (Math.hypot(x - btnX(k, av.length), y - BTN_Y) < BTN_R + 14) setSeason(av[k]);
     },
-    onKey: function (k) { var i = '1234'.indexOf(k); if (i >= 0) setSeason(i); },
+    onKey: function (k) { var av = avail(), i = '1234'.indexOf(k); if (i >= 0 && i < av.length) setSeason(av[i]); },
     update: function (dt, E) {
       S.blend = Math.min(1, S.blend + dt * 4);
+      if (S.msg) { S.msg.t -= dt; if (S.msg.t <= 0) S.msg = null; }
       ambient(dt);
       if (S.done) { S.done += dt; if (S.done > 1.2 && !S.cleared) { S.cleared = true; var n = Object.keys(S.got).length; E.stageClear(n * 500 + S.lives * 300, Math.max(1, n)); } return; }
       var cx = Math.floor(w.x), ry;
@@ -84,13 +156,16 @@
       if (w.mode === 'hurt') { w.t -= dt; if (w.t <= 0) { if (S.lives <= 0) { E.gameOver(); return; } respawn(); } return; }
       if (w.mode === 'walk') {
         ry = Math.round(w.y); w.y = ry;
-        if (solid(cx, ry)) { w.y -= 1; E.burst(w.x * TS, OY + (w.y + 1) * TS, '#d0ebff', 10, 120, 3); return; } // 足元が凍って押し上げられた
+        if (solid(cx, ry)) { w.y -= 1; E.burst(w.x * TS, OY + (w.y + 1) * TS, '#d0ebff', 10, 120, 3); E.text(w.x * TS, OY + w.y * TS - 10, T({ ja: 'ぐいっ', en: 'Pop!' }), '#d0ebff', 18); return; }
         if (wet(cx, ry)) { hurt('water'); return; }
         if (cell(cx, ry) === 'G') { w.mode = 'home'; S.done = 0.001; E.fanfare(false); E.ring(w.x * TS, OY + ry * TS + 17, '#ffd166', 90); E.burst(w.x * TS, OY + ry * TS + 17, '#ffd166', 30, 260, 4); return; }
         if (cell(cx, ry) === 'v' && grown() && Math.abs(w.x - (cx + 0.5)) < 0.12) { w.mode = 'climb'; w.x = cx + 0.5; E.sfx(520, 0.1, 'triangle', 0.05, 1.3); return; }
         if (!support(cx, ry)) { w.mode = 'fall'; w.fy = w.y; w.x = cx + 0.5; return; }
         var nx = w.x + w.dir * SPEED * dt, ahead = Math.floor(nx + w.dir * 0.4);
-        if (solid(ahead, ry)) { w.dir = -w.dir; E.sfx(330, 0.05, 'square', 0.03); }
+        if (blocked(ahead, ry)) {
+          if (cell(ahead, ry) === 'F') { var fx = (ahead + 0.5) * TS, fy = OY + ry * TS + 17; E.burst(fx - w.dir * 14, fy, sea() === 'winter' ? '#e7f5ff' : '#74c0fc', 10, 140, 3); E.text(fx, fy - 26, sea() === 'winter' ? T({ ja: 'カチカチ', en: 'Solid ice' }) : T({ ja: '押し戻される', en: 'Pushed back' }), '#d0ebff', 16); }
+          w.dir = -w.dir; E.sfx(330, 0.05, 'square', 0.03);
+        }
         else w.x = nx;
       } else if (w.mode === 'fall') {
         w.y += FALL * dt; ry = Math.floor(w.y);
@@ -109,7 +184,6 @@
         w.y -= CLIMB * dt;
         if (w.y <= top - 1) { w.y = top - 1; w.mode = 'walk'; }
       }
-      // どんぐり
       ACORNS.forEach(function (a, i) {
         if (S.got[i]) return;
         if (Math.abs(w.x - (a.c + 0.5)) < 0.45 && Math.abs(w.y - a.r) < 0.6) {
@@ -120,57 +194,63 @@
     },
     draw: function (c, E) {
       var se = SEASONS[S.season], pv = SEASONS[S.prev];
-      // 空
-      skyFill(c, pv, 1); if (S.blend < 1) skyFill(c, se, S.blend); else skyFill(c, se, 1);
-      // 太陽・遠くの山と木
+      skyFill(c, pv, 1); skyFill(c, se, S.blend);
       var sx = 330, sy = 92;
       c.fillStyle = se.id === 'winter' ? 'rgba(255,255,255,.8)' : se.id === 'autumn' ? '#ffa94d' : '#ffe066';
       c.beginPath(); c.arc(sx, sy + 20, 26, 0, 6.283); c.fill();
       c.fillStyle = se.id === 'winter' ? '#ced4da' : se.id === 'autumn' ? '#e8a87c' : '#8ce99a';
       c.beginPath(); c.moveTo(0, OY + 140); c.quadraticCurveTo(90, OY + 40, 200, OY + 120); c.quadraticCurveTo(300, OY + 30, 420, OY + 110); c.lineTo(420, OY + 140); c.fill();
-      tree(c, 380, OY + 140, se); tree(c, 30, OY + 140, se, 0.8);
-      // マス
       for (var r = 0; r < ROWS; r++) for (var col = 0; col < COLS; col++) drawCell(c, col, r, se);
-      // 巣穴
-      var gx = 0, gy = OY + 5 * TS;
+      var g = goalPos(), gx = g.c * TS, gy = OY + g.r * TS;
       c.fillStyle = '#3b2a1a'; c.beginPath(); c.ellipse(gx + 18, gy + 22, 16, 13, 0, Math.PI, 0); c.fill(); c.fillRect(gx + 2, gy + 22, 32, 13);
       c.fillStyle = '#ffd166'; c.globalAlpha = 0.5 + 0.3 * Math.sin(E.t * 4); c.beginPath(); c.arc(gx + 18, gy + 24, 5, 0, 6.283); c.fill(); c.globalAlpha = 1;
       E.outlined(c, T({ ja: '巣穴', en: 'HOME' }), gx + 18, gy - 8, 12, '#ffd166');
-      // どんぐり
       ACORNS.forEach(function (a, i) { if (!S.got[i]) acorn(c, (a.c + 0.5) * TS, OY + a.r * TS + 18 + Math.sin(E.t * 3 + i) * 2); });
-      // コロ
       if (!(w.mode === 'hurt' && w.t < 0.9)) koro(c, w.x * TS, OY + w.y * TS + TS, w, se);
-      // 季節の舞うもの
+      // ヒントの吹き出し
+      var nd = E.state === 'play' ? needAhead() : null;
+      if (nd) {
+        var bx = w.x * TS, by = OY + w.y * TS - 26 + Math.sin(E.t * 8) * 2, ns = SEASONS[SI[nd]];
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(bx, by, 17, 0, 6.283); c.fill(); c.beginPath(); c.moveTo(bx - 5, by + 14); c.lineTo(bx + 5, by + 14); c.lineTo(bx, by + 23); c.fill();
+        c.fillStyle = ns.col; c.beginPath(); c.arc(bx, by, 13, 0, 6.283); c.fill(); seasonIcon(c, bx, by, nd, true, 0.8);
+      }
       S.flake.forEach(function (f) {
         c.fillStyle = f.c; c.save(); c.translate(f.x, f.y); c.rotate(f.r);
         if (f.k === 'snow') { c.beginPath(); c.arc(0, 0, f.s, 0, 6.283); c.fill(); } else { c.beginPath(); c.ellipse(0, 0, f.s * 1.4, f.s * 0.7, 0, 0, 6.283); c.fill(); }
         c.restore();
       });
-      // 下の季節ボタン
+      if (S.msg) { c.globalAlpha = Math.min(1, S.msg.t * 2); var mw = 300; c.fillStyle = 'rgba(20,20,35,.75)'; c.beginPath(); c.roundRect ? c.roundRect(210 - mw / 2, OY - 34, mw, 32, 16) : c.rect(210 - mw / 2, OY - 34, mw, 32); c.fill(); E.outlined(c, S.msg.text, 210, OY - 18, 16, S.msg.col); c.globalAlpha = 1; }
       c.fillStyle = 'rgba(30,25,45,.85)'; c.fillRect(0, BTN_Y - 52, E.W, E.H - BTN_Y + 52);
-      SEASONS.forEach(function (s, i) {
-        var x = btnX(i), on = i === S.season, rr = BTN_R * (on ? 1.08 : 0.92);
+      var av = avail();
+      av.forEach(function (si, k) {
+        var s = SEASONS[si], x = btnX(k, av.length), on = si === S.season, rr = BTN_R * (on ? 1.08 : 0.92);
         if (on) { c.fillStyle = s.col; c.globalAlpha = 0.3 + 0.15 * Math.sin(E.t * 6); c.beginPath(); c.arc(x, BTN_Y, rr + 9, 0, 6.283); c.fill(); c.globalAlpha = 1; }
         c.fillStyle = on ? s.col : 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(x, BTN_Y, rr, 0, 6.283); c.fill();
         c.strokeStyle = s.col; c.lineWidth = 3; c.stroke();
         seasonIcon(c, x, BTN_Y - 8, s.id, on);
         E.outlined(c, T(s), x, BTN_Y + 18, 15, '#fff');
       });
-      c.font = '700 11px system-ui'; c.fillStyle = 'rgba(255,255,255,.55)'; c.textAlign = 'center'; c.fillText(T({ ja: 'タップで季節を切りかえ（キー 1〜4）', en: 'Tap to change season (keys 1-4)' }), 210, E.H - 10);
+      c.font = '700 11px system-ui'; c.fillStyle = 'rgba(255,255,255,.55)'; c.textAlign = 'center'; c.fillText(T({ ja: 'タップで季節を切りかえ', en: 'Tap to change season' }), 210, E.H - 10);
       if (w.mode === 'wait' && E.state === 'play') E.outlined(c, T({ ja: 'コロが歩き出すよ…', en: 'Koro is setting off…' }), 210, OY + 40, 20, '#fff');
     }
   });
 
   function setSeason(i) {
-    if (i === S.season) return;
+    if (i === S.season || !L) return;
     S.prev = S.season; S.season = i; S.blend = 0;
     var s = SEASONS[i]; E.sfx([523, 659, 784, 440][i], 0.15, 'triangle', 0.06, 1.2); E.flash(s.col, 0.18);
-    // 切りかえの瞬間に、変わったマスを光らせる
     for (var r = 0; r < ROWS; r++) for (var col = 0; col < COLS; col++) {
-      var ch = MAP[r][col]; if ('~vL'.indexOf(ch) < 0) continue;
-      if ((ch === '~') || (ch === 'v') || (ch === 'L' && (s.id === 'autumn' || SEASONS[S.prev].id === 'autumn')))
+      var ch = MAP[r][col]; if ('~vLF'.indexOf(ch) < 0) continue;
+      if (ch !== 'L' || s.id === 'autumn' || SEASONS[S.prev].id === 'autumn')
         E.burst((col + 0.5) * TS, OY + r * TS + 17, s.id === 'winter' ? '#e7f5ff' : s.col, 3, 80, 2.5, 0.2);
     }
+    // 何が変わったかを一言で
+    var m = [];
+    if (s.id === 'winter') { if (has('~')) m.push(T({ ja: '池が凍った', en: 'Ponds froze' })); if (has('F')) m.push(T({ ja: '滝も凍った', en: 'Falls froze' })); if (has('v')) m.push(T({ ja: 'つたが枯れた', en: 'Vines withered' })); }
+    if (s.id === 'spring') { if (has('v')) m.push(T({ ja: 'つたが伸びた', en: 'Vines grew' })); if (has('~')) m.push(T({ ja: '池は水', en: 'Ponds are water' })); }
+    if (s.id === 'summer') { if (has('~')) m.push(T({ ja: '池が干上がった', en: 'Ponds dried up' })); if (has('F')) m.push(T({ ja: '滝が止まった', en: 'Falls stopped' })); if (has('v')) m.push(T({ ja: 'つたが伸びた', en: 'Vines grew' })); }
+    if (s.id === 'autumn') { if (has('L')) m.push(T({ ja: '落ち葉が積もった', en: 'Leaves piled up' })); if (has('~')) m.push(T({ ja: '池は水', en: 'Ponds are water' })); }
+    if (m.length) S.msg = { text: T(s) + '：' + m.join('・'), col: '#fff', t: 1.6 };
   }
   function ambient(dt) {
     var s = sea(), rate = s === 'summer' ? 0 : 14;
@@ -179,7 +259,7 @@
     for (var i = S.flake.length - 1; i >= 0; i--) { var f = S.flake[i]; f.x += (f.vx + Math.sin(E.t * 2 + f.y * 0.03) * 20) * dt; f.y += f.vy * dt; f.r += f.vr * dt; if (f.y > BTN_Y - 52) S.flake.splice(i, 1); }
   }
   function skyFill(c, s, a) { var g = c.createLinearGradient(0, 0, 0, BTN_Y); g.addColorStop(0, s.sky[0]); g.addColorStop(1, s.sky[1]); c.globalAlpha = a; c.fillStyle = g; c.fillRect(0, 0, 420, BTN_Y); c.globalAlpha = 1; }
-  function dot(c, x, y, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, 9, 0, 6.283); c.fill(); }
+  function dot(c, x, y, col, rr) { c.fillStyle = col; c.beginPath(); c.arc(x, y, rr || 9, 0, 6.283); c.fill(); }
   function tree(c, x, y, se, k) {
     k = k || 1; c.save(); c.translate(x, y); c.scale(k, k);
     c.fillStyle = '#7b4a26'; c.fillRect(-6, -50, 12, 50);
@@ -206,6 +286,12 @@
         if (s === 'spring' && r % 2) { c.fillStyle = '#f783ac'; c.beginPath(); c.arc(x + 26, y + 26, 4, 0, 6.283); c.fill(); }
         if (vineTop(col, r)) { c.fillStyle = '#2b8a3e'; c.fillRect(x + 2, y - 2, TS - 4, 6); }
       } else if (cell(col, r + 1) !== 'v') { c.strokeStyle = '#8c6d46'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + TS / 2, y + TS); c.lineTo(x + TS / 2 - 3, y + TS - 12); c.stroke(); }
+    } else if (ch === 'F') {
+      if (s === 'winter') { c.fillStyle = '#d0ebff'; c.fillRect(x + 6, y, TS - 12, TS); c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(x + 10, y + 4, 4, TS - 8); c.strokeStyle = '#74c0fc'; c.lineWidth = 2; c.strokeRect(x + 6.5, y, TS - 13, TS); }
+      else if (s === 'summer') { c.fillStyle = 'rgba(120,90,60,.25)'; c.fillRect(x + 14, y, 6, TS); if (cell(col, r + 1) !== 'F') { c.fillStyle = 'rgba(120,90,60,.35)'; c.beginPath(); c.ellipse(x + TS / 2, y + TS - 2, 12, 3, 0, 0, 6.283); c.fill(); } }
+      else { var gg = c.createLinearGradient(x, 0, x + TS, 0); gg.addColorStop(0, '#339af0'); gg.addColorStop(0.5, '#a5d8ff'); gg.addColorStop(1, '#339af0'); c.fillStyle = gg; c.fillRect(x + 4, y, TS - 8, TS);
+        c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; for (var k = 0; k < 3; k++) { var yy = y + ((E.t * 90 + k * 12 + col * 7) % TS); c.beginPath(); c.moveTo(x + 8 + k * 8, yy); c.lineTo(x + 8 + k * 8, Math.min(y + TS, yy + 8)); c.stroke(); }
+        if (cell(col, r + 1) !== 'F') { c.fillStyle = 'rgba(255,255,255,.8)'; for (k = 0; k < 4; k++) { c.beginPath(); c.arc(x + 6 + k * 8, y + TS - 3 + Math.sin(E.t * 9 + k) * 2, 4, 0, 6.283); c.fill(); } } }
     } else if (ch === 'L') {
       if (s === 'autumn') { c.fillStyle = '#e8590c'; c.beginPath(); c.ellipse(x + TS / 2, y + TS - 4, TS / 2 + 4, 16, 0, Math.PI, 0); c.fill(); c.fillStyle = '#fab005'; c.beginPath(); c.ellipse(x + TS / 2 - 4, y + TS - 10, 9, 6, 0, 0, 6.283); c.fill(); c.fillStyle = '#d9480f'; c.beginPath(); c.ellipse(x + TS / 2 + 7, y + TS - 6, 7, 5, 0.4, 0, 6.283); c.fill(); }
       else { c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(x + 4, y + TS - 4, TS - 8, 4); }
@@ -232,13 +318,13 @@
     if (w.mode === 'climb') { c.fillStyle = '#f1d3b3'; c.fillRect(8, -22, 4, 8); }
     c.restore();
   }
-  function seasonIcon(c, x, y, id, on) {
-    c.save(); c.translate(x, y); c.globalAlpha = on ? 1 : 0.8;
+  function seasonIcon(c, x, y, id, on, k) {
+    c.save(); c.translate(x, y); if (k) c.scale(k, k); c.globalAlpha = on ? 1 : 0.8;
     if (id === 'spring') { c.fillStyle = '#fff0f6'; for (var i = 0; i < 5; i++) { var a = i * 1.2566; c.beginPath(); c.ellipse(Math.cos(a) * 6, Math.sin(a) * 6, 5, 3.5, a, 0, 6.283); c.fill(); } c.fillStyle = '#fab005'; c.beginPath(); c.arc(0, 0, 3, 0, 6.283); c.fill(); }
     else if (id === 'summer') { c.fillStyle = '#fff3bf'; c.beginPath(); c.arc(0, 0, 7, 0, 6.283); c.fill(); c.strokeStyle = '#fff3bf'; c.lineWidth = 2; for (i = 0; i < 8; i++) { a = i * 0.785; c.beginPath(); c.moveTo(Math.cos(a) * 9, Math.sin(a) * 9); c.lineTo(Math.cos(a) * 13, Math.sin(a) * 13); c.stroke(); } }
     else if (id === 'autumn') { c.fillStyle = '#ffe8cc'; c.beginPath(); c.moveTo(0, -11); c.lineTo(5, -3); c.lineTo(11, -4); c.lineTo(6, 3); c.lineTo(8, 9); c.lineTo(0, 5); c.lineTo(-8, 9); c.lineTo(-6, 3); c.lineTo(-11, -4); c.lineTo(-5, -3); c.closePath(); c.fill(); }
     else { c.strokeStyle = '#fff'; c.lineWidth = 2.5; for (i = 0; i < 3; i++) { a = i * 1.047; c.beginPath(); c.moveTo(Math.cos(a) * 11, Math.sin(a) * 11); c.lineTo(-Math.cos(a) * 11, -Math.sin(a) * 11); c.stroke(); } }
     c.restore();
   }
-  E.__dbg = function () { return { S: S, w: w }; };
+  E.__dbg = function () { return { S: S, w: w, need: needAhead, L: L }; };
 })();
