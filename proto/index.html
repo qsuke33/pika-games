@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>新作ミニゲーム2本 見比べ（5面試作）</title>
+<meta name="claude:search" content="新作ミニゲーム試作 ジブンリレー きせつスイッチ 5面 見比べ PIKA GAMES">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#12121c;color:#f1f3f5;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+.bar{display:flex;gap:4px;padding:4px 4px;align-items:center;flex:none}
+.bar button{border:0;border-radius:9px;padding:6px 6px;font-size:12px;font-weight:700;background:#25253a;color:#dee2e6;white-space:nowrap}
+.bar button.on{background:#7048e8;color:#fff}
+.bar .g{flex:1.6}.bar .s{flex:1;padding:6px 0}.bar .i{flex:none;width:30px;padding:6px 0}
+.desc{display:none;padding:6px 10px 8px;font-size:12.5px;line-height:1.55;color:#ced4da;flex:none}
+.desc.open{display:block}.desc b{color:#ffd43b}.desc a{color:#74c0fc}
+iframe{display:block;flex:1;width:100%;min-height:0;border:0;background:#000}
+</style></head><body>
+<div class="bar">
+<button class="g on" data-g="loop">🔁 ジブンリレー</button><button class="g" data-g="season">🍂 きせつ</button>
+<span style="font-size:11px;color:#adb5bd;flex:none">面</span><span id="st" style="display:contents"><button class="s on" data-s="1">1</button><button class="s" data-s="2">2</button><button class="s" data-s="3">3</button><button class="s" data-s="4">4</button><button class="s" data-s="5">5</button></span>
+<button class="i" id="info" title="説明">？</button>
+</div>
+<div class="desc" id="desc"></div>
+<iframe id="f" src="loop.html" title="ゲーム"></iframe>
+<script>
+var D={loop:'<b>数秒ごとに時間が巻き戻り</b>、さっきの自分が同じ動きをくり返します。自分どうしでスイッチを押して扉を開け、宝石へ。画面下の帯と矢印が「何人目が何をするか」を教えます。<br>1面 扉1つ（2人）→2面 扉2つのリレー（3人）→3面 スイッチ2つ同時の扉→4面 <b>タイマー床</b>（扉が1.6秒だけ開く）→5面 <b>見回りロボ</b>をよける',
+season:'ハリネズミのコロは自分で歩きます。あなたは<b>季節のボタンを押すだけ</b>。コロの頭の上のマークが「次にする季節」です。<br>1面 春・冬の2つだけ（池を凍らせる）→2面 つた（春）→3面 夏（池が干上がる・凍らせて押し上げ）→4面 秋の落ち葉と<b>滝</b>（夏だけ通れる）→5面 4季節ぜんぶ'};
+var bs=document.querySelectorAll('.bar button[data-g]'),ss=document.querySelectorAll('#st button'),f=document.getElementById('f'),d=document.getElementById('desc'),cur='loop',st=1;
+function load(){f.src=cur+'.html'+(st>1?'?stage='+st:'');d.innerHTML=D[cur]+' <a href="https://claude.ai/artifact/HPiQLpP9hzPDRSuitG6kQE" target="_blank" rel="noopener">企画レポート</a>';bs.forEach(function(b){b.classList.toggle('on',b.dataset.g===cur)});ss.forEach(function(b){b.classList.toggle('on',+b.dataset.s===st)});}
+bs.forEach(function(b){b.onclick=function(){cur=b.dataset.g;st=1;load()}});ss.forEach(function(b){b.onclick=function(){st=+b.dataset.s;load()}});load();
+document.getElementById('info').onclick=function(){d.classList.toggle('open');this.classList.toggle('on')};
+</script>
+</body></html>
