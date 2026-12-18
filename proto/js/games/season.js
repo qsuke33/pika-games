@@ -207,7 +207,7 @@
       if (st === 12) return [{ text: T({ ja: '花の橋と池。すきまで切りかえよう', en: 'Bridge then pond: switch on the one-tile gap' }), icon: fb }];
       if (st === 13) return [{ text: T({ ja: '花の橋・キノコ・つたの組み合わせ', en: 'Flower bridges, mushrooms and vines' }), icon: sc('autumn') }];
       if (st === 14) return [{ text: T({ ja: '雪のかべで折り返し、滝とつたで上へ', en: 'Turn at the snow wall, then up past the falls' }), icon: sc('winter') }];
-      return [{ text: T({ ja: '最後の面：ぜんぶのしかけを、速めのコロで', en: 'Last stage: every trick, with a faster Koro' }), icon: sc('spring') }];
+      return [{ text: T({ ja: '最後の面：コロが少し速い！', en: 'Last stage: every trick, with a faster Koro' }), icon: sc('spring') }];
     },
     setup: function (E) { this.init(E); this.setupStage(E); },
     init: function () { S = { lives: 3 }; },
