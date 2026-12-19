@@ -181,8 +181,8 @@
   E.run({
     id: 'season', emoji: '🍂', STAGES: 15, tapStart: true,
     name: { ja: 'きせつスイッチ', en: 'Season Switch' },
-    howto: { ja: 'ハリネズミのコロは自分で歩きます。あなたは下のボタンで季節を切りかえるだけ。<br>季節が変わると、池が凍ったり、つたが伸びたりします。コロの頭の上に出るマークがヒント。<br>コロを巣穴まで連れて帰ろう！ どんぐりを集めると星が増えます。',
-             en: 'Koro the hedgehog walks on its own. All you do is switch the season with the buttons below.<br>Seasons freeze ponds, grow vines and more. Watch the hint bubble above Koro.<br>Get Koro home! Acorns earn extra stars.' },
+    howto: { ja: 'ハリネズミのコロは自分で歩きます。あなたは下のボタンで季節を切りかえるだけ。<br>季節が変わると、池が凍ったり、つたが伸びたりします。最初の2面だけ、コロの頭の上のマークが次にする季節を教えてくれます。<br>コロを巣穴まで連れて帰ろう！ どんぐりを集めると星が増えます。',
+             en: 'Koro the hedgehog walks on its own. All you do is switch the season with the buttons below.<br>Seasons freeze ponds, grow vines and more. In the first two stages, a bubble above Koro shows the season to pick.<br>Get Koro home! Acorns earn extra stars.' },
     newItems: function (E) {
       var st = E.stage, sc = function (id) { return function (c, x, y) { dot(c, x, y, SEASONS[SI[id]].col); }; };
       if (st === 1) return [
@@ -191,7 +191,8 @@
       if (st === 2) return [{ text: T({ ja: '春：つたが伸びて、登れる', en: 'Spring: vines grow and can be climbed' }), icon: sc('spring') },
         { text: T({ ja: 'つたの上で冬→つたが枯れて落ちる', en: 'Switch to winter on a vine and it withers' }), icon: sc('winter') }];
       if (st === 3) return [{ text: T({ ja: '夏：池が干上がり、底を歩ける', en: 'Summer: ponds dry up (and vines grow)' }), icon: sc('summer') },
-        { text: T({ ja: '干上がった池で冬→氷で押し上げ', en: 'Freeze a dry pond to be pushed up by the ice' }), icon: sc('winter') }];
+        { text: T({ ja: '干上がった池で冬→氷で押し上げ', en: 'Freeze a dry pond to be pushed up by the ice' }), icon: sc('winter') },
+        { text: T({ ja: 'ここからは頭の上のマークなし', en: 'No more hint bubble from here' }), icon: function (c, x, y) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 9, 0, 6.283); c.fill(); c.strokeStyle = '#e03131'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 7, y - 7); c.lineTo(x + 7, y + 7); c.stroke(); } }];
       if (st === 4) return [{ text: T({ ja: '秋：落ち葉で高い所からも着地OK', en: 'Autumn: leaf piles cushion big drops' }), icon: sc('autumn') },
         { text: T({ ja: '滝：夏だけ通れる（ほかは押し戻す）', en: 'Waterfall: passable only in summer' }), icon: function (c, x, y) { c.fillStyle = '#4dabf7'; c.fillRect(x - 5, y - 10, 10, 20); } }];
       if (st === 5) return [{ text: T({ ja: '4つの季節をぜんぶ使う', en: 'All four seasons at once' }), icon: sc('autumn') }];
@@ -312,7 +313,7 @@
       ACORNS.forEach(function (a, i) { if (!S.got[i]) acorn(c, (a.c + 0.5) * TS, OY + a.r * TS + 18 + Math.sin(E.t * 3 + i) * 2); });
       if (!(w.mode === 'hurt' && w.t < 0.9)) koro(c, w.x * TS, OY + w.y * TS + TS, w, se);
       // ヒントの吹き出し
-      var nd = E.state === 'play' ? needAhead() : null;
+      var nd = E.state === 'play' && E.stage <= 2 ? needAhead() : null; // 頭の上のマークは1・2面だけ
       if (nd) {
         var bx = w.x * TS, by = OY + w.y * TS - 26 + Math.sin(E.t * 8) * 2, ns = SEASONS[SI[nd]];
         c.fillStyle = '#fff'; c.beginPath(); c.arc(bx, by, 17, 0, 6.283); c.fill(); c.beginPath(); c.moveTo(bx - 5, by + 14); c.lineTo(bx + 5, by + 14); c.lineTo(bx, by + 23); c.fill();
