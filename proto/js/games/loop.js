@@ -222,7 +222,7 @@
       if (st === 11) return [{ text: T({ ja: '青いレーザー：青のスイッチで止まる', en: 'Blue laser: stopped by the blue switch' }), icon: cLaserIc },
         { text: T({ ja: '赤は停止ボタン、青は青のスイッチで止まる', en: 'Red: stop button. Blue: the blue switch' }), icon: laserIc }];
       if (st === 12) return [{ text: T({ ja: 'ワープが2つ。行き先を点線で確かめよう', en: 'Two warps. Follow the dotted lines' }), icon: warpIc }];
-      if (st === 13) return [{ text: T({ ja: 'タイマー床・ロボ・レーザーの組み合わせ', en: 'Timer plate, bot and laser together' }), icon: function (c, x, y) { drawPlate(c, x, y, { col: YELLOW, timer: true }, false, 0.7); } }];
+      if (st === 13) return [{ text: T({ ja: 'タイマー床・ロボ・レーザー', en: 'Timer plate, bot and laser together' }), icon: function (c, x, y) { drawPlate(c, x, y, { col: YELLOW, timer: true }, false, 0.7); } }];
       if (st === 14) return [{ text: T({ ja: '宝石2つ・青いレーザー・ワープ', en: 'Two gems, blue laser and a warp' }), icon: cLaserIc }];
       return [{ text: T({ ja: '最後の面：4人で、すべてのしかけを', en: 'Last stage: four selves, every trick' }), icon: laserIc }];
     },
