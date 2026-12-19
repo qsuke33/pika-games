@@ -74,7 +74,7 @@
       doors: [{ id: 'A', x: 100, y: 210, w: 60, h: 18, need: ['P1'], col: BLUE }],
       plates: [{ id: 'P1', x: 90, y: 480, col: BLUE }],
       warps: [{ ax: 330, ay: 500, bx: 320, by: 262 }],
-      lasers: [{ x: 24, y: 250, x2: 200, dir: 1, stop: { x: 54, y: 300 } }],
+      lasers: [{ x: 24, y: 250, x2: 200, dir: 1, stop: { x: 54, y: 296, lab: 'r' } }],
       goal: { ja: 'ワープの先にレーザー。扉はスイッチで開く', en: 'A laser past the warp, and a switch door' },
       hints: [{ ja: 'スイッチ係・レーザー係・宝石係の3人で', en: 'Three roles: switch, laser, gem' }, { ja: '1人目はスイッチ、2人目はワープして停止ボタン、3人目が宝石へ', en: 'Self 1 switch, self 2 warps to the stop button, self 3 gem' }] },
     { loop: 7, par: 4, start: { x: 210, y: 568 }, gem: { x: 210, y: 165 },
@@ -82,7 +82,7 @@
       doors: [{ id: 'B', x: 180, y: 300, w: 60, h: 18, need: ['P2', 'P3'], col: ORANGE }],
       plates: [{ id: 'P2', x: 70, y: 400, col: ORANGE }, { id: 'P3', x: 350, y: 400, col: ORANGE }],
       robot: { y: 480, x0: 40, x1: 380, sx: 60, dir: 1, speed: 110 },
-      lasers: [{ x: 24, y: 215, x2: 396, dir: 1, stop: { x: 54, y: 268 } }],
+      lasers: [{ x: 24, y: 215, x2: 396, dir: 1, stop: { x: 54, y: 268, lab: 'r' } }],
       goal: { ja: '最終面：ロボ・2つのスイッチ・レーザー', en: 'Final: bot, two switches and a laser' },
       hints: [{ ja: 'スイッチ2人・停止ボタン1人・宝石1人の4人リレー', en: 'A relay of four: two switches, stop button, gem' }, { ja: '1人目・2人目がスイッチ、3人目は扉をぬけて停止ボタン、4人目が宝石へ', en: 'Selves 1-2 switches, self 3 goes through to the stop button, self 4 gem' }] },
     { loop: 6, par: 3, start: { x: 210, y: 568 }, gem: { x: 330, y: 190 },
@@ -97,7 +97,7 @@
       doors: [{ id: 'B', x: 60, y: 230, w: 60, h: 18, need: ['P2'], col: ORANGE }],
       plates: [{ id: 'P2', x: 330, y: 190, col: ORANGE }],
       warps: [{ ax: 90, ay: 500, bx: 330, by: 262 }, { ax: 330, ay: 500, bx: 90, by: 270 }],
-      lasers: [{ x: 24, y: 175, x2: 200, dir: 1, stop: { x: 48, y: 278 } }],
+      lasers: [{ x: 24, y: 175, x2: 200, dir: 1, stop: { x: 48, y: 276, lab: 'r' } }],
       goal: { ja: 'ワープが2つ。どちらがどこへ飛ぶかな？', en: 'Two warps. Which goes where?' },
       hints: [{ ja: '左のワープは右の部屋へ、右のワープは左の部屋へ', en: 'The left warp goes right, the right warp goes left' }, { ja: '1人目は左のワープ→スイッチ、2人目は右のワープ→停止ボタン、3人目が宝石へ', en: 'Self 1 left warp to the switch, self 2 right warp to the stop button, self 3 gem' }] },
     { loop: 6, par: 3, start: { x: 210, y: 568 }, gem: { x: 90, y: 160 }, timer: 1.6,
@@ -189,7 +189,7 @@
   function addStops() { // 赤いレーザーの停止ボタンを床スイッチとして足す（1回だけ）
     L.lasers.forEach(function (z, i) {
       if (!z.stop || z.sid) return;
-      z.sid = 'L' + i; L.plates.push({ id: z.sid, x: z.stop.x, y: z.stop.y, col: RED, stop: true, laser: z });
+      z.sid = 'L' + i; L.plates.push({ id: z.sid, x: z.stop.x, y: z.stop.y, col: RED, stop: true, lab: z.stop.lab, laser: z });
     });
   }
   function stars(n) { return n <= L.par ? 3 : n <= L.par + 2 ? 2 : 1; }
@@ -476,7 +476,7 @@
     c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, 3, 24, 16, 0, 0, 6.283); c.fill();
     c.fillStyle = on ? p.col : '#8d8a83'; c.beginPath(); c.ellipse(0, on ? 2 : 0, 21, 14, 0, 0, 6.283); c.fill();
     c.strokeStyle = p.col; c.lineWidth = 3; c.stroke();
-    if (p.stop) { c.fillStyle = on ? '#fff' : RED; c.fillRect(-6, on ? -3 : -5, 12, 9); if (s === 1) E.outlined(c, T({ ja: '停止', en: 'STOP' }), 0, 28, 12, RED); }
+    if (p.stop) { c.fillStyle = on ? '#fff' : RED; c.fillRect(-6, on ? -3 : -5, 12, 9); if (s === 1) { var lb = T({ ja: '停止', en: 'STOP' }); if (p.lab === 'r') E.outlined(c, lb, 27, 1, 12, RED, 'left'); else E.outlined(c, lb, 0, 28, 12, RED); } }
     if (p.timer) { c.strokeStyle = on ? '#fff' : '#5c4a00'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, -1, 8, 0, 6.283); c.moveTo(0, -1); c.lineTo(0, -6); c.moveTo(0, -1); c.lineTo(4, 1); c.stroke(); }
     if (on) { c.globalAlpha = 0.35 + 0.2 * Math.sin(E.t * 10); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(0, 2, 14, 8, 0, 0, 6.283); c.fill(); c.globalAlpha = 1; }
     c.restore();
