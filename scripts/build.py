@@ -35,9 +35,9 @@ GAMES = [
     ("press", "🔨", {"ja": "ペシャンコ工場", "en": "Scrap Squash"},
      {"ja": "流れてくるスクラップをタップでプレス！ つぶした材料のブロックで、ロボットから要塞ロボまで10ステージ。逆走ベルトや？箱にも注意。", "en": "Tap to crush the scrap on the belt! Build 10 machines, from a robot to a fortress bot. Watch for bombs and reversing belts."}),
     ("loop", "🔁", {"ja": "ジブンリレー", "en": "Self Relay"},
-     {"ja": "数秒のループをくり返し、前の回の「過去の自分」と協力するパズル。過去の自分にスイッチを踏ませて、今の自分が宝石へ。レーザーやワープも登場する全10ステージ。", "en": "A puzzle where you team up with your past selves. Each loop replays your earlier moves — let a past you hold the switch while the present you grabs the gem. Lasers and warps join in over 10 stages."}),
+     {"ja": "数秒のループをくり返し、前の回の「過去の自分」と協力するパズル。過去の自分にスイッチを踏ませて、今の自分が宝石へ。レーザーやワープも登場する全15ステージ。", "en": "A puzzle where you team up with your past selves. Each loop replays your earlier moves — let a past you hold the switch while the present you grabs the gem. Lasers and warps join in over 15 stages."}),
     ("season", "🍂", {"ja": "きせつスイッチ", "en": "Season Switch"},
-     {"ja": "ハリネズミのコロは自分で歩く。季節を切りかえて池を凍らせ、つたを伸ばし、落ち葉やキノコで道を作って巣穴まで導こう。全10ステージ。", "en": "Koro the hedgehog walks on its own. Switch the seasons to freeze ponds, grow vines and pile up leaves and mushrooms to guide it home. 10 stages."}),
+     {"ja": "ハリネズミのコロは自分で歩く。季節を切りかえて池を凍らせ、つたを伸ばし、落ち葉やキノコで道を作って巣穴まで導こう。全15ステージ。", "en": "Koro the hedgehog walks on its own. Switch the seasons to freeze ponds, grow vines and pile up leaves and mushrooms to guide it home. 15 stages."}),
 ]
 BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "5acc8ae70fee4fbda4fb04f641d2e52f"}\'></script>'
 e = html.escape

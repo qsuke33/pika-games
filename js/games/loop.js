@@ -52,9 +52,9 @@
     { loop: 6, par: 2, start: { x: 210, y: 568 }, gem: { x: 210, y: 200 },
       walls: hwall(360, [[150, 270]]),
       doors: [], plates: [],
-      lasers: [{ x: 150, y: 369, x2: 270, dir: 1 }],
+      lasers: [{ x: 150, y: 369, x2: 270, dir: 1, stop: { x: 164, y: 401, lab: 'r' } }],
       goal: { ja: 'レーザーにさわるとやり直し。止める方法は…？', en: 'Lasers reset the loop. How to stop one…?' },
-      hints: [{ ja: 'レーザーの発射口の前に立つと、レーザーが止まる', en: 'Stand in front of the emitter to stop the laser' }, { ja: '1人目は発射口（左はし）の前で待ち、2人目が宝石へ', en: 'Self 1 waits at the emitter (left end), self 2 gets the gem' }] },
+      hints: [{ ja: '赤い停止ボタンに乗っている間、レーザーが止まる', en: 'The laser stops while someone is on the red stop button' }, { ja: '1人目は停止ボタンの上で待ち、2人目が宝石へ', en: 'Self 1 waits on the stop button, self 2 gets the gem' }] },
     { loop: 6, par: 2, start: { x: 210, y: 568 }, gem: { x: 130, y: 160 },
       walls: hwall(300, []).concat(hwall(210, [[100, 160], [200, 396]])).concat([{ x: 200, y: 118, w: 18, h: 110 }]),
       doors: [{ id: 'A', x: 100, y: 210, w: 60, h: 18, need: ['P1'], col: BLUE }],
@@ -70,21 +70,61 @@
       goal: { ja: '宝石が2つ。同じ回に両方とればクリア', en: 'Two gems: grab both in the same loop' },
       hints: [{ ja: '過去の自分がとった宝石も数に入る。1人が2つのスイッチを順に押してもいい', en: 'Gems grabbed by past selves count. One self can hold two switches in turn' }, { ja: '1人目は青→途中でオレンジへ移動。2人目は左の宝石、3人目は右の宝石', en: 'Self 1: blue, then move to orange. Self 2 left gem, self 3 right gem' }] },
     { loop: 6, par: 3, start: { x: 210, y: 568 }, gem: { x: 130, y: 160 },
-      walls: hwall(300, []).concat(hwall(210, [[100, 160], [200, 396]])).concat([{ x: 200, y: 118, w: 18, h: 110 }]),
+      walls: hwall(330, []).concat(hwall(210, [[100, 160], [200, 396]])).concat([{ x: 200, y: 118, w: 18, h: 110 }]),
       doors: [{ id: 'A', x: 100, y: 210, w: 60, h: 18, need: ['P1'], col: BLUE }],
       plates: [{ id: 'P1', x: 90, y: 480, col: BLUE }],
       warps: [{ ax: 330, ay: 500, bx: 320, by: 262 }],
-      lasers: [{ x: 24, y: 250, x2: 200, dir: 1 }],
+      lasers: [{ x: 24, y: 250, x2: 200, dir: 1, stop: { x: 46, y: 282, lab: 'r' } }],
       goal: { ja: 'ワープの先にレーザー。扉はスイッチで開く', en: 'A laser past the warp, and a switch door' },
-      hints: [{ ja: 'スイッチ係・レーザー係・宝石係の3人で', en: 'Three roles: switch, laser, gem' }, { ja: '1人目はスイッチ、2人目はワープして発射口の前、3人目が宝石へ', en: 'Self 1 switch, self 2 warps to the emitter, self 3 gem' }] },
+      hints: [{ ja: 'スイッチ係・レーザー係・宝石係の3人で', en: 'Three roles: switch, laser, gem' }, { ja: '1人目はスイッチ、2人目はワープして停止ボタン、3人目が宝石へ', en: 'Self 1 switch, self 2 warps to the stop button, self 3 gem' }] },
     { loop: 7, par: 4, start: { x: 210, y: 568 }, gem: { x: 210, y: 165 },
       walls: hwall(300, [[180, 240]]),
       doors: [{ id: 'B', x: 180, y: 300, w: 60, h: 18, need: ['P2', 'P3'], col: ORANGE }],
       plates: [{ id: 'P2', x: 70, y: 400, col: ORANGE }, { id: 'P3', x: 350, y: 400, col: ORANGE }],
       robot: { y: 480, x0: 40, x1: 380, sx: 60, dir: 1, speed: 110 },
-      lasers: [{ x: 24, y: 225, x2: 396, dir: 1 }],
+      lasers: [{ x: 24, y: 215, x2: 396, dir: 1, stop: { x: 46, y: 247, lab: 'r' } }],
       goal: { ja: '最終面：ロボ・2つのスイッチ・レーザー', en: 'Final: bot, two switches and a laser' },
-      hints: [{ ja: 'スイッチ2人・レーザー係1人・宝石1人の4人リレー', en: 'A relay of four: two switches, laser, gem' }, { ja: '1人目・2人目がスイッチ、3人目は扉をぬけて発射口の前、4人目が宝石へ', en: 'Selves 1-2 switches, self 3 blocks the emitter, self 4 gem' }] }
+      hints: [{ ja: 'スイッチ2人・停止ボタン1人・宝石1人の4人リレー', en: 'A relay of four: two switches, stop button, gem' }, { ja: '1人目・2人目がスイッチ、3人目は扉をぬけて停止ボタン、4人目が宝石へ', en: 'Selves 1-2 switches, self 3 goes through to the stop button, self 4 gem' }] },
+    { loop: 6, par: 3, start: { x: 210, y: 568 }, gem: { x: 330, y: 190 },
+      walls: hwall(450, [[180, 240]]).concat(hwall(290, [[300, 360]])),
+      doors: [{ id: 'B', x: 300, y: 290, w: 60, h: 18, need: ['P2'], col: ORANGE }],
+      plates: [{ id: 'P1', x: 70, y: 530, col: BLUE }, { id: 'P2', x: 90, y: 370, col: ORANGE }],
+      lasers: [{ x: 180, y: 459, x2: 240, dir: 1, need: ['P1'], col: BLUE }],
+      goal: { ja: '青いレーザーは、青のスイッチで止まる', en: 'The blue laser stops with the blue switch' },
+      hints: [{ ja: 'レーザーは青、扉はオレンジ。スイッチ係が2人いる', en: 'Blue for the laser, orange for the door: two switch holders' }, { ja: '1人目は青、2人目はオレンジのスイッチ。3人目が宝石へ', en: 'Self 1 blue, self 2 orange, self 3 gem' }] },
+    { loop: 6, par: 3, start: { x: 210, y: 568 }, gem: { x: 150, y: 140 },
+      walls: hwall(330, []).concat(hwall(230, [[60, 120], [200, 396]])).concat([{ x: 201, y: 118, w: 18, h: 212 }]),
+      doors: [{ id: 'B', x: 60, y: 230, w: 60, h: 18, need: ['P2'], col: ORANGE }],
+      plates: [{ id: 'P2', x: 330, y: 190, col: ORANGE }],
+      warps: [{ ax: 90, ay: 500, bx: 330, by: 262 }, { ax: 330, ay: 500, bx: 150, by: 290 }],
+      lasers: [{ x: 24, y: 175, x2: 200, dir: 1, stop: { x: 46, y: 207, lab: 'r' } }],
+      goal: { ja: 'ワープが2つ。どちらがどこへ飛ぶかな？', en: 'Two warps. Which goes where?' },
+      hints: [{ ja: '左のワープは右の部屋へ、右のワープは左の部屋へ', en: 'The left warp goes right, the right warp goes left' }, { ja: '1人目は左のワープ→スイッチ、2人目は右のワープ→扉をぬけて停止ボタン、3人目が宝石へ', en: 'Self 1 left warp to the switch, self 2 right warp through the door to the stop button, self 3 gem' }] },
+    { loop: 6, par: 3, start: { x: 210, y: 568 }, gem: { x: 90, y: 160 }, timer: 1.6,
+      walls: hwall(290, [[280, 336]]).concat([{ x: 110, y: 380, w: 150, h: 18 }]),
+      doors: [{ id: 'T', x: 280, y: 290, w: 56, h: 18, need: ['T1'], col: YELLOW, timer: true }],
+      plates: [{ id: 'T1', x: 64, y: 560, col: YELLOW, timer: true }],
+      robot: { y: 440, x0: 40, x1: 380, sx: 60, dir: 1, speed: 140 },
+      lasers: [{ x: 396, y: 200, x2: 24, dir: -1, stop: { x: 374, y: 232, lab: 'l' } }],
+      goal: { ja: '扉が開くのは1.6秒。その間に2人通れるかな？', en: 'The door opens for 1.6s. Can two get through?' },
+      hints: [{ ja: '扉の先にレーザー。停止ボタン係と宝石係の2人が一緒に通る', en: 'Past the door, one self takes the stop button and one gets the gem' }, { ja: '1人目は少し待ってから黄色の床。2人目と3人目はロボをよけて扉の前で待つ', en: 'Self 1 waits, then steps on yellow. Selves 2 and 3 dodge the bot and wait at the door' }] },
+    { loop: 6, par: 3, start: { x: 210, y: 568 }, gems: [{ x: 90, y: 160 }, { x: 330, y: 150 }],
+      walls: hwall(300, [[60, 120]]).concat([{ x: 201, y: 118, w: 18, h: 182 }, { x: 219, y: 210, w: 81, h: 18 }, { x: 360, y: 210, w: 36, h: 18 }]),
+      doors: [{ id: 'B', x: 300, y: 210, w: 60, h: 18, need: ['P2'], col: ORANGE }],
+      plates: [{ id: 'P1', x: 150, y: 470, col: BLUE }, { id: 'P2', x: 160, y: 200, col: ORANGE }],
+      warps: [{ ax: 330, ay: 500, bx: 330, by: 262 }],
+      lasers: [{ x: 60, y: 309, x2: 120, dir: 1, need: ['P1'], col: BLUE }],
+      goal: { ja: '宝石が2つ。左は青いレーザー、右はワープの先', en: 'Two gems: left past the blue laser, right past the warp' },
+      hints: [{ ja: '右の部屋のオレンジの扉は、左の部屋のスイッチで開く', en: 'The orange door on the right opens from the switch on the left' }, { ja: '1人目は青、2人目は左の宝石→オレンジ、3人目はワープして右の宝石へ', en: 'Self 1 blue, self 2 left gem then orange, self 3 warps to the right gem' }] },
+    { loop: 7, par: 4, start: { x: 210, y: 568 }, gem: { x: 100, y: 160 },
+      walls: hwall(300, [[180, 240]]).concat([{ x: 300, y: 118, w: 18, h: 182 }]),
+      doors: [{ id: 'B', x: 180, y: 300, w: 60, h: 18, need: ['P2', 'P3'], col: ORANGE }],
+      plates: [{ id: 'P1', x: 357, y: 170, col: BLUE }, { id: 'P2', x: 70, y: 400, col: ORANGE }, { id: 'P3', x: 350, y: 400, col: ORANGE }],
+      warps: [{ ax: 372, ay: 582, bx: 357, by: 262 }],
+      robot: { y: 480, x0: 40, x1: 380, sx: 370, dir: -1, speed: 120 },
+      lasers: [{ x: 24, y: 230, x2: 300, dir: 1, need: ['P1'], col: BLUE }],
+      goal: { ja: '最後の面：ワープ・ロボ・2つのスイッチ・青いレーザー', en: 'Last stage: warp, bot, two switches and a blue laser' },
+      hints: [{ ja: 'オレンジ2人・青1人・宝石1人の4人リレー', en: 'A relay of four: two orange, one blue, one gem' }, { ja: '1人目・2人目はロボをよけてオレンジ、3人目はワープして青、4人目が扉をぬけて宝石へ', en: 'Selves 1-2 dodge to orange, self 3 warps to blue, self 4 goes through to the gem' }] }
   ];
   var L, NSTEP, MAXSELF;
   var BTN_HINT = { x: 362, y: 616, w: 46, h: 34 }, BTN_UNDO = { x: 16, y: 656, w: 150, h: 50 }, BTN_RETRY = { x: 254, y: 656, w: 150, h: 50 };
@@ -133,7 +173,9 @@
   }
   function beamEnd(z) { // レーザーの届く先：最初にさえぎる過去の自分で止まる
     var end = z.x2, mx = z.x + z.dir * 14;
-    if (bodies().some(function (b) { return Math.hypot(b.x - mx, b.y - z.y) < 30; })) return z.x; // 発射口の前に立つと止まる
+    if (z.need) { if (z.need.every(function (id) { return S.press[id]; })) return z.x; } // 色つきレーザー：同じ色のスイッチで止まる（前に立っても止まらない）
+    else if (z.stop) { if (S.press[z.sid]) return z.x; } // 赤いレーザー：一段下の停止ボタンに乗っている間は止まる
+    else if (bodies().some(function (b) { return Math.hypot(b.x - mx, b.y - z.y) < 30; })) return z.x; // （停止ボタンのない形）発射口の前に立つと止まる
     S.ghosts.forEach(function (g) { var p = ghostPos(g); if (Math.abs(p[1] - z.y) < R && (p[0] - z.x) * z.dir > 0 && (end - p[0]) * z.dir > 0) end = p[0] - z.dir * (R - 2); });
     return end;
   }
@@ -144,10 +186,16 @@
     }
     return false;
   }
+  function addStops() { // 赤いレーザーの停止ボタンを床スイッチとして足す（1回だけ）
+    L.lasers.forEach(function (z, i) {
+      if (!z.stop || z.sid) return;
+      z.sid = 'L' + i; L.plates.push({ id: z.sid, x: z.stop.x, y: z.stop.y, col: RED, stop: true, lab: z.stop.lab, laser: z });
+    });
+  }
   function stars(n) { return n <= L.par ? 3 : n <= L.par + 2 ? 2 : 1; }
 
   E.run({
-    id: 'loop', emoji: '🔁', STAGES: 10, tapStart: true,
+    id: 'loop', emoji: '🔁', STAGES: 15, tapStart: true,
     name: { ja: 'ジブンリレー', en: 'Self Relay' },
     howto: { ja: '数秒のループをくり返す。前の回の「過去の自分」は、同じ動きをもう一度くり返します。<br>過去の自分にスイッチを踏ませておき、そのすきに今の自分が先へ進もう。<br>画面をなぞると、なぞった分だけ動きます。少ない人数で宝石をとるほど星が増える！',
              en: 'Time loops every few seconds. Your past selves replay exactly what you did.<br>Leave a past self on a switch, then slip through the door yourself.<br>Drag anywhere to move. Grab the gem with as few selves as you can!' },
@@ -165,16 +213,23 @@
       var laserIc = function (c, x, y) { c.strokeStyle = RED; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 14, y); c.lineTo(x + 14, y); c.stroke(); c.fillStyle = '#495057'; c.fillRect(x - 16, y - 7, 6, 14); };
       var warpIc = function (c, x, y) { c.fillStyle = '#3b2f7a'; c.beginPath(); c.arc(x, y, 11, 0, 6.283); c.fill(); c.strokeStyle = PURPLE; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 6, 0, 4.5); c.stroke(); };
       if (st === 6) return [{ text: T({ ja: 'レーザー：さわるとやり直し', en: 'Laser: touching it resets the loop' }), icon: laserIc },
-        { text: T({ ja: '発射口の前に立つと、レーザーが止まる', en: 'Stand at the emitter to stop the laser' }), icon: function (c, x, y) { drawBot(c, x, y, 1, 0, -1, 0.7, false); } }];
+        { text: T({ ja: '赤い停止ボタンに乗ると止まる', en: 'Step on the red stop button to stop the laser' }), icon: function (c, x, y) { drawPlate(c, x, y, { col: RED, stop: true }, false, 0.7); } }];
       if (st === 7) return [{ text: T({ ja: 'ワープ：紫の穴から出口へ飛ぶ', en: 'Warp: the purple hole sends you to its exit' }), icon: warpIc }];
       if (st === 8) return [{ text: T({ ja: '宝石2つ：同じ回に両方とればクリア', en: 'Two gems: both in the same loop' }), icon: function (c, x, y) { c.fillStyle = '#38d9a9'; [-7, 7].forEach(function (o) { c.beginPath(); c.moveTo(x + o, y - 9); c.lineTo(x + o + 6, y - 2); c.lineTo(x + o, y + 9); c.lineTo(x + o - 6, y - 2); c.closePath(); c.fill(); }); } }];
       if (st === 9) return [{ text: T({ ja: 'ワープとレーザーの組み合わせ', en: 'Warps and lasers together' }), icon: warpIc }];
-      return [{ text: T({ ja: '最終面：ロボ・スイッチ・レーザーぜんぶ', en: 'Final: bot, switches and laser' }), icon: laserIc }];
+      if (st === 10) return [{ text: T({ ja: '最終面：ロボ・スイッチ・レーザーぜんぶ', en: 'Final: bot, switches and laser' }), icon: laserIc }];
+      var cLaserIc = function (c, x, y) { c.strokeStyle = RED; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 4, y); c.lineTo(x + 16, y); c.stroke(); c.fillStyle = BLUE; c.fillRect(x - 16, y - 7, 8, 14); drawPlate(c, x - 1, y + 10, { col: BLUE }, false, 0.35); };
+      if (st === 11) return [{ text: T({ ja: '青いレーザー：青のスイッチで止まる', en: 'Blue laser: stopped by the blue switch' }), icon: cLaserIc },
+        { text: T({ ja: '赤は停止ボタン、青は青のスイッチで止まる', en: 'Red: stop button. Blue: the blue switch' }), icon: laserIc }];
+      if (st === 12) return [{ text: T({ ja: 'ワープが2つ。行き先を点線で確かめよう', en: 'Two warps. Follow the dotted lines' }), icon: warpIc }];
+      if (st === 13) return [{ text: T({ ja: 'タイマー床・ロボ・レーザー', en: 'Timer plate, bot and laser together' }), icon: function (c, x, y) { drawPlate(c, x, y, { col: YELLOW, timer: true }, false, 0.7); } }];
+      if (st === 14) return [{ text: T({ ja: '宝石2つ・青いレーザー・ワープ', en: 'Two gems, blue laser and a warp' }), icon: cLaserIc }];
+      return [{ text: T({ ja: '最後の面：4人で、すべてのしかけを', en: 'Last stage: four selves, every trick' }), icon: laserIc }];
     },
     setup: function (E) { this.init(E); this.setupStage(E); },
     init: function () { S = { ghosts: [], won: false }; L = LEVELS[0]; L.gems = L.gems || [L.gem]; L.lasers = L.lasers || []; L.warps = L.warps || []; },
     setupStage: function (E) {
-      L = LEVELS[(E.stage || 1) - 1]; L.gems = L.gems || [L.gem]; L.gem = L.gems[L.gems.length - 1]; L.lasers = L.lasers || []; L.warps = L.warps || []; NSTEP = Math.round(L.loop / STEP); MAXSELF = L.par + 5;
+      L = LEVELS[(E.stage || 1) - 1]; L.gems = L.gems || [L.gem]; L.gem = L.gems[L.gems.length - 1]; L.lasers = L.lasers || []; L.warps = L.warps || []; addStops(); NSTEP = Math.round(L.loop / STEP); MAXSELF = L.par + 5;
       S.ghosts = []; S.won = false; S.hint = 0; S.acc = 0; S.celebrate = 0; newLoop();
     },
     goalText: function () { return T({ ja: '過去の自分と宝石をとれ！（目標' + L.par + '人）', en: 'Get the gem with your past selves! (par ' + L.par + ')' }); },
@@ -295,6 +350,11 @@
       c.strokeStyle = 'rgba(80,60,160,.35)'; c.lineWidth = 3; c.setLineDash([6, 6]); c.beginPath(); c.arc(L.start.x, L.start.y, 22, 0, 6.283); c.stroke(); c.setLineDash([]);
       E.outlined(c, 'START', L.start.x, L.start.y + 30, 11, '#b197fc');
       // スイッチ
+      L.plates.forEach(function (p) {
+        if (!p.stop) return; var z = p.laser, ex = z.x + z.dir * 4; // 停止ボタンと発射口を点線でつなぐ
+        c.strokeStyle = RED; c.globalAlpha = S.press[p.id] ? 0.8 : 0.45; c.lineWidth = 2; c.setLineDash([4, 5]);
+        c.beginPath(); c.moveTo(p.x, p.y - 14); c.lineTo(p.x, z.y + 12); c.lineTo(ex, z.y + 12); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+      });
       L.plates.forEach(function (p) { drawPlate(c, p.x, p.y, p, !!S.press[p.id] || (p.timer && S.timerLeft > 0), 1); });
       // ワープ（入口→出口を点線で結ぶ）
       L.warps.forEach(function (wp) {
@@ -322,9 +382,12 @@
       // レーザー（過去の自分でさえぎられる）
       L.lasers.forEach(function (z) {
         var e = S.phase === 'run' || S.phase === 'won' ? beamEnd(z) : z.x2, fl = 0.7 + 0.3 * Math.sin(E.t * 20);
+        if ((z.need || z.stop) && e === z.x) { c.strokeStyle = z.col; c.globalAlpha = 0.35; c.lineWidth = 2; c.setLineDash([4, 6]); c.beginPath(); c.moveTo(z.x, z.y); c.lineTo(z.x2, z.y); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
         c.strokeStyle = 'rgba(255,45,85,.25)'; c.lineWidth = 10; c.beginPath(); c.moveTo(z.x, z.y); c.lineTo(e, z.y); c.stroke();
         c.globalAlpha = fl; c.strokeStyle = RED; c.lineWidth = 3; c.beginPath(); c.moveTo(z.x, z.y); c.lineTo(e, z.y); c.stroke(); c.globalAlpha = 1;
-        c.fillStyle = '#495057'; c.fillRect(z.x - (z.dir > 0 ? 2 : 10), z.y - 9, 12, 18); c.fillStyle = RED; c.beginPath(); c.arc(z.x + z.dir * 4, z.y, 3.5, 0, 6.283); c.fill();
+        c.fillStyle = z.need ? z.col : '#495057'; c.fillRect(z.x - (z.dir > 0 ? 2 : 10), z.y - 9, 12, 18);
+        if (z.need) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(z.x - (z.dir > 0 ? 2 : 10), z.y - 9, 12, 18); }
+        c.fillStyle = RED; c.beginPath(); c.arc(z.x + z.dir * 4, z.y, 3.5, 0, 6.283); c.fill();
         if (e !== z.x2) { c.fillStyle = '#fff'; c.globalAlpha = fl; c.beginPath(); c.arc(e, z.y, 5, 0, 6.283); c.fill(); c.globalAlpha = 1; }
       });
       // 扉（左右にスライド）
@@ -413,6 +476,7 @@
     c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, 3, 24, 16, 0, 0, 6.283); c.fill();
     c.fillStyle = on ? p.col : '#8d8a83'; c.beginPath(); c.ellipse(0, on ? 2 : 0, 21, 14, 0, 0, 6.283); c.fill();
     c.strokeStyle = p.col; c.lineWidth = 3; c.stroke();
+    if (p.stop) { c.fillStyle = on ? '#fff' : RED; c.fillRect(-6, on ? -3 : -5, 12, 9); if (s === 1) { var lb = T({ ja: '停止', en: 'STOP' }); if (p.lab === 'r') E.outlined(c, lb, 27, 1, 12, RED, 'left'); else if (p.lab === 'l') E.outlined(c, lb, -27, 1, 12, RED, 'right'); else E.outlined(c, lb, 0, 28, 12, RED); } }
     if (p.timer) { c.strokeStyle = on ? '#fff' : '#5c4a00'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, -1, 8, 0, 6.283); c.moveTo(0, -1); c.lineTo(0, -6); c.moveTo(0, -1); c.lineTo(4, 1); c.stroke(); }
     if (on) { c.globalAlpha = 0.35 + 0.2 * Math.sin(E.t * 10); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(0, 2, 14, 8, 0, 0, 6.283); c.fill(); c.globalAlpha = 1; }
     c.restore();
