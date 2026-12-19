@@ -213,7 +213,7 @@
       var laserIc = function (c, x, y) { c.strokeStyle = RED; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 14, y); c.lineTo(x + 14, y); c.stroke(); c.fillStyle = '#495057'; c.fillRect(x - 16, y - 7, 6, 14); };
       var warpIc = function (c, x, y) { c.fillStyle = '#3b2f7a'; c.beginPath(); c.arc(x, y, 11, 0, 6.283); c.fill(); c.strokeStyle = PURPLE; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 6, 0, 4.5); c.stroke(); };
       if (st === 6) return [{ text: T({ ja: 'レーザー：さわるとやり直し', en: 'Laser: touching it resets the loop' }), icon: laserIc },
-        { text: T({ ja: '赤い停止ボタンに乗ると、レーザーが止まる', en: 'Step on the red stop button to stop the laser' }), icon: function (c, x, y) { drawPlate(c, x, y, { col: RED, stop: true }, false, 0.7); } }];
+        { text: T({ ja: '赤い停止ボタンに乗ると止まる', en: 'Step on the red stop button to stop the laser' }), icon: function (c, x, y) { drawPlate(c, x, y, { col: RED, stop: true }, false, 0.7); } }];
       if (st === 7) return [{ text: T({ ja: 'ワープ：紫の穴から出口へ飛ぶ', en: 'Warp: the purple hole sends you to its exit' }), icon: warpIc }];
       if (st === 8) return [{ text: T({ ja: '宝石2つ：同じ回に両方とればクリア', en: 'Two gems: both in the same loop' }), icon: function (c, x, y) { c.fillStyle = '#38d9a9'; [-7, 7].forEach(function (o) { c.beginPath(); c.moveTo(x + o, y - 9); c.lineTo(x + o + 6, y - 2); c.lineTo(x + o, y + 9); c.lineTo(x + o - 6, y - 2); c.closePath(); c.fill(); }); } }];
       if (st === 9) return [{ text: T({ ja: 'ワープとレーザーの組み合わせ', en: 'Warps and lasers together' }), icon: warpIc }];
