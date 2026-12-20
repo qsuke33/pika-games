@@ -631,7 +631,7 @@
       // 道の白線・センターライン（かすれ）、マンホール、ひび、油じみ、タイヤ跡
       PATHS.forEach(function (P) {
         g.save(); g.strokeStyle = th === 'base' ? 'rgba(230,230,220,.0)' : 'rgba(235,205,95,.62)'; g.lineWidth = 1.1; g.setLineDash([6, 6]); g.beginPath(); P.pts.forEach(function (p, i) { g[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }); g.stroke(); g.restore();
-        g.save(); g.strokeStyle = 'rgba(235,235,230,.35)'; g.lineWidth = 0.7; [-13, 13].forEach(function (o) { g.beginPath(); P.segs.forEach(function (sg, i) { var nx = -Math.sin(sg.ang) * o, ny = Math.cos(sg.ang) * o; g[i ? 'lineTo' : 'moveTo'](sg.x1 + nx, sg.y1 + ny); if (i === P.segs.length - 1) g.lineTo(sg.x2 + nx, sg.y2 + ny); }); g.stroke(); }); g.restore();
+        g.save(); g.strokeStyle = 'rgba(235,235,230,.35)'; g.lineWidth = 0.7; [-13, 13].forEach(function (o) { P.segs.forEach(function (sg, i) { var nx = -Math.sin(sg.ang) * o, ny = Math.cos(sg.ang) * o, ux = Math.cos(sg.ang), uy = Math.sin(sg.ang), a0 = i ? 14 : 0, a1 = i < P.segs.length - 1 ? 14 : 0; if (sg.len < a0 + a1 + 4) return; g.beginPath(); g.moveTo(sg.x1 + nx + ux * a0, sg.y1 + ny + uy * a0); g.lineTo(sg.x2 + nx - ux * a1, sg.y2 + ny - uy * a1); g.stroke(); }); }); g.restore();
       });
       for (i = 0; i < 26; i++) { var pi = Math.floor(R() * PATHS.length), p = pathAt(pi, R() * PATHS[pi].total); x = p.x + (R() - 0.5) * 22; y = p.y + (R() - 0.5) * 22; if (roadDist(x, y) > 14) continue;
         if (i % 5 === 0) { g.fillStyle = 'rgba(10,10,10,.28)'; g.beginPath(); g.ellipse(x, y, 4 + R() * 6, 3 + R() * 3, R() * 3, 0, 6.283); g.fill(); }
