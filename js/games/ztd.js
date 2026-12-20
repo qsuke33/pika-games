@@ -28,7 +28,7 @@
   // c＝系統（力・酸・速）。三すくみ：力は軽装に、速は銃兵に、酸は装甲に強い（同じ色が効く）
   var ZT = [
     { k: 'walk', c: 'str', n: { ja: 'ふつう', en: 'Walker' }, d: { ja: 'つかんで止める', en: 'grabs' }, cost: 5, hp: 70, range: 58, dps: 13, sp: 55 },
-    { k: 'dog', c: 'spd', n: { ja: 'ハウンド', en: 'Hound' }, d: { ja: '銃兵に飛びかかる', en: 'pounces gunners' }, cost: 8, hp: 50, range: 125, dmg: 16, rate: 0.75, sp: 240 },
+    { k: 'dog', c: 'spd', n: { ja: 'ハウンド', en: 'Hound' }, d: { ja: '銃兵に飛びかかる', en: 'jumps guns' }, cost: 8, hp: 50, range: 125, dmg: 16, rate: 0.75, sp: 240 },
     { k: 'spit', c: 'acid', n: { ja: 'スピッター', en: 'Spitter' }, d: { ja: '遠くから酸', en: 'ranged acid' }, cost: 10, hp: 45, range: 100, dmg: 13, rate: 1.4 },
     { k: 'bloat', c: 'acid', n: { ja: 'ブローター', en: 'Bloater' }, d: { ja: '自爆で仲間に', en: 'bursts' }, cost: 7, hp: 60, range: 56, dmg: 60, rad: 44, sp: 40 },
     { k: 'brute', c: 'str', n: { ja: 'ブルート', en: 'Brute' }, d: { ja: '道で通せんぼ', en: 'blocks road' }, cost: 15, hp: 300, range: 24, dmg: 26, rate: 1.1, cap: 3 },
