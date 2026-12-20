@@ -203,6 +203,7 @@ function person(o) {
     const gm = MT(metal('#1b1c1e'), { metalness: .6, roughness: .45 }), wood = MT(leather('#4a3420'), { roughness: .6 }), gun = new THREE.Group(), long = o.gun === 'sniper';
     gun.add(mesh(new THREE.BoxGeometry(.05, .08, .36), gm, 0, 0, 0)); gun.add(mesh(new THREE.BoxGeometry(.04, .1, .16), o.gun === 'shotgun' ? wood : gm, 0, -.03, -.25)); gun.add(mesh(new THREE.BoxGeometry(.035, .11, .045), gm, 0, -.09, .05));
     gun.add(rot(mesh(new THREE.CylinderGeometry(.013, .013, long ? .62 : .32, 10), gm, 0, .02, long ? .48 : .33), 'x', Math.PI / 2));
+    if (o.gun === 'heavy') { for (let b = 0; b < 3; b++) gun.add(rot(mesh(new THREE.CylinderGeometry(.012, .012, .42, 8), gm, Math.cos(b * 2.1) * .025, .02 + Math.sin(b * 2.1) * .025, .4), 'x', Math.PI / 2)); gun.add(mesh(new THREE.BoxGeometry(.1, .12, .14), gm, -.07, -.04, 0)); gun.scale.setScalar(1.25); }
     if (long) gun.add(rot(mesh(new THREE.CylinderGeometry(.022, .022, .2, 12), M({ color: 0x111111, roughness: .3, metalness: .7 }), 0, .075, .05), 'x', Math.PI / 2));
     else gun.add(rot(mesh(new THREE.CylinderGeometry(.02, .02, .05, 10), M({ color: 0xffffee, emissive: 0xfff6d0, emissiveIntensity: 1.2 }), .035, -.01, .22), 'x', Math.PI / 2));
     spine.add(gun); o.gunM = gun;
@@ -258,6 +259,9 @@ function make(kind, v) {
   if (kind === 'riot') return person(Object.assign({ kind: 'troop', skinT: skin('#d9b08c'), shirtT: cloth('#1c1f26'), pantsT: cloth('#1a1c22', { grime: .15 }), vest: kevlar('#111318'), helmet: true, helmetC: '#15171c', visor: true, shield: true, pads: true, armorArms: true, gloves: true, wide: 1.08, shoe: '#0e0e0e' }, armed));
   if (kind === 'fire') return person(Object.assign({ kind: 'troop', skinT: skin('#d9b08c'), shirtT: cloth('#9a8a5a', { grime: .45 }), pantsT: cloth('#8a7a4e', { grime: .5 }), helmet: true, helmetC: '#3a3a3a', mask: true, tanks: true, flamer: true, gloves: true, wide: 1.05, shoe: '#2a2218' }, armed));
   if (kind === 'med') return person(Object.assign({ kind: 'troop', skinT: skin('#e0bc98'), shirtT: cloth('#e8ecee', { grime: .15 }), pantsT: cloth('#dfe4e8', { grime: .25 }), cap: true, capC: '#e8ecee', cross: true, bag: true, gloves: false, hair: '#5b3e24', gun: 'pistol', collar: true, shoe: '#e8e8e8' }, armed));
+  if (kind === 'heavy') return person(Object.assign({ kind: 'troop', skinT: skin('#c99a78'), shirtT: cloth('#2e3238', { grime: .3 }), pantsT: cloth('#2a2e33', { grime: .35 }), vest: kevlar('#3a3f44'), helmet: true, helmetC: '#2c3036', visor: true, pads: true, armorArms: true, gloves: true, gun: 'heavy', wide: 1.32, shoe: '#111111' }, armed));
+  if (kind === 'hunt') return person(Object.assign({ kind: 'troop', skinT: skin('#d9b08c'), shirtT: cloth('#6b5a3e', { grime: .3 }), pantsT: denim('#3e3a30'), vest: kevlar('#d8741c'), cap: true, capC: '#d8741c', gun: 'shotgun', beard: '#4a3020', shoe: '#3a2a1a' }, armed));
+  if (kind === 'crawl') return person({ kind: 'crawl', zombie: true, v: 2, holes: true, skinT: skin('#7c8468', true), shirtT: cloth('#4a4a40', { blood: 8, holes: 6, grime: .6 }), pantsT: cloth('#2a2a26', { blood: 4, holes: 4, grime: .6 }), tornPants: true, torn: true, ribs: 1, skull: 1, wound: true, hair: '#2a2018' });
   if (kind === 'civ') {
     if (v === 0) return person({ kind, skinT: skin('#e0bc98'), shirtT: cloth('#d8d4c8'), jacket: cloth('#b8923e', { grime: .3 }), pantsT: denim('#33415a'), hair: '#2b1d14', longSleeve: true, scared: true, collar: true });
     if (v === 1) return person({ kind, skinT: skin('#ecc6a4'), shirtT: cloth('#a8495c', { grime: .2 }), pantsT: denim('#2c3440'), hair: '#5b3e24', longHair: true, scared: true, shoe: '#5a2a2a', eyeC: 0x2a5a30 });
@@ -308,6 +312,10 @@ function pose(z, ph, i) {
     else { z.spine.rotation.x = .06; setArm(z.arms[1], 1, -.75, -.3, -1.45); setArm(z.arms[0], -1, -1.3, -.62, -.45); holdGun(z, 0); }
     return;
   }
+  if (z.kind === 'crawl') { // 地面をはう：上半身を前に倒し、腕で体を引きずる
+    z.hips.position.y = .22; z.hips.rotation.x = 1.45; z.spine.rotation.set(.05, Math.sin(ph) * .12, Math.sin(ph) * .08); z.neck.rotation.set(-1.05, 0, Math.sin(ph * .5) * .2); z.jaw.rotation.x = .45 + Math.max(0, Math.sin(ph * 2)) * .2;
+    z.legs.forEach((l, k) => { l.th.rotation.set(-.1 + Math.sin(ph + k * 3) * .08, 0, (k ? 1 : -1) * .12); l.sh.rotation.set(.15, 0, 0); l.f.rotation.set(.8, 0, 0); });
+    z.arms.forEach((a, k) => { const p = ph + (k ? Math.PI : 0); setArm(a, k ? 1 : -1, -2.6 + Math.sin(p) * .45, -.25, -.3 - Math.max(0, Math.cos(p)) * .9, .4); }); return; }
   const v = z.v || 0, drag = v === 1 ? .55 : 1;
   z.legs.forEach((l, k) => { const p = ph + (k ? Math.PI : 0), ss = Math.sin(p), a = k ? .42 * drag : .5; l.th.rotation.set(-ss * a - .05, 0, (k ? 1 : -1) * .05); l.sh.rotation.set(Math.max(0, Math.cos(p)) * (k && v === 1 ? .25 : .6) + .12, 0, 0); l.f.rotation.set(k && v === 1 ? .35 : -.05, k && v === 1 ? .3 : 0, 0); });
   z.hips.position.y = .95 - Math.abs(Math.sin(ph)) * .04; z.hips.rotation.z = Math.sin(ph) * .06;
@@ -348,6 +356,7 @@ if (want('dog')) sheet('dog', 'dog', 0, 2.2, .55, ZP);
 if (want('spit')) sheet('spit', 'spit', 0, 2.1, 1.05, ZP);
 if (want('bloat')) sheet('bloat', 'bloat', 0, 2.45, .875, ZP);
 if (want('brute')) sheet('brute', 'brute', 0, 3.3, 1.5, ZP);
-for (const k of ['cop', 'sol', 'med', 'riot', 'fire', 'snp']) if (want(k)) sheet(k, k, 0, 2.1, .97, TP);
+if (want('crawl')) sheet('crawl', 'crawl', 0, 2.1, .6, ZP);
+for (const k of ['cop', 'sol', 'med', 'riot', 'fire', 'snp', 'heavy', 'hunt']) if (want(k)) sheet(k, k, 0, 2.1, .97, TP);
 for (let v = 0; v < 3; v++) if (want('civ' + v)) sheet('civ' + v, 'civ', v, 2.15, 1.02, [['walk', 8], ['run', 8], ['cower', 2]]);
-if (want('dead')) dead([['walk', 0], ['walk', 1], ['walk', 2], ['civ', 0], ['civ', 1], ['civ', 2], ['cop', 0], ['dog', 0], ['sol', 0], ['riot', 0], ['med', 0], ['fire', 0]]);
+if (want('dead')) dead([['walk', 0], ['walk', 1], ['walk', 2], ['civ', 0], ['civ', 1], ['civ', 2], ['cop', 0], ['dog', 0], ['sol', 0], ['riot', 0], ['med', 0], ['fire', 0], ['heavy', 0], ['hunt', 0], ['crawl', 0]]);

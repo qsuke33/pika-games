@@ -11,7 +11,7 @@
   var ZM = 1.4, VW = 420 / ZM, VWH = VH / ZM, CELL = 144, SK = 1.35; // SK＝キャラの絵の大きさ
   var SRC = (document.currentScript && document.currentScript.src) || 'js/games/ztd.js', BASE = SRC.replace(/[^\/]*$/, '') + 'ztd/', QV = (SRC.match(/\?v=\w+/) || [''])[0];
   var SPR = {};
-  'walk0 walk1 walk2 walk3 zcop dog spit bloat brute cop sol med riot fire snp civ0 civ1 civ2 dead'.split(' ').forEach(function (n) { var im = new Image(); im.src = BASE + n + '.png' + QV; SPR[n] = im; });
+  'walk0 walk1 walk2 walk3 zcop dog spit bloat brute crawl cop sol med riot fire snp heavy hunt civ0 civ1 civ2 dead'.split(' ').forEach(function (n) { var im = new Image(); im.src = BASE + n + '.png' + QV; SPR[n] = im; });
   function recolor(src, rgb) {
     try {
       var cv = document.createElement('canvas'); cv.width = src.naturalWidth; cv.height = src.naturalHeight; var c = cv.getContext('2d'); c.drawImage(src, 0, 0);
@@ -23,52 +23,62 @@
   // 人間の服の色：警官の絵の青い制服をぬりかえる
   var TINT = { sol: [1.05, 1.22, 0.72], med: [1.75, 1.75, 1.72], riot: [0.5, 0.55, 0.68], fire: [1.4, 1.15, 0.7], snp: [0.8, 0.95, 0.62] };
   function troopSpr(k) { return SPR[k] ? k : 'cop'; } // 人間はそれぞれ専用の絵（歩き8コマ＋構え＋リロード）
-  var SD = { walk: [40, 0.864], dog: [38, 0.679], spit: [40, 0.864], bloat: [48, 0.767], brute: [66, 0.84], cop: [40, 0.829], civ: [40, 0.777] };
-  var ZSPR = ['walk', 'dog', 'spit', 'bloat', 'brute'];
+  var SD = { walk: [40, 0.864], dog: [38, 0.679], spit: [40, 0.864], bloat: [48, 0.767], brute: [66, 0.84], cop: [40, 0.829], civ: [40, 0.777], crawl: [40, 0.70] };
+  var ZSPR = ['walk', 'dog', 'spit', 'bloat', 'brute', 'crawl'];
+  // c＝系統（力・酸・速）。三すくみ：力は軽装に、速は銃兵に、酸は装甲に強い（同じ色が効く）
   var ZT = [
-    { k: 'walk', n: { ja: 'ふつう', en: 'Walker' }, d: { ja: 'つかんで止める', en: 'grabs' }, cost: 5, hp: 70, range: 58, dps: 14, sp: 55 },
-    { k: 'dog', n: { ja: 'ハウンド', en: 'Hound' }, d: { ja: '速い・広い', en: 'fast, wide' }, cost: 7, hp: 45, range: 80, dmg: 9, rate: 0.5, sp: 170 },
-    { k: 'spit', n: { ja: 'スピッター', en: 'Spitter' }, d: { ja: '遠くから酸', en: 'ranged acid' }, cost: 10, hp: 45, range: 100, dmg: 13, rate: 1.4 },
-    { k: 'bloat', n: { ja: 'ブローター', en: 'Bloater' }, d: { ja: '自爆で仲間に', en: 'bursts' }, cost: 6, hp: 60, range: 56, dmg: 60, rad: 44, sp: 40 },
-    { k: 'brute', n: { ja: 'ブルート', en: 'Brute' }, d: { ja: '道で通せんぼ', en: 'blocks road' }, cost: 14, hp: 300, range: 24, dmg: 26, rate: 1.1, cap: 3 }
+    { k: 'walk', c: 'str', n: { ja: 'ふつう', en: 'Walker' }, d: { ja: 'つかんで止める', en: 'grabs' }, cost: 5, hp: 70, range: 58, dps: 13, sp: 55 },
+    { k: 'dog', c: 'spd', n: { ja: 'ハウンド', en: 'Hound' }, d: { ja: '銃兵に飛びかかる', en: 'pounces gunners' }, cost: 8, hp: 50, range: 125, dmg: 16, rate: 0.75, sp: 240 },
+    { k: 'spit', c: 'acid', n: { ja: 'スピッター', en: 'Spitter' }, d: { ja: '遠くから酸', en: 'ranged acid' }, cost: 10, hp: 45, range: 100, dmg: 13, rate: 1.4 },
+    { k: 'bloat', c: 'acid', n: { ja: 'ブローター', en: 'Bloater' }, d: { ja: '自爆で仲間に', en: 'bursts' }, cost: 7, hp: 60, range: 56, dmg: 60, rad: 44, sp: 40 },
+    { k: 'brute', c: 'str', n: { ja: 'ブルート', en: 'Brute' }, d: { ja: '道で通せんぼ', en: 'blocks road' }, cost: 15, hp: 300, range: 24, dmg: 26, rate: 1.1, cap: 3 },
+    { k: 'crawl', c: 'spd', n: { ja: 'クローラー', en: 'Crawler' }, d: { ja: '隠れて待ちぶせ', en: 'hidden ambush' }, cost: 8, hp: 55, range: 52, dps: 16, sp: 60 }
   ];
+  var CLS = { str: { n: { ja: '力', en: 'STR' }, col: '#ff6b6b' }, acid: { n: { ja: '酸', en: 'ACID' }, col: '#94d82d' }, spd: { n: { ja: '速', en: 'SPD' }, col: '#4dabf7' } };
+  // 人間の系統：light（軽装）・gun（銃兵）・armor（装甲）。弱点＝効くゾンビの系統
+  var WEAK = { light: 'str', gun: 'spd', armor: 'acid' }, HUMAN_BEATS = { gun: 'acid', armor: 'str', light: 'spd' };
+  function zMul(zc, hc) { return WEAK[hc] === zc ? 1.8 : HUMAN_BEATS[hc] === zc ? 0.55 : 1; } // ゾンビ→人間
+  function hMul(hc, zc) { return HUMAN_BEATS[hc] === zc ? 1.7 : WEAK[hc] === zc ? 0.6 : 1; } // 人間→ゾンビ
   var LV = { dmg: [1, 1.45, 2], range: [1, 1.12, 1.25], hp: [1, 1.35, 1.7] };
   // 人間（攻めてくる側）
   var HT = {
-    civ: { n: { ja: '民間人', en: 'Civilian' }, hp: 26, sp: 21, meat: 2, life: 1, score: 100 },
-    cop: { n: { ja: '警官', en: 'Cop' }, hp: 52, sp: 18, meat: 4, life: 1, score: 250, range: 86, dmg: 7, rate: 0.5, mag: 6, reload: 2.2 },
-    sol: { n: { ja: '兵士', en: 'Soldier' }, hp: 84, sp: 17, meat: 6, life: 2, score: 400, range: 100, dmg: 7, rate: 0.4, mag: 8, reload: 2.6 },
-    med: { n: { ja: '衛生兵', en: 'Medic' }, hp: 48, sp: 18, meat: 6, life: 1, score: 400, heal: 8, healR: 42 },
-    riot: { n: { ja: '機動隊', en: 'Riot' }, hp: 120, sp: 15, meat: 7, life: 2, score: 500, shield: true },
-    fire: { n: { ja: '火炎兵', en: 'Flamer' }, hp: 75, sp: 16, meat: 7, life: 2, score: 500, flame: true, range: 48, dps: 30 },
-    snp: { n: { ja: '狙撃手', en: 'Sniper' }, hp: 50, sp: 13, meat: 8, life: 2, score: 600, range: 215, dmg: 46, rate: 3.2, mag: 1, reload: 0.01, aimT: 1.1 },
-    apc: { n: { ja: '装甲車', en: 'APC' }, hp: 800, sp: 11, meat: 40, life: 5, score: 3000, range: 100, dmg: 4, rate: 0.16, mag: 30, reload: 3 }
+    civ: { c: 'light', n: { ja: '民間人', en: 'Civilian' }, hp: 26, sp: 21, meat: 2, life: 1, score: 100 },
+    med: { c: 'light', n: { ja: '衛生兵', en: 'Medic' }, hp: 48, sp: 18, meat: 6, life: 1, score: 400, heal: 9, healR: 44 },
+    fire: { c: 'light', n: { ja: '火炎兵', en: 'Flamer' }, hp: 80, sp: 16, meat: 7, life: 2, score: 500, flame: true, range: 50, dps: 30 },
+    cop: { c: 'gun', n: { ja: '警官', en: 'Cop' }, hp: 52, sp: 18, meat: 4, life: 1, score: 250, range: 86, dmg: 7, rate: 0.5, mag: 6, reload: 2.2 },
+    sol: { c: 'gun', n: { ja: '兵士', en: 'Soldier' }, hp: 84, sp: 17, meat: 6, life: 2, score: 400, range: 100, dmg: 7, rate: 0.4, mag: 8, reload: 2.6 },
+    hunt: { c: 'gun', n: { ja: '猟師', en: 'Hunter' }, hp: 64, sp: 17, meat: 6, life: 1, score: 400, range: 76, dmg: 15, rate: 0.9, mag: 2, reload: 1.8, hunter: true },
+    snp: { c: 'gun', n: { ja: '狙撃手', en: 'Sniper' }, hp: 50, sp: 13, meat: 8, life: 2, score: 600, range: 215, dmg: 46, rate: 3.2, mag: 1, reload: 0.01, aimT: 1.1 },
+    riot: { c: 'armor', n: { ja: '機動隊', en: 'Riot' }, hp: 120, sp: 15, meat: 7, life: 2, score: 500, shield: true, bash: 9 },
+    heavy: { c: 'armor', n: { ja: '重装兵', en: 'Heavy' }, hp: 210, sp: 11, meat: 10, life: 3, score: 800, shield: true, range: 90, dmg: 4, rate: 0.11, mag: 36, reload: 3.4 },
+    apc: { c: 'armor', n: { ja: '装甲車', en: 'APC' }, hp: 800, sp: 11, meat: 40, life: 5, score: 3000, range: 100, dmg: 4, rate: 0.16, mag: 30, reload: 3 }
   };
   var CIVC = ['#c9a24a', '#a8495c', '#467f8f', '#d9d9d9', '#76609e', '#5f9a63', '#c06a34', '#9aa3ab'];
   function angd(a, b) { var d = a - b; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; return d; }
-  var ROAR_CD = 30, ROAR_T = 2.6;
+  var ROAR_CD = 30, ROAR_T = 2.6, ACID = { c: 'acid', noTurn: true };
 
   // ---- 5つのステージ。道（paths）は下の画面のはしから上の「巣」へ。分かれ道のある面は2本 ----
   var STAGES = [
     { name: { ja: '住宅街', en: 'Suburbs' }, theme: 'town', meat: 18, unlock: [0, 1, 3], nspot: 14,
       paths: [[[225, 394], [225, 300], [70, 300], [70, 195], [230, 195], [230, 95], [150, 95], [150, 34]]],
-      waves: [[['civ', 6, 1.7]], [['civ', 8, 1.3], ['cop', 1, 1]], [['civ', 4, 1.4], ['cop', 3, 2.2]], [['cop', 3, 2], ['civ', 7, 0.9]], [['civ', 6, 1], ['cop', 3, 1.8]], [['cop', 4, 1.6], ['sol', 2, 2.4]]] },
-    { name: { ja: '公園', en: 'City Park' }, theme: 'park', meat: 24, unlock: [0, 1, 2, 3], nspot: 14,
+      waves: [[['civ', 8, 1.2]], [['civ', 8, 1], ['cop', 3, 1.5]], [['cop', 4, 1.5], ['civ', 8, 0.7]], [['civ', 8, 0.6], ['cop', 5, 1.4]], [['cop', 4, 1.3], ['civ', 10, 0.5], ['cop', 3, 1.3]], [['cop', 5, 1.3], ['sol', 4, 1.7]]] },
+    { name: { ja: '公園', en: 'City Park' }, theme: 'park', meat: 22, unlock: [0, 1, 2, 3, 5], nspot: 14,
       paths: [[[40, 394], [40, 305], [255, 305], [255, 215], [130, 215], [130, 140], [45, 140], [45, 75], [200, 75], [200, 34]]],
-      waves: [[['civ', 8, 1.2], ['cop', 2, 2]], [['cop', 3, 2], ['med', 1, 1]], [['civ', 10, 0.7], ['cop', 2, 2]], [['sol', 2, 2.2], ['med', 1, 1], ['cop', 3, 2]], [['civ', 8, 0.6], ['sol', 2, 2], ['med', 1, 1]], [['cop', 4, 1.6], ['sol', 3, 2], ['med', 2, 1.5]], [['sol', 3, 2], ['med', 2, 1.4], ['cop', 3, 1.6]]] },
-    { name: { ja: '中央病院', en: 'Hospital' }, theme: 'hosp', meat: 30, unlock: [0, 1, 2, 3, 4], nspot: 15,
+      waves: [[['civ', 10, 0.9], ['cop', 2, 1.6]], [['cop', 3, 1.6], ['med', 1, 1], ['hunt', 1, 1]], [['civ', 12, 0.55], ['cop', 3, 1.6]], [['sol', 3, 2], ['med', 1, 1], ['cop', 3, 1.6]], [['hunt', 2, 1.8], ['civ', 10, 0.5], ['sol', 2, 2], ['med', 1, 1]], [['cop', 5, 1.3], ['sol', 3, 1.8], ['med', 2, 1.4]], [['sol', 4, 1.6], ['hunt', 2, 1.6], ['med', 2, 1.4], ['cop', 3, 1.4]]] },
+    { name: { ja: '中央病院', en: 'Hospital' }, theme: 'hosp', meat: 28, unlock: [0, 1, 2, 3, 4, 5], nspot: 15,
       paths: [[[150, 394], [150, 322], [40, 322], [40, 236], [258, 236], [258, 148], [42, 148], [42, 72], [150, 72], [150, 34]]],
-      waves: [[['civ', 8, 1.1], ['cop', 2, 2]], [['riot', 2, 2.6], ['cop', 3, 2]], [['civ', 10, 0.6], ['med', 1, 1], ['cop', 2, 2]], [['riot', 3, 2.4], ['sol', 2, 2], ['med', 1, 1]], [['cop', 4, 1.6], ['riot', 2, 2.4], ['sol', 2, 2]], [['civ', 12, 0.5], ['riot', 2, 2.2], ['sol', 3, 2]], [['sol', 4, 1.8], ['med', 2, 1.4], ['riot', 3, 2.2]], [['riot', 3, 2.2], ['sol', 3, 2], ['apc', 1, 1], ['med', 2, 1.4]]] },
-    { name: { ja: 'モール駐車場', en: 'Mall Parking' }, theme: 'mall', meat: 36, unlock: [0, 1, 2, 3, 4], nspot: 16,
+      waves: [[['civ', 10, 0.9], ['cop', 3, 1.6]], [['riot', 3, 2.2], ['cop', 3, 1.6]], [['civ', 12, 0.5], ['med', 2, 1], ['hunt', 2, 1.6]], [['riot', 3, 2], ['sol', 3, 1.8], ['med', 1, 1]], [['cop', 5, 1.3], ['riot', 3, 2], ['sol', 2, 1.8]], [['civ', 14, 0.45], ['riot', 3, 2], ['sol', 3, 1.8]], [['heavy', 1, 1], ['sol', 4, 1.6], ['med', 2, 1.4], ['riot', 3, 2]], [['riot', 4, 1.8], ['sol', 3, 1.8], ['apc', 1, 1], ['med', 2, 1.4], ['hunt', 2, 1.6]]] },
+    { name: { ja: 'モール駐車場', en: 'Mall Parking' }, theme: 'mall', meat: 38, unlock: [0, 1, 2, 3, 4, 5], nspot: 16,
       paths: [[[28, 394], [28, 300], [150, 300], [150, 212], [62, 212], [62, 112], [238, 112], [238, 34]],
               [[272, 394], [272, 300], [150, 300], [150, 212], [62, 212], [62, 112], [238, 112], [238, 34]]],
-      waves: [[['cop', 4, 1.6], ['civ', 6, 0.9]], [['fire', 1, 1], ['cop', 3, 1.8], ['civ', 6, 0.8]], [['snp', 1, 1], ['cop', 3, 1.8], ['sol', 1, 1]], [['riot', 3, 2.2], ['fire', 2, 2.4], ['med', 1, 1]], [['civ', 14, 0.45], ['snp', 1, 1], ['sol', 3, 1.8]], [['fire', 2, 2.2], ['riot', 3, 2.2], ['snp', 1, 1], ['med', 2, 1.4]], [['sol', 5, 1.6], ['fire', 2, 2.2], ['med', 2, 1.4]], [['riot', 4, 2], ['snp', 2, 2.4], ['fire', 2, 2], ['apc', 1, 1]]] },
-    { name: { ja: '軍の検問所', en: 'Army Checkpoint' }, theme: 'base', meat: 44, unlock: [0, 1, 2, 3, 4], nspot: 18,
+      waves: [[['cop', 5, 1.3], ['civ', 8, 0.7]], [['cop', 4, 1.6], ['fire', 1, 1], ['civ', 8, 0.6]], [['snp', 1, 1], ['cop', 3, 1.6], ['sol', 2, 1.6]], [['riot', 3, 2.2], ['fire', 1, 1], ['med', 1, 1]], [['civ', 16, 0.4], ['snp', 2, 2], ['sol', 4, 1.6], ['hunt', 2, 1.6]], [['fire', 3, 1.8], ['riot', 4, 2], ['heavy', 1, 1], ['med', 2, 1.4]], [['sol', 6, 1.3], ['fire', 3, 1.8], ['med', 2, 1.4], ['snp', 1, 1]], [['riot', 4, 1.8], ['heavy', 2, 2.4], ['snp', 2, 2], ['fire', 2, 1.8], ['apc', 1, 1]]] },
+    { name: { ja: '軍の検問所', en: 'Army Checkpoint' }, theme: 'base', meat: 38, unlock: [0, 1, 2, 3, 4, 5], nspot: 18,
       paths: [[[24, 394], [24, 262], [112, 262], [112, 160], [58, 160], [58, 72], [150, 72], [150, 34]],
               [[276, 394], [276, 292], [190, 292], [190, 182], [244, 182], [244, 72], [150, 72], [150, 34]]],
-      waves: [[['sol', 3, 1.8], ['civ', 8, 0.7]], [['cop', 4, 1.4], ['med', 2, 1.6], ['riot', 2, 2]], [['fire', 2, 2], ['sol', 3, 1.8]], [['snp', 2, 2.5], ['riot', 3, 2]], [['civ', 16, 0.4], ['sol', 4, 1.5], ['med', 2, 1.4]], [['apc', 1, 1], ['sol', 3, 1.8], ['med', 1, 1]], [['riot', 4, 1.8], ['fire', 3, 1.8], ['snp', 1, 1]], [['sol', 6, 1.3], ['med', 3, 1.3], ['snp', 2, 2]], [['fire', 3, 1.6], ['riot', 4, 1.8], ['apc', 1, 1], ['sol', 3, 1.6]], [['apc', 1, 1], ['sol', 4, 1.4], ['riot', 4, 1.6], ['fire', 2, 1.8], ['snp', 2, 2], ['med', 2, 1.2], ['apc', 1, 1]]] }
+      waves: [[['sol', 4, 1.6], ['civ', 10, 0.6]], [['cop', 5, 1.2], ['med', 2, 1.4], ['riot', 3, 1.8]], [['fire', 3, 1.8], ['sol', 4, 1.6], ['hunt', 2, 1.6]], [['snp', 2, 2.2], ['riot', 4, 1.8], ['heavy', 1, 1]], [['civ', 18, 0.35], ['sol', 5, 1.4], ['med', 2, 1.3]], [['apc', 1, 1], ['sol', 4, 1.6], ['med', 2, 1], ['hunt', 2, 1.4]], [['riot', 5, 1.6], ['fire', 4, 1.6], ['snp', 2, 2], ['heavy', 1, 1]], [['sol', 7, 1.2], ['med', 3, 1.2], ['snp', 2, 1.8], ['hunt', 3, 1.4]], [['fire', 4, 1.5], ['riot', 5, 1.6], ['apc', 1, 1], ['heavy', 2, 2], ['sol', 3, 1.5]], [['apc', 1, 1], ['sol', 5, 1.3], ['riot', 5, 1.5], ['heavy', 2, 2], ['fire', 3, 1.6], ['snp', 2, 1.8], ['med', 3, 1.1], ['apc', 1, 1]]] }
   ];
-  var LIVES = 20, BREAK = 14, FIRST_BREAK = 22, HPMUL = [1, 1.15, 1.35, 1.5, 1.7]; // HPMUL＝面ごとの人間の体力の倍率
+  var BW = 59.4; // 下のボタンの幅（7つ）
+  var LIVES = 20, BREAK = 14, FIRST_BREAK = 22, HPMUL = [1.55, 1.45, 1.55, 1.45, 1.65], DMGMUL = [1.3, 1.15, 1.15, 1.05, 1.05]; // HPMUL＝面ごとの人間の体力の倍率
   // 確認用：?auto=1 で自動配置、?speed=3 で早送り、?stage=n でその面から、?wave=n でその波から、?pop=1 で強化の小窓
   var QS = (typeof location !== 'undefined' && location.search) || '', AUTO = /auto=1/.test(QS), DBG_POP = /pop=1/.test(QS), DBG_WAVE = +((QS.match(/wave=(\d+)/) || [])[1] || 0), DBG_STAGE = +((QS.match(/stage=(\d)/) || [])[1] || 0), SPEED = +((QS.match(/speed=(\d)/) || [])[1] || 1);
 
@@ -115,22 +125,25 @@
     newItems: function (E) {
       var self = this, k = E.stage, fr = function () { return Math.floor(E.t * 8) % 8; };
       var hi = function (kk) { return function (c, x, y) { self.icon(c, troopSpr(kk), x, y + 10, 50, 0); }; };
+      var tri = function (c, x, y) { [['str', -8, 4], ['spd', 8, 4], ['acid', 0, -8]].forEach(function (q) { c.fillStyle = CLS[q[0]].col; c.beginPath(); c.arc(x + q[1], y + q[2], 5, 0, 6.283); c.fill(); }); };
       if (k === 1) return [
         { text: T({ ja: 'ゾンビを選んで墓穴をタップ', en: 'Pick a zombie, tap a grave' }), icon: function (c, x, y) { self.icon(c, 'walk0', x, y + 10, 50, fr()); } },
-        { text: T({ ja: 'かみ殺した人間は仲間になる', en: 'Bitten humans join you' }), icon: function (c, x, y) { self.icon(c, 'civ0', x, y + 10, 50, 16 + Math.floor(E.t * 4) % 2); } },
-        { text: T({ ja: '警官は撃ち返す。つかむと撃てない', en: 'Cops shoot back; grab them' }), icon: hi('cop') }];
+        { text: T({ ja: '人間の頭の点と同じ色のゾンビが効く', en: 'Match the dot color over a human' }), icon: tri },
+        { text: T({ ja: 'ハウンド：銃兵に飛びかかり撃たせない', en: 'Hound pounces gunners' }), icon: function (c, x, y) { self.icon(c, 'dog', x, y + 10, 46, fr()); } },
+        { text: T({ ja: 'かみ殺した人間は仲間になる', en: 'Bitten humans join you' }), icon: function (c, x, y) { self.icon(c, 'civ0', x, y + 10, 50, 16 + Math.floor(E.t * 4) % 2); } }];
       if (k === 2) return [
+        { text: T({ ja: 'クローラー：隠れて待ちぶせ。撃たれない', en: 'Crawler: hidden until it strikes' }), icon: function (c, x, y) { self.icon(c, 'crawl', x, y + 6, 46, fr()); } },
         { text: T({ ja: 'スピッター：遠くから酸。足止め', en: 'Spitter: acid slows them' }), icon: function (c, x, y) { self.icon(c, 'spit', x, y + 10, 50, fr()); } },
-        { text: T({ ja: '衛生兵：仲間を治す。先にねらえ', en: 'Medic heals others: hit first' }), icon: hi('med') },
-        { text: T({ ja: '咆哮：波の間に右下で人間をすくませる', en: 'ROAR (bottom right) stuns humans' }), icon: function (c, x, y) { self.roarIcon(c, x, y, 1); } }];
+        { text: T({ ja: '衛生兵が治す／猟師は隠れた敵も見つける', en: 'Medics heal; Hunters spot Crawlers' }), icon: hi('hunt') },
+        { text: T({ ja: '咆哮：波の最中に右下で人間をすくませる', en: 'ROAR (bottom right) stuns humans' }), icon: function (c, x, y) { self.roarIcon(c, x, y, 1); } }];
       if (k === 3) return [
         { text: T({ ja: 'ブルート：道の上で通せんぼ', en: 'Brute: blocks the road' }), icon: function (c, x, y) { self.icon(c, 'brute', x, y + 12, 56, fr()); } },
-        { text: T({ ja: '機動隊：盾でつかめない。酸と自爆が効く', en: 'Riot: can\'t be grabbed; use acid' }), icon: hi('riot') },
-        { text: T({ ja: '装甲車：ブルートで止めて囲め', en: 'APC: stop it with a Brute' }), icon: function (c, x, y) { c.fillStyle = '#4c5a38'; c.fillRect(x - 14, y - 8, 28, 16); c.fillStyle = '#222'; c.fillRect(x - 3, y - 3, 6, 6); c.fillRect(x, y - 1, 12, 2); } }];
+        { text: T({ ja: '機動隊：盾でなぐる。酸が効く', en: 'Riot: bashes; weak to acid' }), icon: hi('riot') },
+        { text: T({ ja: '重装兵・装甲車も酸と自爆で', en: 'Heavy & APC: use acid' }), icon: hi('heavy') }];
       if (k === 4) return [
         { text: T({ ja: '道が2本。両方を守ろう', en: 'Two roads: guard both' }), icon: function (c, x, y) { c.strokeStyle = '#ced4da'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 10, y + 12); c.lineTo(x, y); c.lineTo(x + 10, y + 12); c.moveTo(x, y); c.lineTo(x, y - 12); c.stroke(); } },
-        { text: T({ ja: '火炎兵：近くを焼く。倒すと爆発', en: 'Flamer burns; explodes on death' }), icon: hi('fire') },
-        { text: T({ ja: '狙撃手：強いゾンビを遠くから狙う', en: 'Sniper hits your strongest' }), icon: hi('snp') }];
+        { text: T({ ja: '火炎兵：近くを焼く。力で押さえろ', en: 'Flamer burns; use STR' }), icon: hi('fire') },
+        { text: T({ ja: '狙撃手：強いゾンビを狙う。速で倒せ', en: 'Sniper: use SPD' }), icon: hi('snp') }];
       return [{ text: T({ ja: '最後の検問所。全部の敵が来る', en: 'Final checkpoint: everything comes' }), icon: function (c, x, y) { c.fillStyle = '#4c5a38'; c.fillRect(x - 14, y - 8, 28, 16); c.fillStyle = '#222'; c.fillRect(x - 3, y - 3, 6, 6); c.fillRect(x, y - 1, 12, 2); } }];
     },
     goalText: function (E) { var st = STAGES[E.stage - 1]; return T(st.name) + T({ ja: '：' + st.waves.length + '波を食い止めろ！', en: ': hold off ' + st.waves.length + ' waves!' }); },
@@ -168,12 +181,12 @@
     onDown: function (x, y, E) {
       var s = this;
       if (y >= BAR) {
-        var i = Math.floor((x - 3) / 69.2); if (i < 0 || i > 5) return;
+        var i = Math.floor((x - 2) / BW); if (i < 0 || i > 6) return;
         s.pop = null;
-        if (i === 5) { if (s.isBreak()) s.callWave(E); else s.doRoar(E); return; }
-        if (s.st.unlock.indexOf(i) < 0) { E.text(3 + i * 69.2 + 34, BAR - 12, T({ ja: 'まだ使えない', en: 'Locked' }), '#adb5bd', 14); return; }
+        if (i === 6) { if (s.isBreak()) s.callWave(E); else s.doRoar(E); return; }
+        if (s.st.unlock.indexOf(i) < 0) { E.text(2 + i * BW + BW / 2, BAR - 12, T({ ja: 'まだ使えない', en: 'Locked' }), '#adb5bd', 14); return; }
         s.sel = s.sel === i ? -1 : i; E.sfx(520, 0.06, 'square', 0.04);
-        if (s.sel >= 0 && s.meat < ZT[i].cost) E.text(3 + i * 69.2 + 34, BAR - 12, T({ ja: '肉が足りない', en: 'Need flesh' }), '#adb5bd', 14);
+        if (s.sel >= 0 && s.meat < ZT[i].cost) E.text(2 + i * BW + BW / 2, BAR - 12, T({ ja: '肉が足りない', en: 'Need flesh' }), '#adb5bd', 14);
         return;
       }
       if (y < VT) return;
@@ -275,7 +288,7 @@
       s.hums = s.hums.filter(function (h) { return !h.gone; });
       s.wands = s.wands.filter(function (w) { return !w.gone; });
       for (i = s.globs.length - 1; i >= 0; i--) { var g = s.globs[i]; g.t += dt; if (g.t >= g.dur) { s.globs.splice(i, 1); s.splash(g, E); } }
-      for (i = s.acid.length - 1; i >= 0; i--) { var a = s.acid[i]; a.t -= dt; if (a.t <= 0) { s.acid.splice(i, 1); continue; } s.hums.forEach(function (h) { if (h.k !== 'apc' && Math.hypot(h.x - a.x, h.y - a.y) < a.r) { h.slow = Math.max(h.slow, 0.3); s.hurt(h, a.dps * dt, null, E); } }); }
+      for (i = s.acid.length - 1; i >= 0; i--) { var a = s.acid[i]; a.t -= dt; if (a.t <= 0) { s.acid.splice(i, 1); continue; } s.hums.forEach(function (h) { if (h.k !== 'apc' && Math.hypot(h.x - a.x, h.y - a.y) < a.r) { h.slow = Math.max(h.slow, 0.3); s.hurt(h, a.dps * dt, ACID, E); } }); }
       for (i = s.tracers.length - 1; i >= 0; i--) { s.tracers[i].life -= dt; if (s.tracers[i].life <= 0) s.tracers.splice(i, 1); }
       for (i = s.parts.length - 1; i >= 0; i--) { var p = s.parts[i]; p.life -= dt; if (p.life <= 0) { s.parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; if (p.drop && p.life < 0.15 && Math.random() < 0.3) s.splats.push({ x: p.x, y: p.y, r: 1.2, drop: true }); }
       for (i = s.flames.length - 1; i >= 0; i--) { var f = s.flames[i]; f.life -= dt; if (f.life <= 0) { s.flames.splice(i, 1); continue; } f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.92; f.vy *= 0.92; f.r += dt * 10; }
@@ -289,7 +302,7 @@
     },
     // 確認用の自動プレイ：よく見える墓穴から順に置き、こわされたら置き直し、余った肉で強化する
     autoPlay: function (E) {
-      var s = this, un = s.st.unlock, cyc = [0, 1, 0, 2, 3, 0, 1, 2].filter(function (t) { return un.indexOf(t) >= 0; });
+      var s = this, un = s.st.unlock, cyc = [0, 1, 0, 2, 5, 3, 0, 1, 2, 5].filter(function (t) { return un.indexOf(t) >= 0; });
       var free = s.spots.filter(function (o) { return !o.u && !o.road; }), freeR = s.spots.filter(function (o) { return !o.u && o.road; });
       var placed = s.units.length;
       if (un.indexOf(4) >= 0 && freeR.length && placed >= 4 && placed % 3 === 1 && s.meat >= 14) return s.place(freeR[0], 4, E);
@@ -299,6 +312,7 @@
       if (s.wave > 0 && s.isBreak() && s.units.length >= s.spots.length - 2) s.callWave(E);
       if (!s.isBreak() && s.roarCd <= 0 && s.hums.filter(function (h) { return h.d > PATHS[h.pi].total * 0.7; }).length >= 2) s.doRoar(E);
     },
+    hidden: function (u, h) { return u.ti === 5 && !u.tgt && !h.ht.hunter; }, // クローラーは襲うまで見つからない（猟師だけは見つける）
     blockerAhead: function (h) {
       for (var i = 0; i < this.units.length; i++) { var u = this.units[i]; if (u.ti !== 4 || u.rise > 0 || u.pd[h.pi] == null) continue; var gap = u.pd[h.pi] - h.d; if (gap > -4 && gap < 13 && (u.blockN < u.t.cap + (u.lv - 1) || h.block === u)) return u; }
       return null;
@@ -313,9 +327,9 @@
       var moving = !h.held && !blk && h.stun <= 0, shooting = false;
       if (t.heal && !h.held && h.stun <= 0) { h.cd -= dt; if (h.cd <= 0) { h.cd = 0.5; var healed = false; s.hums.forEach(function (o) { if (o !== h && o.k !== 'apc' && !o.dead && o.hp < o.max && Math.hypot(o.x - h.x, o.y - h.y) < t.healR) { o.hp = Math.min(o.max, o.hp + t.heal * 0.5); healed = true; o.healT = 0.4; } }); if (healed) h.healFx = 0.4; } h.healFx = (h.healFx || 0) - dt; }
       if (t.flame && !h.held && h.stun <= 0) { // 火炎兵：前方の扇形を焼く
-        var ft = null, fd = t.range; s.units.forEach(function (u) { if (u.rise > 0) return; var d = Math.hypot(u.x - h.x, u.y - h.y); if (d < fd) { fd = d; ft = u; } }); s.wands.forEach(function (w) { var d = Math.hypot(w.x - h.x, w.y - h.y); if (d < fd) { fd = d; ft = w; } });
+        var ft = null, fd = t.range; s.units.forEach(function (u) { if (u.rise > 0 || s.hidden(u, h)) return; var d = Math.hypot(u.x - h.x, u.y - h.y); if (d < fd) { fd = d; ft = u; } }); s.wands.forEach(function (w) { var d = Math.hypot(w.x - h.x, w.y - h.y); if (d < fd) { fd = d; ft = w; } });
         if (ft) { shooting = true; var wa = Math.atan2(ft.y - h.y, ft.x - h.x); h.aim += angd(wa, h.aim) * Math.min(1, dt * 6);
-          var burnAt = function (z) { var d = Math.hypot(z.x - h.x, z.y - h.y); if (d < t.range + 6 && Math.abs(angd(Math.atan2(z.y - h.y, z.x - h.x), h.aim)) < 0.55) { z.hp -= t.dps * dt; z.hit = 0.05; z.calm = 0; z.burn = 0.3; if (z.hp <= 0) { if (z.wand) s.killW(z, E); else s.killU(z, E); } } };
+          var burnAt = function (z) { var d = Math.hypot(z.x - h.x, z.y - h.y); if (d < t.range + 6 && Math.abs(angd(Math.atan2(z.y - h.y, z.x - h.x), h.aim)) < 0.55) { z.hp -= t.dps * dt * hMul(t.c, z.wand ? 'str' : z.t.c); z.hit = 0.05; z.calm = 0; z.burn = 0.3; if (z.hp <= 0) { if (z.wand) s.killW(z, E); else s.killU(z, E); } } };
           s.units.slice().forEach(burnAt); s.wands.slice().forEach(burnAt);
           if (s.flames.length < 90) for (var fi = 0; fi < 2; fi++) { var fa = h.aim + E.rnd(-0.35, 0.35), fv = E.rnd(70, 110); s.flames.push({ x: h.x + Math.cos(h.aim) * 10, y: h.y - 12 + Math.sin(h.aim) * 6, vx: Math.cos(fa) * fv, vy: Math.sin(fa) * fv * 0.8, life: E.rnd(0.35, 0.5), max: 0.5, r: 2 }); }
           if (Math.random() < dt * 8) E.sfx(120 + Math.random() * 80, 0.08, 'sawtooth', 0.015, 0.7); }
@@ -323,8 +337,8 @@
         if (h.rl > 0) { h.rl -= dt; if (h.rl <= 0) h.mag = t.mag; }
         else {
           var tg = null, bd = t.range;
-          if (h.k === 'snp') { var bm = 0; s.units.forEach(function (u) { if (u.rise > 0) return; var d = Math.hypot(u.x - h.x, u.y - h.y); if (d < t.range && u.max > bm) { bm = u.max; tg = u; } }); }
-          else { s.units.forEach(function (u) { if (u.rise > 0) return; var d = Math.hypot(u.x - h.x, u.y - h.y); if (d < bd) { bd = d; tg = u; } }); s.wands.forEach(function (w) { if (w.rise > 0) return; var d = Math.hypot(w.x - h.x, w.y - h.y); if (d < bd - 10) { bd = d; tg = w; } }); }
+          if (h.k === 'snp') { var bm = 0; s.units.forEach(function (u) { if (u.rise > 0 || s.hidden(u, h)) return; var d = Math.hypot(u.x - h.x, u.y - h.y); if (d < t.range && u.max > bm) { bm = u.max; tg = u; } }); }
+          else { s.units.forEach(function (u) { if (u.rise > 0 || s.hidden(u, h)) return; var d = Math.hypot(u.x - h.x, u.y - h.y), sc = d - (t.hunter && u.t.c === 'spd' ? 60 : 0); if (d < t.range && sc < bd) { bd = sc; tg = u; } }); s.wands.forEach(function (w) { if (w.rise > 0) return; var d = Math.hypot(w.x - h.x, w.y - h.y); if (d < bd - 10) { bd = d; tg = w; } }); }
           if (h.tgt !== tg) { h.tgt = tg; h.aimT = 0; }
           if (tg) {
             shooting = true; var want = Math.atan2(tg.y - h.y, tg.x - h.x); h.aim += angd(want, h.aim) * Math.min(1, dt * 10);
@@ -332,7 +346,7 @@
             if (h.cd <= 0 && Math.abs(angd(want, h.aim)) < 0.3 && (!t.aimT || h.aimT > t.aimT)) {
               h.cd = t.rate * E.rnd(0.85, 1.15); h.mag--; h.flash = 0.06; h.aimT = 0;
               var hitp = h.k === 'apc' ? 0.7 : h.k === 'snp' ? 0.95 : 0.82;
-              if (Math.random() < hitp) { tg.hp -= t.dmg; tg.hit = 0.08; tg.calm = 0; s.blood(tg.x, tg.y - 8, h.k === 'snp' ? 10 : 3, h.k === 'snp' ? 90 : 50); if (tg.hp <= 0) { if (tg.wand) s.killW(tg, E); else s.killU(tg, E); } }
+              if (Math.random() < hitp) { tg.hp -= t.dmg * DMGMUL[E.stage - 1] * hMul(t.c, tg.wand ? 'str' : tg.t.c); tg.hit = 0.08; tg.calm = 0; s.blood(tg.x, tg.y - 8, h.k === 'snp' ? 10 : 3, h.k === 'snp' ? 90 : 50); if (tg.hp <= 0) { if (tg.wand) s.killW(tg, E); else s.killU(tg, E); } }
               s.tracers.push({ x1: h.x + Math.cos(h.aim) * 12, y1: h.y - 15, x2: tg.x + E.rnd(-3, 3), y2: tg.y - 12 + E.rnd(-3, 3), life: h.k === 'snp' ? 0.12 : 0.06, w: h.k === 'apc' ? 1.6 : h.k === 'snp' ? 1.8 : 1 });
               E.sfx(h.k === 'snp' ? 90 : h.k === 'apc' ? 140 : 210 + Math.random() * 40, h.k === 'snp' ? 0.25 : 0.05, 'square', h.k === 'snp' ? 0.05 : h.k === 'apc' ? 0.025 : 0.018, 0.4);
               if (Math.random() < 0.5) s.splats.push({ x: h.x + E.rnd(-6, 6), y: h.y + E.rnd(-2, 4), casing: true, rot: Math.random() * 3 });
@@ -341,7 +355,8 @@
           }
         }
       }
-      if (blk) { if (h.k === 'civ' || h.k === 'med' || h.k === 'riot') { blk.hp -= (h.k === 'riot' ? 6 : 2) * dt; blk.calm = 0; } else if (h.k === 'apc') { blk.hp -= 22 * dt; blk.calm = 0; if (Math.random() < dt * 4) s.debris(blk.x, blk.y - 6, 2, '#5a5a5a'); } if (blk.hp <= 0) s.killU(blk, E); }
+      if (t.bash && h.stun <= 0) { var bashAt = function (z) { if (Math.hypot(z.x - h.x, z.y - h.y) < 17) { z.hp -= t.bash * dt * hMul('armor', z.wand ? 'str' : z.t.c); z.calm = 0; if (Math.random() < dt * 3) z.hit = 0.06; if (z.hp <= 0) { if (z.wand) s.killW(z, E); else s.killU(z, E); } } }; s.units.slice().forEach(bashAt); s.wands.slice().forEach(bashAt); } // 機動隊：盾でなぐる
+      if (blk) { if (h.k === 'civ' || h.k === 'med') { blk.hp -= 2 * dt; blk.calm = 0; } else if (h.k === 'apc') { blk.hp -= 22 * dt; blk.calm = 0; if (Math.random() < dt * 4) s.debris(blk.x, blk.y - 6, 2, '#5a5a5a'); } if (blk.hp <= 0) s.killU(blk, E); }
       if (moving) { var sp = h.sp * (h.run ? 1.75 : 1) * (1 - h.slow) * (shooting ? 0.55 : 1); h.d += sp * dt; h.ph += sp * dt * 0.25; }
       else if (h.held || h.stun > 0) h.ph += dt * 3;
       var p = pathAt(h.pi, h.d), nx = -Math.sin(p.ang), ny = Math.cos(p.ang), tx = p.x + nx * h.off, ty = p.y + ny * h.off;
@@ -355,7 +370,7 @@
     },
     hurt: function (h, dmg, by, E) {
       var s = this; if (h.gone || h.dead) return;
-      if (h.ht.shield && by && (by.ti === 0 || by.ti === 1 || by.wand)) dmg *= 0.4; // 盾：かみつきは効きにくい
+      var zc = by ? (by.wand ? 'str' : by.t ? by.t.c : by.c) : null; if (zc) dmg *= zMul(zc, h.ht.c); // 三すくみ
       h.hp -= dmg; h.hit = 0.06;
       if (h.hp <= 0) s.killH(h, by, E);
     },
@@ -379,19 +394,19 @@
         s.body(h); return;
       }
       s.blood(h.x, h.y - 6, 16, 80); s.splats.push({ x: h.x, y: h.y, r: 6 + Math.random() * 3 });
-      if (by) {
-        if (s.wands.length < 36) { s.turned++; var tough = h.k !== 'civ' && h.k !== 'med'; s.wands.push({ wand: true, pi: h.pi, x: h.x, y: h.y, d: h.d, hp: tough ? 50 : 34, max: tough ? 50 : 34, rise: 1, cop: h.k !== 'civ', v: Math.floor(Math.random() * 4), ph: Math.random() * 6, ang: h.ang + Math.PI, tgt: null, hit: 0, cd: 0, off: h.off, burn: 0 });
+      if (by && !by.noTurn) {
+        if (s.wands.length < 14) { s.turned++; var tough = h.k !== 'civ' && h.k !== 'med'; s.wands.push({ wand: true, pi: h.pi, x: h.x, y: h.y, d: h.d, hp: tough ? 34 : 24, max: tough ? 34 : 24, rise: 1, cop: h.k !== 'civ', v: Math.floor(Math.random() * 4), ph: Math.random() * 6, ang: h.ang + Math.PI, tgt: null, hit: 0, cd: 0, off: h.off, burn: 0 });
           E.text(h.x * ZM, h.y * ZM + VT - 46, T({ ja: 'ゾンビに！', en: 'Turned!' }), '#a9e34b', 14); }
         else s.body(h);
       } else s.body(h);
       E.sfx(330, 0.12, 'sawtooth', 0.04, 0.5);
     },
-    body: function (h) { this.bodies.push({ x: h.x, y: h.y, dv: h.k === 'civ' ? 3 + (h.v || 0) : ({ cop: 6, sol: 8, snp: 8, riot: 9, med: 10, fire: 11 })[h.k] || 6, rot: Math.random() * 6.283, pool: 0, age: 0 }); if (this.bodies.length > 40) this.bodies.shift(); },
+    body: function (h) { this.bodies.push({ x: h.x, y: h.y, dv: h.k === 'civ' ? 3 + (h.v || 0) : ({ cop: 6, sol: 8, snp: 8, riot: 9, med: 10, fire: 11, heavy: 12, hunt: 13 })[h.k] || 6, rot: Math.random() * 6.283, pool: 0, age: 0 }); if (this.bodies.length > 40) this.bodies.shift(); },
     killU: function (u, E) {
       var s = this; if (u.gone) return;
       if (u.ti === 3 && !u.burst) return s.burst(u, E);
       s.blood(u.x, u.y - 8, 16, 80); s.splats.push({ x: u.x, y: u.y, r: 7 });
-      s.bodies.push({ x: u.x, y: u.y, dv: u.ti === 1 ? 7 : u.v % 3, rot: Math.random() * 6.283, pool: 0, age: 0 });
+      s.bodies.push({ x: u.x, y: u.y, dv: u.ti === 1 ? 7 : u.ti === 5 ? 14 : u.v % 3, rot: Math.random() * 6.283, pool: 0, age: 0 });
       E.text(u.hx * ZM, u.hy * ZM + VT - 30, T({ ja: 'やられた…', en: 'Down…' }), '#adb5bd', 14); E.sfx(140, 0.3, 'sawtooth', 0.05, 0.5);
       s.removeUnit(u);
     },
@@ -400,13 +415,13 @@
       var s = this, rad = u.t.rad * LV.range[u.lv - 1], dmg = u.t.dmg * LV.dmg[u.lv - 1]; u.burst = true;
       s.gas.push({ x: u.x, y: u.y, t: 0, r: rad }); E.boom(0.3); E.shake(7); E.sfx(90, 0.5, 'sawtooth', 0.06, 0.5);
       E.burst(u.x * ZM, u.y * ZM + VT - 10, '#a9c94a', 34, 280, 4, 0.4); s.blood(u.x, u.y - 8, 24, 120); s.splats.push({ x: u.x, y: u.y, r: 12, acid: true });
-      s.hums.slice().forEach(function (h) { var d = Math.hypot(h.x - u.x, h.y - u.y); if (d > rad) return; if (h.k === 'civ' || h.k === 'med') s.killH(h, u, E); else s.hurt(h, h.k === 'apc' ? dmg * 1.3 : h.k === 'riot' ? dmg * 1.4 : dmg * (1 - d / rad * 0.4), u, E); });
+      s.hums.slice().forEach(function (h) { var d = Math.hypot(h.x - u.x, h.y - u.y); if (d > rad) return; if (h.k === 'civ' || h.k === 'med') s.killH(h, u, E); else s.hurt(h, dmg * (1 - d / rad * 0.4), u, E); });
       E.text(u.x * ZM, u.y * ZM + VT - 40, T({ ja: 'ドカン！', en: 'BURST!' }), '#c0eb75', 20);
       s.removeUnit(u);
     },
     splash: function (g, E) {
       var s = this, dmg = g.dmg;
-      s.hums.slice().forEach(function (h) { var d = Math.hypot(h.x - g.tx, h.y - g.ty); if (d < 18) { s.hurt(h, h.k === 'apc' ? dmg * 0.6 : h.k === 'riot' ? dmg * 1.5 : dmg, null, E); h.slow = Math.max(h.slow, 0.45); } });
+      s.hums.slice().forEach(function (h) { var d = Math.hypot(h.x - g.tx, h.y - g.ty); if (d < 18) { s.hurt(h, dmg, ACID, E); h.slow = Math.max(h.slow, 0.45); } });
       s.acid.push({ x: g.tx, y: g.ty, r: 15, t: 2.6, dps: 3 * (g.lv || 1) });
       for (var i = 0; i < 6; i++) s.parts.push({ x: g.tx, y: g.ty, vx: E.rnd(-60, 60), vy: E.rnd(-60, 60), life: E.rnd(0.2, 0.4), sz: 2, c: '#b5e655' });
       E.sfx(260, 0.08, 'triangle', 0.03, 0.5);
@@ -414,28 +429,28 @@
     updU: function (u, dt, E) {
       var s = this, t = u.t, rng = t.range * LV.range[u.lv - 1], m = LV.dmg[u.lv - 1];
       u.hit -= dt; u.calm += dt; u.burn = Math.max(0, u.burn - dt); if (u.rise > 0) { u.rise -= dt; return; }
-      if (u.calm > 2.5 && u.hp < u.max) u.hp = Math.min(u.max, u.hp + 5 * dt);
+      if (u.calm > 2.5 && u.hp < u.max) u.hp = Math.min(u.max, u.hp + 3 * dt);
       if (u.tgt && (u.tgt.gone || u.tgt.dead)) u.tgt = null;
       var inR = function (h) { return Math.hypot(h.x - u.hx, h.y - u.hy) < rng; };
-      var pickT = function (filter) { var best = null, bd = -1e9; s.hums.forEach(function (h) { if (h.dead || !inR(h) || (filter && !filter(h))) return; var sc = h.d / PATHS[h.pi].total * 1000 + (h.held ? -500 : 0) + (h.k === 'med' ? 300 : 0); if (sc > bd) { bd = sc; best = h; } }); return best; };
+      var pickT = function (filter) { var best = null, bd = -1e9; s.hums.forEach(function (h) { if (h.dead || !inR(h) || (filter && !filter(h))) return; var sc = h.d / PATHS[h.pi].total * 1000 + (h.held ? -500 : 0) + (h.k === 'med' ? 300 : 0) + (WEAK[h.ht.c] === t.c ? 250 : 0); if (sc > bd) { bd = sc; best = h; } }); return best; };
       var goHome = function (sp) { var d = Math.hypot(u.hx - u.x, u.hy - u.y); if (d > 1) { var k = Math.min(1, sp * dt / d); u.x += (u.hx - u.x) * k; u.y += (u.hy - u.y) * k; u.ang = Math.atan2(u.hy - u.y, u.hx - u.x); u.ph += sp * dt * 0.25; } else if (!u.tgt) { u.ph += dt * 1.2; } };
-      if (u.ti === 0) {
+      if (u.ti === 0 || u.ti === 5) { // ふつう・クローラー：近づいてつかみ、かみつく
         if (u.tgt && Math.hypot(u.tgt.x - u.hx, u.tgt.y - u.hy) > rng + 16) { if (u.tgt.held === u) u.tgt.held = null; u.tgt = null; }
         if (!u.tgt) u.tgt = pickT(function (h) { return !h.held || h.held === u; });
         if (u.tgt) {
           var h = u.tgt, d = Math.hypot(h.x - u.x, h.y - u.y); u.ang = Math.atan2(h.y - u.y, h.x - u.x);
           if (d > 8) { var k = Math.min(1, t.sp * dt / d); u.x += (h.x - u.x) * k; u.y += (h.y - u.y) * k; u.ph += t.sp * dt * 0.25; }
-          else { if (h.k !== 'apc' && !h.ht.shield && !h.held) h.held = u; u.ph += dt * 6; if (Math.random() < dt * 6) s.blood(h.x, h.y - 10, 2, 40); s.hurt(h, t.dps * m * dt * (h.k === 'apc' ? 0.5 : 1), u, E); if (Math.random() < dt * 1.5) E.sfx(180 + Math.random() * 60, 0.08, 'sawtooth', 0.025, 0.6); }
+          else { if (h.k !== 'apc' && !h.ht.shield && !h.held) h.held = u; u.ph += dt * 6; if (Math.random() < dt * 6) s.blood(h.x, h.y - 10, 2, 40); s.hurt(h, t.dps * m * dt, u, E); if (Math.random() < dt * 1.5) E.sfx(180 + Math.random() * 60, 0.08, 'sawtooth', 0.025, 0.6); }
         } else goHome(40);
-      } else if (u.ti === 1) {
+      } else if (u.ti === 1) { // ハウンド：遠くの銃兵に飛びかかって押し倒す（撃てなくする）
         u.cd -= dt;
-        if (u.tgt && Math.hypot(u.tgt.x - u.hx, u.tgt.y - u.hy) > rng + 14) u.tgt = null;
-        if (!u.tgt) u.tgt = pickT();
+        if (u.tgt && Math.hypot(u.tgt.x - u.hx, u.tgt.y - u.hy) > rng + 20) u.tgt = null;
+        if (!u.tgt && u.cd <= 0.3) { var bestD = null, bsD = -1e9; s.hums.forEach(function (h) { if (h.dead || !inR(h)) return; var sc = (h.ht.c === 'gun' ? 2000 : 0) + (h.k === 'snp' ? 500 : 0) + h.d / PATHS[h.pi].total * 1000; if (sc > bsD) { bsD = sc; bestD = h; } }); u.tgt = bestD; }
         if (u.tgt) {
           var h2 = u.tgt, d2 = Math.hypot(h2.x - u.x, h2.y - u.y); u.ang = Math.atan2(h2.y - u.y, h2.x - u.x);
-          if (d2 > 8) { var k2 = Math.min(1, t.sp * dt / d2); u.x += (h2.x - u.x) * k2; u.y += (h2.y - u.y) * k2; u.ph += t.sp * dt * 0.12; }
-          else { h2.slow = Math.max(h2.slow, 0.35); if (u.cd <= 0) { u.cd = t.rate; s.hurt(h2, t.dmg * m * (h2.k === 'apc' ? 0.5 : 1), u, E); s.blood(h2.x, h2.y - 8, 4, 60); E.sfx(320, 0.06, 'square', 0.025, 0.5); } u.ph += dt * 8; }
-        } else goHome(90);
+          if (d2 > 9) { var k2 = Math.min(1, t.sp * dt / d2); u.x += (h2.x - u.x) * k2; u.y += (h2.y - u.y) * k2; u.ph += t.sp * dt * 0.1; u.leap = 1; }
+          else { u.leap = 0; h2.stun = Math.max(h2.stun, 0.35); if (u.cd <= 0) { u.cd = t.rate; s.hurt(h2, t.dmg * m, u, E); h2.stun = Math.max(h2.stun, 0.8); s.blood(h2.x, h2.y - 8, 6, 70); E.sfx(320, 0.06, 'square', 0.03, 0.5); } u.ph += dt * 8; }
+        } else { u.leap = 0; goHome(120); }
       } else if (u.ti === 2) {
         u.cd -= dt; goHome(30);
         var h3 = pickT();
@@ -449,7 +464,7 @@
         u.cd -= dt;
         var pi0 = u.pd[0] != null ? 0 : 1, ph = pathAt(pi0, u.pd[pi0] - 10); u.ang = Math.atan2(ph.y - u.y, ph.x - u.x);
         var hitList = s.hums.filter(function (h) { return !h.dead && (h.block === u || Math.hypot(h.x - u.x, h.y - u.y) < 24); });
-        if (hitList.length) { u.ph += dt * 5; if (u.cd <= 0) { u.cd = t.rate; hitList.slice(0, 3).forEach(function (h) { s.hurt(h, t.dmg * m * (h.k === 'apc' ? 0.6 : 1), u, E); s.blood(h.x, h.y - 8, 6, 90); }); E.shake(3); E.sfx(100, 0.15, 'square', 0.05, 0.5); u.swing = 0.25; } }
+        if (hitList.length) { u.ph += dt * 5; if (u.cd <= 0) { u.cd = t.rate; hitList.slice(0, 3).forEach(function (h) { s.hurt(h, t.dmg * m, u, E); s.blood(h.x, h.y - 8, 6, 90); }); E.shake(3); E.sfx(100, 0.15, 'square', 0.05, 0.5); u.swing = 0.25; } }
         else u.ph += dt * 1.2;
         if (u.swing > 0) u.swing -= dt;
       }
@@ -457,6 +472,7 @@
     updW: function (w, dt, E) {
       var s = this; w.hit -= dt; w.burn = Math.max(0, w.burn - dt);
       if (w.rise > 0) { w.rise -= dt; return; }
+      w.hp -= 2.5 * dt; if (w.hp <= 0) { s.killW(w, E); return; } // はぐれは長くもたない
       if (w.tgt && (w.tgt.dead || w.tgt.gone)) w.tgt = null;
       if (!w.tgt) { var bd = 30; s.hums.forEach(function (h) { if (h.dead || h.k === 'apc' || (h.held && h.held !== w)) return; var d = Math.hypot(h.x - w.x, h.y - w.y); if (d < bd) { bd = d; w.tgt = h; } }); }
       if (w.tgt) {
@@ -703,13 +719,15 @@
     },
     drawUnit: function (c, u, E) {
       var kind = ZSPR[u.ti], name = u.ti === 0 ? 'walk' + u.v : kind, k = 1 + (u.lv - 1) * 0.07;
-      this.shadow(c, u.x, u.y, (u.ti === 4 ? 12 : u.ti === 3 ? 10 : 7) * k);
+      this.shadow(c, u.x, u.y, (u.ti === 4 ? 12 : u.ti === 3 ? 10 : u.ti === 5 ? 9 : 7) * k);
       if (u.rise > 0) { c.save(); c.beginPath(); c.rect(u.x - 30, u.y - 80, 60, 80); c.clip(); c.translate(0, u.rise / 0.6 * 30); }
+      var hid = u.ti === 5 && !u.tgt; if (hid) c.globalAlpha = 0.45;
       if (u.hit > 0) c.filter = 'brightness(2.2)';
       var jit = u.ti === 4 && u.swing > 0 ? Math.sin(u.swing * 60) * 1.5 : 0;
       this.spr(c, name, kind, u.x + jit, u.y, u.ang, this.frame(u.ph), k);
       if (u.hit > 0) c.filter = 'none';
       if (u.rise > 0) c.restore();
+      c.globalAlpha = 1;
       if (u.burn > 0) this.burnFx(c, u.x, u.y);
       if (u.ti === 2 && u.spitT > 0) { c.fillStyle = 'rgba(169,227,75,.7)'; c.beginPath(); c.arc(u.x + Math.cos(u.ang) * 6, u.y - 18, 4, 0, 6.283); c.fill(); }
       if (u.ti === 3) { var sw = u.fuse > 0 ? 0.5 + 0.5 * Math.sin(E.t * 30) : 0; if (sw) { c.fillStyle = 'rgba(200,240,90,' + (0.35 * sw) + ')'; c.beginPath(); c.arc(u.x, u.y - 18, 15, 0, 6.283); c.fill(); } }
@@ -769,7 +787,7 @@
       c.fillStyle = '#16181b'; c.fillRect(0, 0, 420, 720);
       c.save(); c.beginPath(); c.rect(0, VT, 420, VH); c.clip(); c.translate(0, VT); c.scale(ZM, ZM);
       s.drawGround(c);
-      E.outlined(c, T({ ja: 'ゾンビの巣', en: 'ZOMBIE NEST' }), VW / 2, 4, 7, '#c0eb75');
+      E.outlined(c, T({ ja: 'ゾンビの巣', en: 'ZOMBIE NEST' }), VW - 28, 5, 7, '#c0eb75');
       if (s.sel >= 0) {
         var pulse = 0.5 + 0.5 * Math.sin(E.t * 6), can = s.meat >= ZT[s.sel].cost;
         s.spots.forEach(function (o) { if (o.u || o.road !== (s.sel === 4)) return; c.strokeStyle = can ? 'rgba(169,227,75,' + (0.5 + 0.5 * pulse) + ')' : 'rgba(200,200,200,.4)'; c.lineWidth = 1.6; c.setLineDash([3, 2]); c.beginPath(); c.arc(o.x, o.y, 13 + pulse * 2, 0, 6.283); c.stroke(); c.setLineDash([]); c.fillStyle = 'rgba(169,227,75,' + (0.12 * pulse) + ')'; c.fill();
@@ -801,12 +819,14 @@
         var top = h.y - (h.k === 'apc' ? 30 : 39);
         if (h.hp < h.max) { var bw = h.k === 'apc' ? 36 : 14; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(h.x - bw / 2, top, bw, 2); c.fillStyle = '#ff6b6b'; c.fillRect(h.x - bw / 2, top, bw * Math.max(0, h.hp / h.max), 2); }
         if (h.rl > 0 && h.k !== 'snp') E.outlined(c, T({ ja: 'リロード', en: 'RELOAD' }), h.x, top - 5, 6, '#ffd43b');
+        var wc = CLS[WEAK[h.ht.c]].col; c.fillStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.arc(h.x + (h.k === 'apc' ? 22 : 10), top + 1, 2.9, 0, 6.283); c.fill(); c.fillStyle = wc; c.beginPath(); c.arc(h.x + (h.k === 'apc' ? 22 : 10), top + 1, 2.2, 0, 6.283); c.fill(); // 弱点の色
       });
       s.wands.forEach(function (w) { if (w.hp < w.max) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(w.x - 6, w.y - 36, 12, 1.6); c.fillStyle = '#82c91e'; c.fillRect(w.x - 6, w.y - 36, 12 * Math.max(0, w.hp / w.max), 1.6); } });
       var ru = s.pop || (s.ring && s.ring.u); if (ru && !ru.gone) { var rr3 = ru.t.range * LV.range[ru.lv - 1]; c.strokeStyle = 'rgba(169,227,75,.6)'; c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.arc(ru.hx, ru.hy, rr3, 0, 6.283); c.stroke(); c.setLineDash([]); c.fillStyle = 'rgba(169,227,75,.06)'; c.fill(); }
       c.restore();
       if (s.roar > 0) { c.fillStyle = 'rgba(90,0,0,' + (0.18 * s.roar / ROAR_T) + ')'; c.fillRect(0, VT, 420, VH); }
       if (s.isBreak() && s.breakT > 0) E.outlined(c, T({ ja: '次の波まで ', en: 'Next wave in ' }) + Math.ceil(s.breakT) + T({ ja: '秒', en: 's' }), 210, BAR - 16, 14, '#fff');
+      s.drawLegend(c);
       s.drawPop(c, E);
       s.drawBar(c, E);
     },
@@ -824,31 +844,39 @@
     },
     drawBar: function (c, E) {
       var s = this; c.fillStyle = '#0d0f12'; c.fillRect(0, BAR, 420, 80);
-      for (var i = 0; i < 6; i++) {
-        var x = 3 + i * 69.2, y = BAR + 6, w = 66, h = 68;
-        if (i < 5) {
-          var t = ZT[i], lock = s.st.unlock.indexOf(i) < 0, can = !lock && s.meat >= t.cost, on = s.sel === i;
-          c.fillStyle = on ? '#2f4a1e' : '#1a1e24'; rr(c, x, y, w, h, 9); c.fill();
-          if (on) { c.strokeStyle = '#a9e34b'; c.lineWidth = 2; c.stroke(); }
+      for (var i = 0; i < 7; i++) {
+        var x = 2 + i * BW, y = BAR + 5, w = BW - 3, h = 70;
+        if (i < 6) {
+          var t = ZT[i], lock = s.st.unlock.indexOf(i) < 0, can = !lock && s.meat >= t.cost, on = s.sel === i, cl = CLS[t.c];
+          c.fillStyle = on ? '#2f4a1e' : '#1a1e24'; rr(c, x, y, w, h, 8); c.fill();
+          c.fillStyle = cl.col; c.globalAlpha = lock ? 0.25 : 0.9; c.fillRect(x + 4, y + 2, w - 8, 3); c.globalAlpha = 1; // 系統の色
+          if (on) { c.strokeStyle = '#a9e34b'; c.lineWidth = 2; rr(c, x, y, w, h, 8); c.stroke(); }
           c.globalAlpha = lock ? 0.22 : can ? 1 : 0.45;
-          s.icon(c, i === 0 ? 'walk0' : ZSPR[i], x + w / 2, y + 36, i === 4 ? 52 : i === 1 ? 46 : 50, Math.floor(E.t * 8 + i) % 8);
-          E.outlined(c, T(t.n), x + w / 2, y + 9, 10.5, '#fff');
-          s.meatIcon(c, x + w / 2 - 10, y + 50, 0.75); E.outlined(c, t.cost + '', x + w / 2 + 2, y + 50, 13, '#ffa8a8', 'left');
-          E.outlined(c, T(t.d), x + w / 2, y + 62, 9, '#ced4da');
+          s.icon(c, i === 0 ? 'walk0' : ZSPR[i], x + w / 2, y + 38, i === 4 ? 48 : i === 5 ? 44 : 44, Math.floor(E.t * 8 + i) % 8);
+          E.outlined(c, T(t.n), x + w / 2, y + 12, 9.5, '#fff');
+          E.outlined(c, T(cl.n), x + 9, y + 24, 9, cl.col, 'left');
+          s.meatIcon(c, x + w / 2 - 9, y + 52, 0.7); E.outlined(c, t.cost + '', x + w / 2 + 2, y + 52, 12, '#ffa8a8', 'left');
+          E.outlined(c, T(t.d), x + w / 2, y + 64, 8, '#ced4da');
           c.globalAlpha = 1;
-          if (lock) { var from = STAGES.findIndex(function (st) { return st.unlock.indexOf(i) >= 0; }) + 1; E.outlined(c, T({ ja: from + '面から', en: 'Stage ' + from }), x + w / 2, y + 34, 11, '#adb5bd'); }
+          if (lock) { var from = STAGES.findIndex(function (st) { return st.unlock.indexOf(i) >= 0; }) + 1; E.outlined(c, T({ ja: from + '面から', en: 'Stage ' + from }), x + w / 2, y + 36, 10.5, '#adb5bd'); }
         } else if (s.isBreak()) {
-          c.fillStyle = '#5a3a10'; rr(c, x, y, w, h, 9); c.fill(); c.strokeStyle = '#ffd166'; c.lineWidth = 2; c.stroke();
-          E.outlined(c, T({ ja: '次の波', en: 'Next' }), x + w / 2, y + 22, 14, '#ffd166'); E.outlined(c, T({ ja: '今すぐ ▶', en: 'Now ▶' }), x + w / 2, y + 42, 12, '#fff'); if (s.wave > 0 && s.breakT >= 2) E.outlined(c, '+' + Math.floor(s.breakT / 2), x + w / 2, y + 58, 11, '#ffa8a8');
+          c.fillStyle = '#5a3a10'; rr(c, x, y, w, h, 8); c.fill(); c.strokeStyle = '#ffd166'; c.lineWidth = 2; c.stroke();
+          E.outlined(c, T({ ja: '次の波', en: 'Next' }), x + w / 2, y + 22, 13, '#ffd166'); E.outlined(c, T({ ja: '今すぐ▶', en: 'Now ▶' }), x + w / 2, y + 42, 11, '#fff'); if (s.wave > 0 && s.breakT >= 2) E.outlined(c, '+' + Math.floor(s.breakT / 2), x + w / 2, y + 58, 11, '#ffa8a8');
         } else {
           var ready = s.roarCd <= 0;
-          c.fillStyle = ready ? '#4a1414' : '#1a1e24'; rr(c, x, y, w, h, 9); c.fill(); if (ready) { c.strokeStyle = '#ff6b6b'; c.lineWidth = 2; c.stroke(); }
-          c.globalAlpha = ready ? 1 : 0.45; s.roarIcon(c, x + w / 2 + 2, y + 24, 1.2); c.globalAlpha = 1;
-          E.outlined(c, T({ ja: '咆哮', en: 'ROAR' }), x + w / 2, y + 46, 14, ready ? '#ff8787' : '#868e96');
-          E.outlined(c, ready ? T({ ja: 'すくませる', en: 'stun all' }) : Math.ceil(s.roarCd) + T({ ja: '秒', en: 's' }), x + w / 2, y + 61, 9.5, '#ced4da');
+          c.fillStyle = ready ? '#4a1414' : '#1a1e24'; rr(c, x, y, w, h, 8); c.fill(); if (ready) { c.strokeStyle = '#ff6b6b'; c.lineWidth = 2; c.stroke(); }
+          c.globalAlpha = ready ? 1 : 0.45; s.roarIcon(c, x + w / 2 + 2, y + 24, 1.1); c.globalAlpha = 1;
+          E.outlined(c, T({ ja: '咆哮', en: 'ROAR' }), x + w / 2, y + 46, 13, ready ? '#ff8787' : '#868e96');
+          E.outlined(c, ready ? T({ ja: 'すくませる', en: 'stun all' }) : Math.ceil(s.roarCd) + T({ ja: '秒', en: 's' }), x + w / 2, y + 61, 8.5, '#ced4da');
           if (!ready) { c.fillStyle = 'rgba(255,107,107,.5)'; c.fillRect(x + 6, y + h - 4, (w - 12) * (1 - s.roarCd / ROAR_CD), 2); }
         }
       }
+    },
+    // 三すくみの早見表（画面の上）
+    drawLegend: function (c) {
+      var x = 6, y = VT + 10; c.fillStyle = 'rgba(0,0,0,.55)'; rr(c, 2, VT + 2, 238, 17, 6); c.fill();
+      E.outlined(c, T({ ja: '効く：', en: 'Beats:' }), x, y, 10, '#fff', 'left'); x += 32;
+      [['str', { ja: '軽装', en: 'light' }], ['spd', { ja: '銃兵', en: 'guns' }], ['acid', { ja: '装甲', en: 'armor' }]].forEach(function (p) { var cl = CLS[p[0]]; c.fillStyle = cl.col; c.beginPath(); c.arc(x + 4, y, 4, 0, 6.283); c.fill(); E.outlined(c, T(cl.n) + '▶' + T(p[1]), x + 11, y, 10, cl.col, 'left'); x += 67; });
     }
   });
   function rr(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
