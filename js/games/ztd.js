@@ -60,7 +60,7 @@
   var LIVES = 20, START_MEAT = 18, BREAK = 14, FIRST_BREAK = 20;
 
   // 確認用：?auto=1 で自動配置、?speed=3 で早送り
-  var QS = (typeof location !== 'undefined' && location.search) || '', AUTO = /auto=1/.test(QS), SPEED = +((QS.match(/speed=(\d)/) || [])[1] || 1);
+  var QS = (typeof location !== 'undefined' && location.search) || '', AUTO = /auto=1/.test(QS), DBG_POP = /pop=1/.test(QS), DBG_WAVE = +((QS.match(/wave=(\d)/) || [])[1] || 0), SPEED = +((QS.match(/speed=(\d)/) || [])[1] || 1);
   var AUTO_ORDER = [[0, 5], [0, 4], [1, 1], [2, 9], [0, 8], [4, 15], [2, 2], [1, 10], [0, 12], [3, 13], [2, 7], [4, 17], [0, 0], [0, 3], [1, 6], [2, 11]];
   var segs = [], TOTAL = 0;
   (function () { for (var i = 0; i < PATH.length - 1; i++) { var a = PATH[i], b = PATH[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ x1: a[0], y1: a[1], x2: b[0], y2: b[1], len: l, cum: TOTAL, ang: Math.atan2(b[1] - a[1], b[0] - a[0]) }); TOTAL += l; } })();
@@ -111,6 +111,7 @@
       s.sel = -1; s.pop = null; s.ring = null; s.won = false; s.kills = 0; s.turned = 0;
       s.spots = SPOTS.map(function (p) { return { x: p[0], y: p[1], road: false, u: null }; }).concat(ROAD.map(function (p) { return { x: p[0], y: p[1], road: true, u: null, pd: nearestD(p[0], p[1]) }; }));
       s.gcv = null;
+      if (DBG_WAVE > 1) { s.wave = DBG_WAVE - 1; s.meat += 120; s.breakT = 8; s.restT = 1; }
     },
     meatIcon: function (c, x, y, k) { c.save(); c.translate(x, y); c.scale(k, k); c.rotate(-0.6); c.fillStyle = '#efe4d0'; c.fillRect(-1.5, 2, 3, 8); c.beginPath(); c.arc(-2, 10, 2.2, 0, 6.283); c.arc(2, 10, 2.2, 0, 6.283); c.fill(); var g = c.createRadialGradient(-2, -3, 1, 0, -1, 8); g.addColorStop(0, '#e8735a'); g.addColorStop(1, '#8f2a1c'); c.fillStyle = g; c.beginPath(); c.ellipse(0, -1, 6.5, 7.5, 0, 0, 6.283); c.fill(); c.restore(); },
 
@@ -195,6 +196,7 @@
     update: function (dt, E) {
       var s = this, i;
       if (AUTO) { var fr = AUTO_ORDER.filter(function (o) { return !s.spots[o[1]].u; })[0]; if (fr && s.meat >= ZT[fr[0]].cost) s.place(s.spots[fr[1]], fr[0], E); else if (!fr && s.wave > 0 && !s.spawning && s.hums.length === 0) s.callWave(E); }
+      if (DBG_POP && !s._sp) { if (s.wave === 0 && s.units.length >= 3) s.sel = 0; else if (s.wave >= 1 && s.units[0]) { s.sel = -1; s.pop = s.units[0]; } }
       if (SPEED > 1 && !s._sp) { s._sp = 1; for (var q = 1; q < SPEED; q++) { s.update(dt, E); if (E.state !== 'play') { s._sp = 0; return; } } s._sp = 0; }
       s.t += dt;
       if (s.ring) { s.ring.t -= dt; if (s.ring.t <= 0) s.ring = null; }
