@@ -184,7 +184,7 @@
       c.fill();
     });
     // 2段目：ロードマップ（全ステージの道のり）
-    var x0 = 22, x1 = W - 26, y = 50, step = (x1 - x0) / (N - 1);
+    var x0 = N > 1 ? 22 : W / 2, x1 = W - 26, y = 50, step = N > 1 ? (x1 - x0) / (N - 1) : 0;
     for (var i = 0; i < N - 1; i++) {
       c.strokeStyle = i + 1 < st ? '#ffd166' : 'rgba(255,255,255,.18)'; c.lineWidth = 4; c.beginPath(); c.moveTo(x0 + i * step, y); c.lineTo(x0 + (i + 1) * step, y); c.stroke();
       if (i + 1 === st) { c.strokeStyle = '#ffd166'; c.beginPath(); c.moveTo(x0 + i * step, y); c.lineTo(x0 + (i + Math.max(0, Math.min(1, pr.v))) * step, y); c.stroke(); }
@@ -220,7 +220,7 @@
       k = 1 - E.phaseT / E.phaseMax; a = E.waitTap ? 1 : Math.min(1, E.phaseT * 4);
       var nn = G.newItems ? G.newItems(E).length : 0; c.fillStyle = 'rgba(0,0,0,' + (0.4 * a) + ')'; c.fillRect(0, H / 2 - 80, W, 160 + nn * 38 + (E.waitTap ? (G.startButton ? 66 : 44) : 0));
       var sc = k < 0.15 ? 0.6 + k / 0.15 * 0.4 : 1; c.save(); c.globalAlpha = a; c.translate(W / 2, H / 2 - 22); c.scale(sc, sc);
-      var fin = E.stage === G.STAGES;
+      var fin = E.stage === G.STAGES && G.STAGES > 1;
       if (G.endless) outlined(c, E.T(G.name), 0, 0, 36, '#ffd166');
       else outlined(c, (fin ? 'FINAL ' : '') + 'STAGE ' + E.stage, 0, 0, 44, fin ? '#ffd166' : '#fff');
       c.restore(); c.globalAlpha = a;

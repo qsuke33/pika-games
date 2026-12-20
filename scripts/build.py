@@ -31,7 +31,7 @@ GAMES = [
     ("hole", "🕳️", {"ja": "すいこみホール", "en": "Gulp Hole"},
      {"ja": "穴を動かして、ものの上で少し止まると吸いこめる。大きくなれば車も家もお城も丸のみ！ 町・海辺・遊園地・空港…大都会まで10ステージ。コンボでパワーアップ、爆弾に注意。", "en": "Move the hole and pause over things to swallow them. Grow big enough to gulp cars, houses, even a castle! Town, beach, theme park, airport… 10 stages up to the big city. Combos power you up — watch out for bombs."}),
     ("crowd", "🧟", {"ja": "ぞろぞろゾンビ", "en": "Zombie Horde"},
-     {"ja": "夜の街で、旗を動かしてゾンビの群れを導こう。犬・酸をはく・自爆・巨体の5種のゾンビを使い分け、人間をかんで仲間を増やし、バリケードの裏へ回り込んで夜明けまでに避難所のドアを破れ！", "en": "Lead a zombie horde through the night with a flag. Mix five zombie types — hounds, spitters, bloaters and brutes — bite humans to grow, flank around barricades, and break into the shelter before dawn!"}),
+     {"ja": "こっちがゾンビ、敵は人間のタワーディフェンス。墓穴にゾンビを置いて、巣へ攻めてくる討伐隊を迎え撃て！ 力・速・酸の三すくみでゾンビを使い分け、かみ殺した人間を仲間に。住宅街から軍の検問所まで5ステージ。", "en": "A tower defense where you are the zombies. Place zombies in graves and ambush the human squads marching on your nest! Use the STR, SPD and ACID matchups, and turn the fallen into your horde. 5 stages, from the suburbs to an army checkpoint."}),
     ("press", "🔨", {"ja": "ペシャンコ工場", "en": "Scrap Squash"},
      {"ja": "流れてくるスクラップをタップでプレス！ つぶした材料のブロックで、ロボットから要塞ロボまで10ステージ。逆走ベルトや？箱にも注意。", "en": "Tap to crush the scrap on the belt! Build 10 machines, from a robot to a fortress bot. Watch for bombs and reversing belts."}),
     ("loop", "🔁", {"ja": "ジブンリレー", "en": "Self Relay"},
