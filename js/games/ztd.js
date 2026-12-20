@@ -8,10 +8,10 @@
 (function () {
   var T = function (o) { return E.T(o); };
   var VT = 100, VH = 540, BAR = 640;
-  var ZM = 1.4, VW = 420 / ZM, VWH = VH / ZM, CELL = 144, SK = 1.25; // SK＝キャラの絵の大きさ
-  var SRC = (document.currentScript && document.currentScript.src) || 'js/games/ztd.js', BASE = SRC.replace(/[^\/]*$/, '') + 'crowd/', QV = (SRC.match(/\?v=\w+/) || [''])[0];
+  var ZM = 1.4, VW = 420 / ZM, VWH = VH / ZM, CELL = 144, SK = 1.35; // SK＝キャラの絵の大きさ
+  var SRC = (document.currentScript && document.currentScript.src) || 'js/games/ztd.js', BASE = SRC.replace(/[^\/]*$/, '') + 'ztd/', QV = (SRC.match(/\?v=\w+/) || [''])[0];
   var SPR = {};
-  'walk0 walk1 walk2 walk3 zcop dog spit bloat brute cop civ0 civ1 civ2 dead'.split(' ').forEach(function (n) { var im = new Image(); im.src = BASE + n + '.png' + QV; SPR[n] = im; });
+  'walk0 walk1 walk2 walk3 zcop dog spit bloat brute cop sol med riot fire snp civ0 civ1 civ2 dead'.split(' ').forEach(function (n) { var im = new Image(); im.src = BASE + n + '.png' + QV; SPR[n] = im; });
   function recolor(src, rgb) {
     try {
       var cv = document.createElement('canvas'); cv.width = src.naturalWidth; cv.height = src.naturalHeight; var c = cv.getContext('2d'); c.drawImage(src, 0, 0);
@@ -22,7 +22,7 @@
   }
   // 人間の服の色：警官の絵の青い制服をぬりかえる
   var TINT = { sol: [1.05, 1.22, 0.72], med: [1.75, 1.75, 1.72], riot: [0.5, 0.55, 0.68], fire: [1.4, 1.15, 0.7], snp: [0.8, 0.95, 0.62] };
-  function troopSpr(k) { if (k === 'cop' || !TINT[k]) return 'cop'; if (!SPR[k] && SPR.cop.complete && SPR.cop.naturalWidth) SPR[k] = recolor(SPR.cop, TINT[k]) || SPR.cop; return SPR[k] ? k : 'cop'; }
+  function troopSpr(k) { return SPR[k] ? k : 'cop'; } // 人間はそれぞれ専用の絵（歩き8コマ＋構え＋リロード）
   var SD = { walk: [40, 0.864], dog: [38, 0.679], spit: [40, 0.864], bloat: [48, 0.767], brute: [66, 0.84], cop: [40, 0.829], civ: [40, 0.777] };
   var ZSPR = ['walk', 'dog', 'spit', 'bloat', 'brute'];
   var ZT = [
@@ -347,7 +347,7 @@
       var p = pathAt(h.pi, h.d), nx = -Math.sin(p.ang), ny = Math.cos(p.ang), tx = p.x + nx * h.off, ty = p.y + ny * h.off;
       if (h.held) { h.x += (h.held.x + Math.cos(h.held.ang) * 7 - h.x) * Math.min(1, dt * 3); h.y += (h.held.y + Math.sin(h.held.ang) * 5 + 1 - h.y) * Math.min(1, dt * 3); }
       else { h.x += (tx - h.x) * Math.min(1, dt * 8); h.y += (ty - h.y) * Math.min(1, dt * 8); }
-      h.ang = shooting ? h.aim : p.ang; if (!shooting) h.aim = h.ang;
+      h.shooting = shooting; h.ang = shooting ? h.aim : p.ang; if (!shooting) h.aim = h.ang;
       if (h.d >= P.total - 2) {
         h.gone = true; s.lives -= t.life; E.shake(8); E.flash('#ff3030', 0.3); E.sfx(120, 0.4, 'sawtooth', 0.07, 0.5);
         E.text(Math.max(110, Math.min(310, p.x * ZM)), VT + 70, T({ ja: '巣に侵入された！ -', en: 'Nest breached! -' }) + t.life, '#ff6b6b', 20);
@@ -386,7 +386,7 @@
       } else s.body(h);
       E.sfx(330, 0.12, 'sawtooth', 0.04, 0.5);
     },
-    body: function (h) { this.bodies.push({ x: h.x, y: h.y, dv: h.k === 'civ' ? 3 + (h.v || 0) : 6, rot: Math.random() * 6.283, pool: 0, age: 0 }); if (this.bodies.length > 40) this.bodies.shift(); },
+    body: function (h) { this.bodies.push({ x: h.x, y: h.y, dv: h.k === 'civ' ? 3 + (h.v || 0) : ({ cop: 6, sol: 8, snp: 8, riot: 9, med: 10, fire: 11 })[h.k] || 6, rot: Math.random() * 6.283, pool: 0, age: 0 }); if (this.bodies.length > 40) this.bodies.shift(); },
     killU: function (u, E) {
       var s = this; if (u.gone) return;
       if (u.ti === 3 && !u.burst) return s.burst(u, E);
@@ -722,7 +722,7 @@
       if (h.k === 'fire') { var bx = h.x - Math.cos(h.ang) * 5, by = h.y - 15 - Math.sin(h.ang) * 3; c.fillStyle = '#7a1c12'; c.beginPath(); rr(c, bx - 3.4, by - 5, 6.8, 10, 2.5); c.fill(); c.fillStyle = '#d9480f'; c.fillRect(bx - 2.2, by - 4, 1.6, 8); }
       if (h.hit > 0) c.filter = 'brightness(1.8)';
       if (h.k === 'civ') { var f = this.frame(h.ph), col = h.held ? 16 + (Math.floor(E.t * 4) % 2) : h.run || h.stun > 0 ? 8 + f : f; this.spr(c, 'civ' + h.v, 'civ', h.x + (h.held || h.stun > 0 ? E.rnd(-0.6, 0.6) : 0), h.y, h.ang, col); }
-      else { if (h.held) c.filter = 'sepia(1) saturate(4) hue-rotate(-30deg)'; var bob = h.held || h.stun > 0 ? 0 : Math.abs(Math.sin(h.ph * 1.6)) * 1.1; this.spr(c, troopSpr(h.k), 'cop', h.x + (h.held || h.stun > 0 ? E.rnd(-0.6, 0.6) : 0), h.y - bob, h.ang, h.rl > 0 ? 1 : 0); }
+      else { if (h.held) c.filter = 'sepia(1) saturate(4) hue-rotate(-30deg)'; var aiming = h.shooting, tcol = h.held || h.stun > 0 || h.rl > 0 ? 9 : aiming || h.block ? 8 : this.frame(h.ph); this.spr(c, troopSpr(h.k), 'cop', h.x + (h.held || h.stun > 0 ? E.rnd(-0.6, 0.6) : 0), h.y, h.ang, tcol); }
       c.filter = 'none';
       if (h.k === 'med') { c.fillStyle = '#fff'; c.fillRect(h.x - 3, h.y - 36, 6, 6); c.fillStyle = '#e03131'; c.fillRect(h.x - 0.8, h.y - 35.4, 1.6, 4.8); c.fillRect(h.x - 2.4, h.y - 33.8, 4.8, 1.6); }
       if (h.k === 'riot') { c.save(); c.translate(h.x + Math.cos(h.ang) * 8, h.y - 10 + Math.sin(h.ang) * 5); c.rotate(h.ang + Math.PI / 2); var sg = c.createLinearGradient(-8, 0, 8, 0); sg.addColorStop(0, 'rgba(200,215,230,.55)'); sg.addColorStop(0.5, 'rgba(240,248,255,.75)'); sg.addColorStop(1, 'rgba(160,175,190,.55)'); c.fillStyle = sg; rr(c, -8, -2.2, 16, 4.4, 1.5); c.fill(); c.strokeStyle = 'rgba(30,40,50,.7)'; c.lineWidth = 0.6; c.stroke(); c.restore(); }
