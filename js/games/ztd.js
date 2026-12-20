@@ -8,7 +8,7 @@
 (function () {
   var T = function (o) { return E.T(o); };
   var VT = 100, VH = 540, BAR = 640;
-  var ZM = 1.4, VW = 420 / ZM, VWH = VH / ZM, CELL = 144;
+  var ZM = 1.4, VW = 420 / ZM, VWH = VH / ZM, CELL = 144, SK = 1.25; // SK＝キャラの絵の大きさ
   var SRC = (document.currentScript && document.currentScript.src) || 'js/games/ztd.js', BASE = SRC.replace(/[^\/]*$/, '') + 'crowd/', QV = (SRC.match(/\?v=\w+/) || [''])[0];
   var SPR = {};
   'walk0 walk1 walk2 walk3 zcop dog spit bloat brute cop civ0 civ1 civ2 dead'.split(' ').forEach(function (n) { var im = new Image(); im.src = BASE + n + '.png' + QV; SPR[n] = im; });
@@ -43,7 +43,7 @@
   function angd(a, b) { var d = a - b; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; return d; }
 
   // ---- 1面：住宅街の道。人間は下から入り、S字の道を通って上の「巣」へ ----
-  var PATH = [[225, 410], [225, 300], [70, 300], [70, 195], [230, 195], [230, 95], [150, 95], [150, 34]];
+  var PATH = [[225, 394], [225, 300], [70, 300], [70, 195], [230, 195], [230, 95], [150, 95], [150, 34]];
   var SPOTS = [[270, 345], [180, 345], [125, 345], [30, 345], [110, 250], [190, 250], [25, 250], [275, 250], [110, 145], [185, 145], [275, 145], [40, 145], [105, 55], [195, 55]];
   var ROAD = [[150, 300], [70, 248], [150, 195], [230, 145], [190, 95]];
   // 波：[種類, 人数, 間隔(秒)] の並び
@@ -82,10 +82,10 @@
     newItems: function (E) {
       var self = this;
       return [
-        { text: T({ ja: 'ゾンビを選んで墓穴をタップ', en: 'Pick a zombie, tap a grave' }), icon: function (c, x, y) { self.icon(c, 'walk0', x, y + 6, 34, Math.floor(E.t * 8) % 8); } },
-        { text: T({ ja: 'かみ殺した人間は仲間になる', en: 'Bitten humans join you' }), icon: function (c, x, y) { self.icon(c, 'civ0', x, y + 6, 34, 16 + Math.floor(E.t * 4) % 2); } },
-        { text: T({ ja: '警官・兵士は撃ち返してくる', en: 'Cops and soldiers shoot back' }), icon: function (c, x, y) { self.icon(c, 'cop', x, y + 6, 34, 0); } },
-        { text: T({ ja: 'ブルートは道の上で通せんぼ', en: 'Brutes block the road' }), icon: function (c, x, y) { self.icon(c, 'brute', x, y + 8, 40, Math.floor(E.t * 8) % 8); } }
+        { text: T({ ja: 'ゾンビを選んで墓穴をタップ', en: 'Pick a zombie, tap a grave' }), icon: function (c, x, y) { self.icon(c, 'walk0', x, y + 10, 50, Math.floor(E.t * 8) % 8); } },
+        { text: T({ ja: 'かみ殺した人間は仲間になる', en: 'Bitten humans join you' }), icon: function (c, x, y) { self.icon(c, 'civ0', x, y + 10, 50, 16 + Math.floor(E.t * 4) % 2); } },
+        { text: T({ ja: '警官・兵士は撃ち返してくる', en: 'Cops and soldiers shoot back' }), icon: function (c, x, y) { self.icon(c, 'cop', x, y + 10, 50, 0); } },
+        { text: T({ ja: 'ブルートは道の上で通せんぼ', en: 'Brutes block the road' }), icon: function (c, x, y) { self.icon(c, 'brute', x, y + 12, 56, Math.floor(E.t * 8) % 8); } }
       ];
     },
     goalText: function () { return T({ ja: '討伐隊を' + WAVES.length + '波食い止めろ！', en: 'Hold off ' + WAVES.length + ' waves!' }); },
@@ -400,9 +400,9 @@
       if (r <= 4) { c.drawImage(im, col * CELL, r * CELL, CELL, CELL, dx, dy, d, d); return; }
       c.save(); c.translate(dx + d, dy); c.scale(-1, 1); c.drawImage(im, col * CELL, (8 - r) * CELL, CELL, CELL, 0, 0, d, d); c.restore();
     },
-    spr: function (c, name, kind, x, y, ang, col, k) { var im = SPR[name]; if (!im || !im.complete || !im.naturalWidth) return; var sd = SD[kind], d = sd[0] * (k || 1); this.blit(c, im, col, this.row(ang), x - d / 2, y - d * sd[1], d); },
+    spr: function (c, name, kind, x, y, ang, col, k) { var im = SPR[name]; if (!im || !im.complete || !im.naturalWidth) return; var sd = SD[kind], d = sd[0] * (k || 1) * SK; this.blit(c, im, col, this.row(ang), x - d / 2, y - d * sd[1], d); },
     icon: function (c, name, x, y, size, col, ang) { var im = SPR[name]; if (!im || !im.naturalWidth) return; this.blit(c, im, col || 0, this.row(ang === undefined ? Math.PI / 2 : ang), x - size / 2, y - size * 0.6, size); },
-    shadow: function (c, x, y, rx) { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 1.5, y + 1, rx, rx * 0.45, 0, 0, 6.283); c.fill(); },
+    shadow: function (c, x, y, rx) { rx *= SK; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 1.5, y + 1, rx, rx * 0.45, 0, 0, 6.283); c.fill(); },
     frame: function (ph) { return Math.floor(((ph / 6.283 * 8) % 8 + 8) % 8); },
     // 地面は始めに細かく描いた1枚の絵にしておく（血しぶきは焼き付ける）
     paintGround: function (g) {
@@ -469,7 +469,7 @@
       if (h.k === 'civ') { var f = this.frame(h.ph), col = h.held ? 16 + (Math.floor(E.t * 4) % 2) : h.run ? 8 + f : f; this.spr(c, 'civ' + h.v, 'civ', h.x + (h.held ? E.rnd(-0.6, 0.6) : 0), h.y + Math.abs(Math.sin(h.ph * 2)) * 0, h.ang, col); }
       else { if (h.held) c.filter = 'sepia(1) saturate(4) hue-rotate(-30deg)'; var bob = h.held ? 0 : Math.abs(Math.sin(h.ph * 1.6)) * 1.1; this.spr(c, troopSpr(h.k), 'cop', h.x + (h.held ? E.rnd(-0.6, 0.6) : 0), h.y - bob, h.ang, h.rl > 0 ? 1 : 0); }
       c.filter = 'none';
-      if (h.flash > 0) { c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(h.x + Math.cos(h.aim) * 13, h.y - 15 + Math.sin(h.aim) * 9, 3.5, 0, 6.283); c.fill(); }
+      if (h.flash > 0) { c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(h.x + Math.cos(h.aim) * 16, h.y - 19 + Math.sin(h.aim) * 11, 3.5, 0, 6.283); c.fill(); }
     },
     drawW: function (c, w, E) {
       var name = w.cop ? 'zcop' : 'walk' + w.v;
@@ -495,7 +495,7 @@
     },
     drawBody: function (c, b) {
       c.fillStyle = 'rgba(95,0,0,.5)'; c.beginPath(); c.ellipse(b.x + 2, b.y + 2, 5 + b.pool * 8, 3 + b.pool * 5, b.rot, 0, 6.283); c.fill();
-      var im = SPR.dead; if (!im.naturalWidth) return; c.save(); c.globalAlpha = Math.min(1, (25 - b.age) / 3); c.translate(b.x, b.y); c.rotate(b.rot); c.drawImage(im, (b.dv || 0) * CELL, 0, CELL, CELL, -18, -18, 36, 36); c.restore();
+      var im = SPR.dead; if (!im.naturalWidth) return; c.save(); c.globalAlpha = Math.min(1, (25 - b.age) / 3); c.translate(b.x, b.y); c.rotate(b.rot); c.drawImage(im, (b.dv || 0) * CELL, 0, CELL, CELL, -22, -22, 44, 44); c.restore();
     },
     draw: function (c, E) {
       var s = this; if (!s.units) return;
@@ -524,16 +524,16 @@
       s.smoke.forEach(function (m) { c.fillStyle = 'rgba(70,70,75,' + m.a + ')'; c.beginPath(); c.arc(m.x, m.y - 10, m.r, 0, 6.283); c.fill(); });
       // 体力・リロード・強化の印
       s.units.forEach(function (u) {
-        var top = u.y - SD[ZSPR[u.ti]][0] * 0.9;
+        var top = u.y - SD[ZSPR[u.ti]][0] * 0.9 * SK;
         if (u.hp < u.max) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(u.x - 8, top, 16, 2); c.fillStyle = '#82c91e'; c.fillRect(u.x - 8, top, 16 * Math.max(0, u.hp / u.max), 2); }
         for (var l = 1; l < u.lv; l++) { c.fillStyle = '#ffd43b'; c.beginPath(); var cx = u.hx - 4 + (l - 1) * 8, cy = u.hy + 8; c.moveTo(cx - 3, cy + 2); c.lineTo(cx, cy - 1); c.lineTo(cx + 3, cy + 2); c.lineTo(cx + 3, cy + 3.5); c.lineTo(cx, cy + 0.5); c.lineTo(cx - 3, cy + 3.5); c.fill(); }
       });
       s.hums.forEach(function (h) {
-        var top = h.y - (h.k === 'apc' ? 30 : 31);
+        var top = h.y - (h.k === 'apc' ? 30 : 37);
         if (h.hp < h.max) { var bw = h.k === 'apc' ? 36 : 14; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(h.x - bw / 2, top, bw, 2); c.fillStyle = '#ff6b6b'; c.fillRect(h.x - bw / 2, top, bw * Math.max(0, h.hp / h.max), 2); }
         if (h.rl > 0) E.outlined(c, T({ ja: 'リロード', en: 'RELOAD' }), h.x, top - 5, 6, '#ffd43b');
       });
-      s.wands.forEach(function (w) { if (w.hp < w.max) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(w.x - 6, w.y - 31, 12, 1.6); c.fillStyle = '#82c91e'; c.fillRect(w.x - 6, w.y - 31, 12 * Math.max(0, w.hp / w.max), 1.6); } });
+      s.wands.forEach(function (w) { if (w.hp < w.max) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(w.x - 6, w.y - 36, 12, 1.6); c.fillStyle = '#82c91e'; c.fillRect(w.x - 6, w.y - 36, 12 * Math.max(0, w.hp / w.max), 1.6); } });
       var ru = s.pop || (s.ring && s.ring.u); if (ru && !ru.gone) { var rr2 = ru.t.range * LV.range[ru.lv - 1]; c.strokeStyle = 'rgba(169,227,75,.6)'; c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.arc(ru.hx, ru.hy, ru.ti === 3 ? rr2 : rr2, 0, 6.283); c.stroke(); c.setLineDash([]); c.fillStyle = 'rgba(169,227,75,.06)'; c.fill(); }
       c.restore();
       // 夕方の光（明るめ）
