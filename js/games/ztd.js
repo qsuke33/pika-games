@@ -59,6 +59,9 @@
   ];
   var LIVES = 20, START_MEAT = 18, BREAK = 14, FIRST_BREAK = 20;
 
+  // 確認用：?auto=1 で自動配置、?speed=3 で早送り
+  var QS = (typeof location !== 'undefined' && location.search) || '', AUTO = /auto=1/.test(QS), SPEED = +((QS.match(/speed=(\d)/) || [])[1] || 1);
+  var AUTO_ORDER = [[0, 5], [0, 4], [1, 1], [2, 9], [0, 8], [4, 15], [2, 2], [1, 10], [0, 12], [3, 13], [2, 7], [4, 17], [0, 0], [0, 3], [1, 6], [2, 11]];
   var segs = [], TOTAL = 0;
   (function () { for (var i = 0; i < PATH.length - 1; i++) { var a = PATH[i], b = PATH[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ x1: a[0], y1: a[1], x2: b[0], y2: b[1], len: l, cum: TOTAL, ang: Math.atan2(b[1] - a[1], b[0] - a[0]) }); TOTAL += l; } })();
   function pathAt(d) {
@@ -79,10 +82,10 @@
     newItems: function (E) {
       var self = this;
       return [
-        { text: T({ ja: 'ゾンビを選んで、墓穴をタップで配置', en: 'Pick a zombie, tap a grave to place it' }), icon: function (c, x, y) { self.icon(c, 'walk0', x, y + 6, 34, Math.floor(E.t * 8) % 8); } },
-        { text: T({ ja: 'かみ殺した人間は仲間になって逆走', en: 'Bitten humans rise and turn back' }), icon: function (c, x, y) { self.icon(c, 'civ0', x, y + 6, 34, 16 + Math.floor(E.t * 4) % 2); } },
-        { text: T({ ja: '警官・兵士は撃ち返す。リロード中がスキ', en: 'Cops and soldiers shoot back' }), icon: function (c, x, y) { self.icon(c, 'cop', x, y + 6, 34, 0); } },
-        { text: T({ ja: 'ブルートは道の上に置いて通せんぼ', en: 'Brutes go ON the road to block it' }), icon: function (c, x, y) { self.icon(c, 'brute', x, y + 8, 40, Math.floor(E.t * 8) % 8); } }
+        { text: T({ ja: 'ゾンビを選んで墓穴をタップ', en: 'Pick a zombie, tap a grave' }), icon: function (c, x, y) { self.icon(c, 'walk0', x, y + 6, 34, Math.floor(E.t * 8) % 8); } },
+        { text: T({ ja: 'かみ殺した人間は仲間になる', en: 'Bitten humans join you' }), icon: function (c, x, y) { self.icon(c, 'civ0', x, y + 6, 34, 16 + Math.floor(E.t * 4) % 2); } },
+        { text: T({ ja: '警官・兵士は撃ち返してくる', en: 'Cops and soldiers shoot back' }), icon: function (c, x, y) { self.icon(c, 'cop', x, y + 6, 34, 0); } },
+        { text: T({ ja: 'ブルートは道の上で通せんぼ', en: 'Brutes block the road' }), icon: function (c, x, y) { self.icon(c, 'brute', x, y + 8, 40, Math.floor(E.t * 8) % 8); } }
       ];
     },
     goalText: function () { return T({ ja: '討伐隊を' + WAVES.length + '波食い止めろ！', en: 'Hold off ' + WAVES.length + ' waves!' }); },
@@ -191,6 +194,8 @@
     // ---------- 更新 ----------
     update: function (dt, E) {
       var s = this, i;
+      if (AUTO) { var fr = AUTO_ORDER.filter(function (o) { return !s.spots[o[1]].u; })[0]; if (fr && s.meat >= ZT[fr[0]].cost) s.place(s.spots[fr[1]], fr[0], E); else if (!fr && s.wave > 0 && !s.spawning && s.hums.length === 0) s.callWave(E); }
+      if (SPEED > 1 && !s._sp) { s._sp = 1; for (var q = 1; q < SPEED; q++) { s.update(dt, E); if (E.state !== 'play') { s._sp = 0; return; } } s._sp = 0; }
       s.t += dt;
       if (s.ring) { s.ring.t -= dt; if (s.ring.t <= 0) s.ring = null; }
       // 波の進行
