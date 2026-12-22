@@ -181,4 +181,26 @@
   };
   // 遠くのビル街（かすんだ色で）
   A.skyline = function (c, w, base, hMax, col, seed) { var r = A.rng(seed || 9), b = A.hex(col), x = -10; while (x < w) { var bw = 22 + r() * 24, bh = hMax * (0.35 + r() * 0.65), g = c.createLinearGradient(x, 0, x + bw, 0); g.addColorStop(0, A.css(A.mul(b, 1.07))); g.addColorStop(1, A.css(A.mul(b, 0.9))); c.fillStyle = g; c.fillRect(x, base - bh, bw, bh); if (r() < 0.4) c.fillRect(x + bw * 0.3, base - bh - 8, bw * 0.3, 8); c.fillStyle = A.css(A.mix(b, [255, 255, 255], 0.4), 0.55); for (var wy = base - bh + 6; wy < base - 6; wy += 9) for (var wx = x + 4; wx < x + bw - 5; wx += 6) if (r() < 0.8) c.fillRect(wx, wy, 3, 4.5); x += bw + r() * 5; } };
+  /* ---- 見やすさの部品（2026-12-22：背景に物が溶けこまないように） ----
+     A.calm(L, o)：できあがった背景 L の、物が動く所だけを静かにする（ぼかす→横の模様を消す→あわくする）。景色は端や遠くに残る。
+       o.y    [[y, 強さ0〜1], …] 縦のどこをどれだけ静かにするか（間はなめらか）。省くと全部
+       o.x    [[x, 強さ], …] 横（左右の端に景色を残す時）
+       o.blur ぼかす幅(px)  o.flat 0〜1 横の模様を消してその高さの平均の色にする  o.tint '#色' と o.a 重ねる色と濃さ
+     A.rim(spr, 色, 太さ, 縮める)：絵のふちどり。縮める=true で、ふちを入れても元の大きさのまま */
+  function shrink(src, w, h) { var cw = src.width, ch = src.height, s = src; while (cw > w * 2 || ch > h * 2) { cw = Math.max(w, Math.ceil(cw / 2)); ch = Math.max(h, Math.ceil(ch / 2)); var t = A.canvas(cw, ch); t.getContext('2d').drawImage(s, 0, 0, s.width, s.height, 0, 0, cw, ch); s = t; } var r = A.canvas(w, h); r.getContext('2d').drawImage(s, 0, 0, s.width, s.height, 0, 0, w, h); return r; }
+  function mask(k, st, vert, n) { if (!st) return; var g = vert ? k.createLinearGradient(0, 0, 0, n) : k.createLinearGradient(0, 0, n, 0), last = -1; st.forEach(function (p) { var t = Math.max(0, Math.min(1, p[0] / n)); t = Math.max(t, last); last = t; g.addColorStop(t, 'rgba(0,0,0,' + p[1] + ')'); }); k.globalCompositeOperation = 'destination-in'; k.fillStyle = g; k.fillRect(0, 0, k.canvas.width, k.canvas.height); k.globalCompositeOperation = 'source-over'; }
+  A.calm = function (L, o) {
+    o = o || {}; var w = L.lw || L.width, h = L.lh || L.height, b = o.blur === undefined ? 6 : o.blur, T = A.canvas(w, h), k = T.getContext('2d'), sm = shrink(L, Math.max(2, Math.round(w / Math.max(1, b))), Math.max(2, Math.round(h / Math.max(1, b))));
+    k.imageSmoothingEnabled = true; k.drawImage(sm, 0, 0, sm.width, sm.height, 0, 0, w, h);
+    if (o.flat) { var row = shrink(L, 1, Math.max(2, Math.round(h / 24))); k.globalAlpha = o.flat; k.drawImage(row, 0, 0, 1, row.height, 0, 0, w, h); k.globalAlpha = 1; }
+    if (o.tint) { k.globalAlpha = o.a === undefined ? 0.25 : o.a; k.fillStyle = o.tint; k.fillRect(0, 0, w, h); k.globalAlpha = 1; }
+    mask(k, o.y, true, h); mask(k, o.x, false, w);
+    var c = L.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(T, 0, 0, w, h, 0, 0, L.width, L.height); c.restore(); return L;
+  };
+  A.rim = function (s, col, w, fit) {
+    w = w || 1.5; var q = s.width / s.lw, W = s.width, H = s.height, S = A.canvas(W, H), k = S.getContext('2d'), R = A.canvas(W, H), c = R.getContext('2d'), z = fit ? 1 - 2 * w / Math.max(4, Math.min(s.lw, s.lh)) : 1, dw = W * z, dh = H * z, i;
+    k.drawImage(s, (W - dw) / 2, (H - dh) / 2, dw, dh); k.globalCompositeOperation = 'source-in'; k.fillStyle = col; k.fillRect(0, 0, W, H);
+    for (i = 0; i < 16; i++) c.drawImage(S, Math.cos(i * Math.PI / 8) * w * q, Math.sin(i * Math.PI / 8) * w * q);
+    c.drawImage(s, (W - dw) / 2, (H - dh) / 2, dw, dh); R.lw = s.lw; R.lh = s.lh; return R;
+  };
 })();

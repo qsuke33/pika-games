@@ -1,7 +1,7 @@
 /* タワースタック：左右に動く「階」をタップで落として、ビルを積み上げる。はみ出した分は切れて落ちる。
    2ステージごとに建てるものが変わる：マンション → デパート → オフィスビル → ホテル → 電波塔。
    戦略の要素：
-     ・出てくる向き（交互 → 同じ側から続けて）と速さ（遅い／普通／速い）が変わる。次の階は画面左上に予告
+     ・出てくる向き（交互 → 同じ側から続けて）と速さ（遅い／普通／速い）が変わる
      ・動き方：ふつう／ふりこ（端でゆっくり・真ん中で速い）／フェイント（途中で一度だけ折り返す）
      ・やり直し：ギリギリで細く積めてしまったとき、ハートを1つ払って直前の1段をやり直せる（STAGE 2から）
      ・特別な階：ゴールド（ぴったりで大ボーナス）、ワイド（置くと幅が少し戻る）
@@ -30,18 +30,18 @@
   function P(c, p, col) { c.fillStyle = col; c.beginPath(); p.forEach(function (q, i) { c[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); c.closePath(); c.fill(); }
   function sh(col, k) { return A.css2(col, k); }
   function wh(col, k) { return A.css(A.mix(A.hex(col), [255, 255, 255], k)); }
-  // 建物の材料：面ごと（2面で1つのテーマ、後の面は色ちがい）
+  // 建物の材料：面ごと（2面で1つのテーマ、後の面は色ちがい）。壁の色は、その面の空からはっきり離れた濃い色にする（流れてくるブロックはこの色1色）
   var LOOK = [
-    { m: 'plaster', wall: '#f3e3c4', slab: '#cdb48a', trim: '#a9763f', glass: ['#d7f0ff', '#5fa2d0', '#2f6692'] },
-    { m: 'brick', wall: '#c4785a', slab: '#efe4d0', trim: '#33434f', glass: ['#dcf2fb', '#6aa5bf', '#345d74'] },
-    { m: 'concrete', wall: '#f2ebdd', slab: '#cfc1a8', trim: '#c8402f', glass: ['#e4f3ff', '#7ba4c8', '#3b5f86'] },
-    { m: 'plaster', wall: '#dcebe2', slab: '#a9c4b6', trim: '#1f7a68', glass: ['#e6fbf5', '#79b5ae', '#2f6c6b'] },
-    { m: 'metal', wall: '#4b7dab', slab: '#d5e4ef', trim: '#e8f3fb', glass: ['#ffe6bd', '#7db4dc', '#2d5d8c'] },
-    { m: 'metal', wall: '#3f8f94', slab: '#d9ece8', trim: '#f1f7f4', glass: ['#ffdfc4', '#6cc0bd', '#235f6b'] },
-    { m: 'brick', wall: '#a8513e', slab: '#ecd6a8', trim: '#e8c07a', glass: ['#8fa3c8', '#4a5a86', '#2a3358'] },
-    { m: 'plaster', wall: '#f6e6d2', slab: '#e0b98c', trim: '#2f8fa8', glass: ['#9fc4d8', '#4f7ea0', '#2b4c70'] },
-    { m: 'metal', wall: '#f0682a', slab: '#f7f9fb', trim: '#ffd43b', glass: ['#fff', '#fff', '#fff'] },
-    { m: 'metal', wall: '#e24b3b', slab: '#f4f7fa', trim: '#8fe8ff', glass: ['#fff', '#fff', '#fff'] }
+    { m: 'plaster', wall: '#dd7444', slab: '#fbe7ca', trim: '#8f4a2b', glass: ['#dff3ff', '#6fb0da', '#2f6692'] },
+    { m: 'brick', wall: '#ad4630', slab: '#f3e6d2', trim: '#33343f', glass: ['#dcf2fb', '#74b0ca', '#345d74'] },
+    { m: 'concrete', wall: '#c0426a', slab: '#fff0de', trim: '#8c1f45', glass: ['#e9f5ff', '#8cb4d6', '#3b5f86'] },
+    { m: 'plaster', wall: '#1f8671', slab: '#f5ecd4', trim: '#0e5a4b', glass: ['#e6fbf5', '#8cc6bf', '#2f6c6b'] },
+    { m: 'metal', wall: '#2b629a', slab: '#dbe8f2', trim: '#e8f3fb', glass: ['#ffeccb', '#7db4dc', '#2d5d8c'] },
+    { m: 'metal', wall: '#116f7a', slab: '#d9ece8', trim: '#f1f7f4', glass: ['#ffe6cf', '#6cc0bd', '#1f5f6b'] },
+    { m: 'plaster', wall: '#f08a5c', slab: '#ffe9bf', trim: '#ffd58a', glass: ['#8fa3c8', '#4a5a86', '#2a3358'] },
+    { m: 'plaster', wall: '#0f7f99', slab: '#fff3de', trim: '#0a5c70', glass: ['#9fc4d8', '#4f7ea0', '#2b4c70'] },
+    { m: 'metal', wall: '#ff6f2c', slab: '#f7f9fb', trim: '#ffd43b', glass: ['#fff', '#fff', '#fff'] },
+    { m: 'metal', wall: '#f4523f', slab: '#f4f7fa', trim: '#8fe8ff', glass: ['#fff', '#fff', '#fff'] }
   ];
   function look(ti) { var k = E.stage || 1; return themeIdx(k) === ti ? (k - 1) % 10 : ti * 2; }
   // 窓：わく・空の映りこみ・明かり
@@ -73,7 +73,7 @@
           } else if (ti === 1) { // デパート：ショーウィンドウ・日よけ
             pane(c, j + 2.4, 6, 19.2, 18, g, on, n === 3 ? '#e2c877' : '#8b7a63'); if (!on) R(c, j + 2.4, 15, 19.2, 9, 'rgba(255,240,205,.28)');
             q = ['#e5533d', '#3f7fd0', '#f2a92c', '#8a55c4'][(w + i) % 4]; if (z < 0.6) { O(c, j + 8, 13.4, 1.7, 1.8, '#e9c9a8'); P(c, [[j + 6.6, 15.4], [j + 9.4, 15.4], [j + 11.4, 24], [j + 4.6, 24]], q); } else { R(c, j + 5, 18, 6, 6, q); R(c, j + 7.4, 18, 1.2, 6, '#fff'); } R(c, j + 14, 19, 5, 5, '#fff3dc'); R(c, j + 14, 19, 5, 1.4, sh(q, 0.8));
-            var aw = n === 3 ? '#1f8a74' : '#d23b2c'; for (q = 0; q < 6; q++) { c.fillStyle = q % 2 ? '#fffaf0' : aw; P(c, [[j + 2 + q * 3.4, 4], [j + 5.4 + q * 3.4, 4], [j + 5.4 + q * 3.4, 9.6], [j + 2 + q * 3.4, 9.6]], c.fillStyle); O(c, j + 3.7 + q * 3.4, 9.6, 1.7, 1.5, c.fillStyle); } R(c, j + 2, 3.2, 20.4, 1.4, 'rgba(255,255,255,.5)'); R(c, j + 2, 11.4, 20.4, 1, 'rgba(20,20,40,.18)');
+            var aw = n === 3 ? '#0f6d5b' : '#a3244c'; for (q = 0; q < 6; q++) { c.fillStyle = q % 2 ? '#fffaf0' : aw; P(c, [[j + 2 + q * 3.4, 4], [j + 5.4 + q * 3.4, 4], [j + 5.4 + q * 3.4, 9.6], [j + 2 + q * 3.4, 9.6]], c.fillStyle); O(c, j + 3.7 + q * 3.4, 9.6, 1.7, 1.5, c.fillStyle); } R(c, j + 2, 3.2, 20.4, 1.4, 'rgba(255,255,255,.5)'); R(c, j + 2, 11.4, 20.4, 1, 'rgba(20,20,40,.18)');
           } else if (ti === 2) { // オフィス：ガラス張り
             for (q = 0; q < 2; q++) { var x = j + q * 12, l2 = lit && (w * 5 + q * 3 + i * 7) % 5 > 1; R(c, x, 2, 12, 21, l2 ? lg(c, 0, 2, 0, 23, [[0, '#fff4c4'], [1, '#ffcf73']]) : lg(c, x, 2, x + 7, 23, [[0, g[0]], [0.4, g[1]], [1, g[2]]])); if (l2) { R(c, x + 2, 16, 8, 7, 'rgba(120,80,40,.35)'); R(c, x + 3, 13, 4, 4, 'rgba(60,70,100,.4)'); } else P(c, [[x + 5, 2], [x + 9, 2], [x + 3, 23], [x, 23], [x, 20]], 'rgba(255,255,255,.26)'); R(c, x - 0.8, 0, 1.6, FH, wh(d.trim, 0.2)); R(c, x + 0.8, 2, 0.9, 21, 'rgba(15,30,60,.35)'); }
             R(c, j, 23, 24, 4, sh(wall, 0.72)); R(c, j, 12, 24, 0.8, 'rgba(255,255,255,.4)');
@@ -88,14 +88,12 @@
       if (gold) { c.globalCompositeOperation = 'source-atop'; R(c, 0, 0, TW, FH, 'rgba(255,194,24,.58)'); R(c, 0, 0, TW, 4, '#ffe88a'); R(c, 0, FH - 4, TW, 4, '#d99300'); for (j = -10; j < TW; j += 72) P(c, [[j, FH], [j + 20, 0], [j + 30, 0], [j + 10, FH]], 'rgba(255,255,255,.5)'); }
     });
   }
-  // つり上げている間の階：窓のない組み立て前の箱
-  function moduleSpr(ti, sp) {
-    var n = look(ti), d = LOOK[n], col = sp === 'gold' ? '#f7bd2a' : d.wall; return A.spr('stack_m' + n + sp, TW, FH, function (c) {
-      c.translate(-TW / 2, -FH / 2); A.fill(c, sp === 'gold' ? 'metal' : d.m, col, 0, 0, TW, FH); R(c, 0, 0, TW, FH, lg(c, 0, 0, 0, FH, [[0, 'rgba(255,255,255,.4)'], [0.4, 'rgba(255,255,255,.12)'], [1, 'rgba(20,20,50,.16)']])); var j; for (j = 0; j < TW; j += PITCH * 2) { R(c, j - 0.7, 4, 1.4, FH - 8, 'rgba(20,20,40,.28)'); R(c, j + 0.7, 4, 0.9, FH - 8, 'rgba(255,255,255,.35)'); }
-      if (sp === 'gold') for (j = -10; j < TW; j += 60) P(c, [[j, FH], [j + 18, 0], [j + 30, 0], [j + 12, FH]], 'rgba(255,255,255,.42)');
-      var e = sp === 'gold' ? '#d08a00' : '#77858f'; R(c, 0, 0, TW, 4, lg(c, 0, 0, 0, 4, [[0, wh(e, 0.75)], [1, e]])); R(c, 0, FH - 5, TW, 5, lg(c, 0, FH - 5, 0, FH, [[0, wh(e, 0.5)], [1, sh(e, 0.55)]])); for (j = 12; j < TW; j += PITCH) O(c, j, FH - 2.6, 1, 1, 'rgba(10,15,30,.6)');
-    });
+  // 流れている間・切れて落ちる間の階：無地1色（窓も模様も付けない。オーナー指示 12/05）。上に明るい線、下に濃い線、外に濃いふち
+  function plain(c, x, y, w, ti, gold) {
+    var col = gold ? '#ffc61f' : LOOK[look(ti)].wall; if (w <= 0) return;
+    R(c, x - 1.5, y - 1.5, w + 3, FH + 3, EDGE); R(c, x, y, w, FH, col); R(c, x, y, w, 3, gold ? '#ffe88f' : wh(col, 0.42)); R(c, x, y + FH - 4, w, 4, gold ? '#cf8f00' : sh(col, 0.66));
   }
+  var EDGE = '#1b2138';
   // 壁の絵から、いまの位置と幅のぶんだけ切り出してはる。両はしに柱をつけて、幅がはっきりわかるように
   function slab(c, tex, x, y, w, ti, gold) {
     var d = LOOK[look(ti)], o = (((x - E.W / 2) % PITCH) + PITCH) % PITCH, q = 2; if (w <= 0) return; w = Math.min(w, TW - o); c.drawImage(tex, o * q, 0, w * q, FH * q, x, y, w, FH);
@@ -125,29 +123,35 @@
     });
   }
 
-  /* 面ごとの景色。sky=[上空,上,中,地平線]、sun=[x,y,半径,色]（夜は月）、far=遠景、near=地上 */
+  /* 面ごとの景色。sky=[上空,上,中,地平線]、sun=[x,y,半径,色]（夜は月。文字と流れるブロックの来ない左上に置く）、far=遠景、near=地上
+     hz=遠くの物にかける空気の色、ha=その濃さ（ブロックが横切る高さの景色は、空にとけるくらいあわくする） */
   var SCENE = [
-    { sky: ['#2f7fd6', '#5db2f2', '#a6dbfb', '#e8f8ff'], sun: [338, 330, 15, '#fff3c0'], far: 'hill', near: 'town' },
-    { sky: ['#2a86d8', '#62bdf0', '#b5e6f7', '#f3fbf2'], sun: [70, 350, 15, '#fff3c0'], far: 'sea', near: 'river' },
-    { sky: ['#3f78dc', '#7fb0f5', '#c5defb', '#fff0d6'], sun: [330, 380, 15, '#fff0b8'], far: 'city', near: 'shop' },
-    { sky: ['#4a93d6', '#8fc6ea', '#d8ecef', '#fdf1d8'], sun: [84, 360, 15, '#fff0b8'], far: 'autumn', near: 'park' },
-    { sky: ['#4a6fc0', '#a68fd0', '#ffab7c', '#ffe0a3'], sun: [318, 560, 22, '#ffd27a'], far: 'city', near: 'biz', eve: 1 },
-    { sky: ['#5a63b8', '#d088b4', '#ffa070', '#ffd890'], sun: [96, 590, 24, '#ffc766'], far: 'bay', near: 'port', eve: 1 },
-    { sky: ['#232a68', '#4a4c9e', '#a86fb0', '#f3a78e'], sun: [330, 330, 17, '#fff4d8'], far: 'mount', near: 'resort', night: 1 },
-    { sky: ['#1f3f86', '#4470b8', '#c48bc0', '#ffc09a'], sun: [92, 600, 22, '#ffb27a'], far: 'ocean', near: 'beach', night: 1 },
-    { sky: ['#141a4e', '#25348a', '#4a5cb8', '#8f8ad6'], sun: [84, 340, 18, '#fff6dc'], far: 'city', near: 'night', night: 1 },
-    { sky: ['#0f1a4a', '#1d3a82', '#2f6aa8', '#6fb4c4'], sun: [336, 340, 18, '#fff6dc'], far: 'mount', near: 'night', night: 1, aurora: 1 }
+    { sky: ['#3d93e0', '#79c0f3', '#a9dbf8', '#cdecfb'], sun: [52, 292, 14, '#fff6d6'], far: 'hill', near: 'town', hz: '#c3e6f8', ha: 0.7 },
+    { sky: ['#2f9bd8', '#74cbee', '#aee3f3', '#d3f2f6'], sun: [58, 290, 14, '#fff6d6'], far: 'sea', near: 'river', hz: '#c6edf5', ha: 0.6 },
+    { sky: ['#5a8ee0', '#94bdf4', '#bdd8fa', '#dde9fb'], sun: [48, 294, 14, '#fff4d0'], far: 'city', near: 'shop', hz: '#cfe0fa', ha: 0.76 },
+    { sky: ['#5fa3dc', '#a4d2ee', '#dcebe6', '#fbeed2'], sun: [54, 290, 14, '#fff3cc'], far: 'autumn', near: 'park', hz: '#f6ead2', ha: 0.62 },
+    { sky: ['#6272bf', '#b9a0d8', '#f0b6b6', '#fcd2b4'], sun: [364, 478, 24, '#ffe9c4'], far: 'city', near: 'biz', eve: 1, hz: '#f6c3b4', ha: 0.77 },
+    { sky: ['#6a70bd', '#cf9cc4', '#f7b8a6', '#fdd6ae'], sun: [366, 484, 24, '#ffecc4'], far: 'bay', near: 'port', eve: 1, hz: '#f9c4aa', ha: 0.68 },
+    { sky: ['#1f2560', '#373a86', '#574f9c', '#7860a6'], sun: [54, 286, 15, '#fff4d8'], far: 'mount', near: 'resort', night: 1, hz: '#544e98', ha: 0.72 },
+    { sky: ['#4a62ae', '#8f93cc', '#dfaecb', '#ffcdb4'], sun: [362, 484, 23, '#ffe6cc'], far: 'ocean', near: 'beach', eve: 1, hz: '#eebcc2', ha: 0.55 },
+    { sky: ['#141a4e', '#212c78', '#2f3f94', '#4453a8'], sun: [54, 284, 15, '#fff6dc'], far: 'city', near: 'night', night: 1, hz: '#33429a', ha: 0.72 },
+    { sky: ['#0f1a4a', '#17306e', '#22508c', '#34709c'], sun: [54, 284, 15, '#fff6dc'], far: 'mount', near: 'night', night: 1, aurora: 1, hz: '#265890', ha: 0.74 }
   ];
-  var SKYH = 860, FARY = 300;
+  var SKYH = 860, FARY = 326;
+  // 空気遠近：描いてある所だけに空気の色を重ね、少しぼかす（四角いもやにはならない）
+  function haze(S, col, a, blur) {
+    var c = S.getContext('2d'), t, k; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = a; c.fillStyle = col; c.fillRect(0, 0, S.width, S.height); c.restore();
+    if (blur > 1) { t = A.canvas(S.width / blur / 2, S.height / blur / 2); k = t.getContext('2d'); k.imageSmoothingQuality = 'high'; k.drawImage(S, 0, 0, t.width, t.height); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, S.width, S.height); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(t, 0, 0, t.width, t.height, 0, 0, S.width, S.height); c.restore(); }
+    return S;
+  }
   function skyLayer(d, k) {
     return A.layer(420, SKYH, function (c, w, h) {
       var i, r = A.rng(k * 17), s = d.sun; A.sky(c, w, h, '#fff', '#fff'); R(c, 0, 0, w, h, lg(c, 0, 0, 0, 780, [[0, d.sky[0]], [0.36, d.sky[1]], [0.7, d.sky[2]], [1, d.sky[3]]]));
-      if (d.night) for (i = 0; i < 120; i++) { var y = r() * r() * 560; O(c, r() * w, y, 0.5 + r() * 0.8, 0.5 + r() * 0.8, 'rgba(255,255,255,' + (0.35 + r() * 0.6) * (1 - y / 640) + ')'); }
-      if (d.aurora) for (i = 0; i < 3; i++) for (var x = 0; x < w; x += 3) { var ay = 240 + i * 60 + Math.sin(x / 60 + i * 2) * 34 + Math.sin(x / 23 + i) * 8, ah = 90 + 40 * Math.sin(x / 31 + i * 3); R(c, x, ay - ah, 3.2, ah, lg(c, 0, ay - ah, 0, ay, [[0, 'rgba(120,120,255,0)'], [0.7, i % 2 ? 'rgba(140,150,255,.22)' : 'rgba(90,240,190,.26)'], [1, 'rgba(120,255,200,0)']])); }
-      A.glow(c, s[0], s[1], s[2] * (d.night && k !== 8 ? 5 : 8), s[3], d.night ? 0.6 : 0.9); O(c, s[0], s[1], s[2], s[2], A.css(A.mix(A.hex(s[3]), [255, 255, 255], 0.55))); if (d.night && k !== 8) { [[-5, -4, 4], [5, 3, 3], [-2, 7, 2.4], [6, -7, 2]].forEach(function (q) { O(c, s[0] + q[0], s[1] + q[1], q[2], q[2], 'rgba(170,165,190,.4)'); }); }
-      // 高い空のすじ雲
-      for (i = 0; i < 9; i++) { var cx = r() * w, cy = 40 + i * 48 + r() * 20, cw = 60 + r() * 90; for (var q = 0; q < 5; q++) O(c, cx + (r() - 0.5) * cw, cy + (r() - 0.5) * 9, cw * (0.25 + r() * 0.3), 1.2 + r() * 1.6, d.eve || k === 8 ? 'rgba(255,225,205,.26)' : d.night ? 'rgba(190,195,245,.10)' : 'rgba(255,255,255,.3)'); }
-      R(c, 0, 560, w, h - 560, lg(c, 0, 560, 0, h, [[0, 'rgba(255,255,255,0)'], [0.6, d.night ? 'rgba(255,220,230,.16)' : 'rgba(255,255,255,.35)'], [1, 'rgba(255,255,255,.2)']]));
+      if (d.night) for (i = 0; i < 90; i++) { var y = r() * 440; O(c, r() * w, y, 0.4 + r() * 0.6, 0.4 + r() * 0.6, 'rgba(255,255,255,' + (0.3 + r() * 0.5) * (1 - y / 460) + ')'); }
+      if (d.aurora) for (i = 0; i < 2; i++) for (var x = 0; x < w; x += 3) { var ay = 270 + i * 46 + Math.sin(x / 60 + i * 2) * 26 + Math.sin(x / 23 + i) * 6, ah = 80 + 30 * Math.sin(x / 31 + i * 3); R(c, x, ay - ah, 3.2, ah, lg(c, 0, ay - ah, 0, ay, [[0, 'rgba(120,120,255,0)'], [0.7, i % 2 ? 'rgba(140,150,255,.16)' : 'rgba(90,240,190,.2)'], [1, 'rgba(120,255,200,0)']])); }
+      A.glow(c, s[0], s[1], s[2] * (d.night ? 4.4 : d.eve ? 6 : 7), s[3], d.night ? 0.5 : d.eve ? 0.55 : 0.8); O(c, s[0], s[1], s[2], s[2], A.css(A.mix(A.hex(s[3]), [255, 255, 255], 0.4), d.eve ? 0.6 : 1)); if (d.night) { [[-5, -4, 4], [5, 3, 3], [-2, 7, 2.4], [6, -7, 2]].forEach(function (q) { O(c, s[0] + q[0], s[1] + q[1], q[2], q[2], 'rgba(170,165,190,.4)'); }); }
+      // 高い空のすじ雲（上の方だけ、うすく）
+      for (i = 0; i < 7; i++) { var cx = r() * w, cy = 30 + i * 34 + r() * 14, cw = 70 + r() * 90; for (var q = 0; q < 5; q++) O(c, cx + (r() - 0.5) * cw, cy + (r() - 0.5) * 9, cw * (0.25 + r() * 0.3), 1.4 + r() * 2, d.night ? 'rgba(190,195,245,.06)' : 'rgba(255,255,255,.14)'); }
     }, 1.4);
   }
   // ビル街：窓に光が映るビル。lit＝明かり
@@ -166,7 +170,7 @@
   }
   // 遠景（上の端が画面の y=FARY。のぼるとゆっくり下がる）
   function farLayer(d, k) {
-    return A.layer(420, 430, function (c, w, h) {
+    return haze(A.layer(420, 430, function (c, w, h) {
       var i, f = d.far, n = d.night, r = A.rng(k + 40);
       if (f === 'hill' || f === 'autumn') { var au = f === 'autumn'; A.ridge(c, w, h, 170, 50, '#a9c8dc', 3, 150); A.ridge(c, w, h, 215, 30, au ? '#d9c08c' : '#a5d0a4', 7, 120); A.skyline(c, w, 250, 60, '#b8cbd8', k + 3); A.ridge(c, w, h, 254, 12, au ? '#d3a65a' : '#8cc672', 5, 90); for (i = 0; i < 60; i++) { var y = 262 + (i / 60) * 168; A.tree(c, r() * w, y, 22 + i * 0.35, r() < 0.3 ? 'pine' : 'round', i + 1, au ? [[214, 120, 40], [226, 170, 52], [190, 78, 44], [128, 150, 62]][i % 4] : null); if (i % 6 === 2) A.house(c, r() * w, y + 6, 36 + i * 0.2, ['#c0503a', '#3f78b5', '#4d9067', '#c98a2e'][i % 4]); } }
       if (f === 'city') { var cols = n ? ['#5560ac', '#3d478f', '#2c3570'] : d.eve ? ['#e8a08c', '#b97a92', '#7f5f8c'] : ['#bccfe6', '#94b0d2', '#6f8fb6']; towers(c, w, 250, 170, cols[0], k + 2, n, h); towers(c, w, 290, 120, cols[1], k + 9, n || d.eve, h); towers(c, w, 390, 90, cols[2], k + 21, n || d.eve, h); }
@@ -179,10 +183,9 @@
         if (f === 'ocean') { P(c, [[300, hz + 1], [330, hz - 22], [352, hz - 30], [380, hz - 16], [420, hz - 26], [420, hz + 1]], '#6a5a94'); }
         if (f === 'sea') { P(c, [[350, 218], [372, 196], [420, 188], [420, 222]], '#7fb07a'); R(c, 374, 150, 12, 48, '#fff'); R(c, 374, 162, 12, 8, '#d9453a'); R(c, 374, 180, 12, 8, '#d9453a'); R(c, 372, 146, 16, 4, '#4a5866'); O(c, 380, 143, 5, 5, '#ffe28a'); P(c, [[373, 139], [380, 132], [387, 139]], '#d9453a'); }
       }
-      R(c, 0, 200, w, h - 200, lg(c, 0, 200, 0, h, [[0, 'rgba(255,255,255,0)'], [1, n ? 'rgba(30,30,90,.16)' : 'rgba(255,255,255,.16)']]));
-    });
+    }), d.hz, d.ha, 2);
   }
-  function lamp(c, x, y, n) { R(c, x - 1.2, y - 58, 2.4, 58, '#46545f'); R(c, x - 3, y - 5, 6, 5, '#34404a'); L(c, [[x, y - 57], [x + 11, y - 57]], '#46545f', 2); O(c, x + 11, y - 55.6, 5, 2.4, '#fff3c4'); if (n) A.glow(c, x + 11, y - 52, 26, '#ffe08a', 0.8); }
+  function lamp(c, x, y, n) { R(c, x - 1.2, y - 46, 2.4, 46, '#46545f'); R(c, x - 3, y - 5, 6, 5, '#34404a'); L(c, [[x, y - 45], [x + 11, y - 45]], '#46545f', 2); O(c, x + 11, y - 43.6, 5, 2.4, '#fff3c4'); if (n) A.glow(c, x + 11, y - 40, 18, '#ffe08a', 0.7); }
   function car(c, x, y, col, d) { A.soft(c, x, y + 1, 22, 4, 0.5); c.save(); c.translate(x, y); c.scale(d, 1); E.rr(c, -19, -11, 38, 9, 3); c.fillStyle = lg(c, 0, -11, 0, -2, [[0, wh(col, 0.4)], [0.4, col], [1, sh(col, 0.6)]]); c.fill(); P(c, [[-12, -10.5], [-8, -17.5], [5, -17.5], [11, -10.5]], sh(col, 0.9)); P(c, [[-10, -11], [-7, -16.4], [-2, -16.4], [-2, -11]], '#cfeaf8'); P(c, [[-0.6, -11], [-0.6, -16.4], [4.4, -16.4], [8.8, -11]], '#9cc8de'); [-11, 11].forEach(function (q) { O(c, q, -2.4, 4, 4, '#1b2026'); O(c, q, -2.4, 1.9, 1.9, '#c3ccd4'); }); O(c, 18, -8, 1.4, 1.6, '#fff6c8'); c.restore(); }
   function shop(c, x, y, w, h, wall, aw, n) { R(c, x, y - h, w, h, lg(c, x, 0, x + w, 0, [[0, wh(wall, 0.25)], [1, sh(wall, 0.84)]])); R(c, x - 2, y - h - 3, w + 4, 5, wh(wall, 0.5)); R(c, x - 2, y - h + 2, w + 4, 1.4, 'rgba(20,20,40,.25)'); for (var i = 0; i < Math.floor(w / 20); i++) for (var j = y - h + 9; j < y - 40; j += 20) pane(c, x + 6 + i * 20, j, 10, 11, ['#dff3ff', '#7fb0d0', '#41708f'], n, '#fff'); R(c, x + 4, y - 22, w - 24, 18, n ? '#ffe2a0' : '#a9d3e8'); R(c, x + 4, y - 22, (w - 24) * 0.3, 18, 'rgba(255,255,255,.4)'); R(c, x + w - 16, y - 22, 11, 22, '#6a4630'); for (i = 0; i < w / 7; i++) { var cw = Math.min(7, w - i * 7); R(c, x + i * 7, y - 30, cw, 8, i % 2 ? '#fffaf0' : aw); O(c, x + i * 7 + cw / 2, y - 22, cw / 2, 2.4, i % 2 ? '#ece6da' : sh(aw, 0.86)); } }
   function palm(c, x, y, s) { c.lineCap = 'round'; c.strokeStyle = '#7d5a4a'; c.lineWidth = s * 0.08; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + s * 0.16, y - s * 0.5, x + s * 0.05, y - s * 0.92); c.stroke(); for (var i = 0; i < 9; i++) { var a = Math.PI + i / 8 * Math.PI, tx = x + s * 0.05 + Math.cos(a) * s * 0.5, ty = y - s * 0.92 + Math.sin(a) * s * 0.26 + s * 0.12; c.fillStyle = A.css(A.mul([62, 130, 92], 1.2 - i * 0.07)); c.beginPath(); c.moveTo(x + s * 0.05, y - s * 0.92); c.quadraticCurveTo((x + tx) / 2, ty - s * 0.3, tx, ty); c.quadraticCurveTo((x + tx) / 2 + 2, ty - s * 0.14, x + s * 0.05, y - s * 0.92); c.fill(); } }
@@ -190,6 +193,8 @@
   function nearLayer(d, k) {
     return A.layer(420, 262, function (c, w, h) {
       var i, f = d.near, n = d.night, G0 = 150, au = [[214, 120, 40], [226, 170, 52], [190, 78, 44]], tn = n ? [48, 92, 92] : null, road = f !== 'beach' && f !== 'river';
+      // ブロックが横切る高さの家・店・木は別に描いて、空気の色であわくする
+      A.put(c, haze(A.layer(420, G0 + 8, function (c) {
       if (f === 'town') { A.house(c, 38, G0, 66, '#c0503a'); A.house(c, 384, G0, 62, '#3f78b5'); }
       if (f === 'shop' || f === 'biz' || f === 'night') { var z = f === 'night' ? ['#5a5f9a', '#6a5a92'] : f === 'biz' ? ['#d9a48c', '#c98f98'] : ['#f0d9b4', '#d5dfe8']; shop(c, -8, G0, 82, 104, z[0], '#2f8fa8', n || d.eve); shop(c, 346, G0, 86, 86, z[1], '#d2503f', n || d.eve); }
       if (f === 'port') { [['#d86a4a', 0, 0], ['#3f8fc8', 38, 0], ['#e0a53a', 14, 1], ['#4fae74', 336, 0], ['#d86a4a', 376, 0], ['#3f8fc8', 352, 1]].forEach(function (q) { var y = G0 - 22 - q[2] * 22; R(c, q[1], y, 37, 21, lg(c, 0, y, 0, y + 21, [[0, wh(q[0], 0.25)], [1, sh(q[0], 0.72)]])); for (i = 1; i < 9; i++) R(c, q[1] + i * 4, y + 2, 1, 17, 'rgba(30,20,40,.25)'); }); }
@@ -198,6 +203,7 @@
       if (f === 'town' || f === 'shop' || f === 'biz') [84, 336].concat(f === 'town' ? [8, 344, 416] : []).forEach(function (x, i) { A.tree(c, x, G0 + 1, 44 + i * 3, 'round', i + 6, d.eve ? [116, 124, 66] : tn); });
       if (f === 'river') { [18, 52, 86, 336, 372, 408].forEach(function (x, i) { A.tree(c, x, G0 + 1, 52 + (i * 11) % 18, 'round', i + 3, [92, 164, 72]); }); }
       if (f === 'beach') [[34, 92], [74, 72], [352, 84], [396, 100]].forEach(function (q) { palm(c, q[0], G0 + 4, q[1]); });
+      }), d.hz, d.ha - 0.06, 1.5), 0, 0);
       // 地面
       if (f === 'beach') { A.fill(c, 'sand', '#e9c79c', 0, G0, w, h - G0); A.mottle(c, 0, G0, w, h - G0, 4, 0.18, 60); [[60, '#ff6f61'], [352, '#37a6c4']].forEach(function (q) { R(c, q[0] - 1, G0 + 26, 2, 30, '#f6f0e4'); for (i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff6ea' : q[1]; c.beginPath(); c.moveTo(q[0], G0 + 12); c.lineTo(q[0] - 27 + i * 9, G0 + 30 - Math.sin(i / 6 * 3.14) * 2); c.lineTo(q[0] - 18 + i * 9, G0 + 30 - Math.sin((i + 1) / 6 * 3.14) * 2); c.fill(); } A.soft(c, q[0] + 8, G0 + 57, 28, 6, 0.4); }); P(c, [[186, G0], [234, G0], [262, h], [158, h]], '#c99e72'); for (i = 0; i < 9; i++) R(c, 184 - i * 3, G0 + 4 + i * 12, 52 + i * 6, 1.6, 'rgba(90,55,30,.4)'); }
       else {
@@ -206,16 +212,18 @@
         else { R(c, 0, G0 + 26, w, 7, '#e7dfcc'); R(c, 0, G0 + 33, w, 9, '#a9a08c'); for (i = 0; i < 30; i++) R(c, i * 15, G0 + 33, 1, 9, 'rgba(40,40,60,.25)'); A.fill(c, 'water', '#4fb0dc', 0, G0 + 42, w, h - G0 - 42 + 9); R(c, 0, G0 + 42, w, 14, lg(c, 0, G0 + 42, 0, G0 + 56, [[0, 'rgba(20,50,80,.4)'], [1, 'rgba(20,50,80,0)']])); }
       }
       R(c, 0, G0, w, 7, lg(c, 0, G0, 0, G0 + 7, [[0, 'rgba(20,20,50,.28)'], [1, 'rgba(20,20,50,0)']]));
+      // 足もとの低い植えこみ（いちばん下に来るブロックより低いので、ここだけくっきり描く）
+      if (f !== 'beach') [6, 28, 50, 70, 350, 371, 393, 415].forEach(function (x, i) { A.bush(c, x, G0 + 3, 25 + i % 3 * 3, i + 3, f === 'park' ? au[i % 3] : n ? [62, 104, 112] : d.eve ? [108, 130, 74] : [86, 158, 70]); if (!n) for (var j = 0; j < 4; j++) O(c, x - 8 + j * 5, G0 - 4 - (j * 7 + i * 3) % 9, 1.5, 1.5, ['#fff', '#ffd6e0', '#fff0a8'][(i + j) % 3]); });
       // 工事のさく・車・人・街灯
       if (f !== 'beach' && f !== 'river') [[42, '#e2574a', 1, 50], [362, '#3f7fd0', -1, 78], [250, '#f2b63a', -1, 80]].forEach(function (q) { car(c, q[0], G0 + q[3], q[1], q[2]); });
       if (f === 'river') [[90, '#f4f6f8'], [330, '#e2574a']].forEach(function (q) { P(c, [[q[0] - 26, G0 + 66], [q[0] + 28, G0 + 66], [q[0] + 20, G0 + 76], [q[0] - 20, G0 + 76]], q[1]); R(c, q[0] - 12, G0 + 57, 20, 9, '#d9e8f2'); R(c, q[0] - 26, G0 + 66, 54, 1.6, '#8a5a34'); O(c, q[0], G0 + 78, 28, 3, 'rgba(20,60,100,.3)'); });
-      [[88, '#e8590c', '#ffd43b'], [336, '#2b9a66', '#ffd43b'], [22, '#7a4fd0'], [398, '#e64980']].forEach(function (q, i) { A.person(c, q[0], G0 + 14 + (i > 1 ? 7 : 0), 22, { shirt: q[1], hat: q[2], dir: i % 2 ? -1 : 1 }); });
-      [66, 348].forEach(function (x) { for (i = 0; i < 2; i++) { var q = x + (x < 200 ? -i : i) * 26 - 12; R(c, q + 2, G0 + 2, 2, 13, '#5c6670'); R(c, q + 20, G0 + 2, 2, 13, '#5c6670'); R(c, q, G0 + 3, 24, 6, '#fff8ea'); for (var j = 0; j < 4; j++) P(c, [[q + j * 6, G0 + 9], [q + j * 6 + 3, G0 + 3], [q + j * 6 + 6, G0 + 3], [q + j * 6 + 3, G0 + 9]], '#f0612e'); } });
-      if (f !== 'beach' && f !== 'town') { lamp(c, 104, G0 + 22, n || d.eve); c.save(); c.translate(420, 0); c.scale(-1, 1); lamp(c, 104, G0 + 22, n || d.eve); c.restore(); }
+      [[92, '#e8590c', '#ffd43b'], [330, '#2b9a66', '#ffd43b'], [22, '#7a4fd0'], [398, '#e64980']].forEach(function (q, i) { A.person(c, q[0], G0 + 14 + (i > 1 ? 7 : 0), 22, { shirt: q[1], hat: q[2], dir: i % 2 ? -1 : 1 }); });
+      [56, 388].forEach(function (x) { for (i = 0; i < 1; i++) { var q = x + (x < 200 ? -i : i) * 26 - 12; R(c, q + 2, G0 + 2, 2, 13, '#5c6670'); R(c, q + 20, G0 + 2, 2, 13, '#5c6670'); R(c, q, G0 + 3, 24, 6, '#fff8ea'); for (var j = 0; j < 4; j++) P(c, [[q + j * 6, G0 + 9], [q + j * 6 + 3, G0 + 3], [q + j * 6 + 6, G0 + 3], [q + j * 6 + 3, G0 + 9]], '#ee8a5e'); } });
+      if (f !== 'beach' && f !== 'town') { lamp(c, 84, G0 + 24, n || d.eve); c.save(); c.translate(420, 0); c.scale(-1, 1); lamp(c, 84, G0 + 24, n || d.eve); c.restore(); }
     });
   }
-  // 雲：[x, 高さ（小さいほど上空）, 大きさ, 流れる速さ]
-  var CLOUDS = [[60, 210, 38, 5], [330, 160, 48, 7], [190, 330, 30, 4], [20, 20, 56, 8], [280, -60, 66, 9], [120, -150, 60, 7], [390, -130, 46, 6], [220, -230, 70, 9]];
+  // 雲：[x, 高さ, 大きさ, 流れる速さ]。文字（y 220）と流れるブロック（y 350 から下）には重ならない高い所だけ
+  var CLOUDS = [[60, 146, 34, 5], [330, 158, 40, 7], [200, 134, 28, 4]];
   function cloudSpr(d, k) { return A.spr('stack_c' + (d.night ? k : d.eve ? 'e' : 'd'), 190, 120, function (c) { if (!d.night && !d.eve) return A.cloud(c, -6, 6, 80, 1); A.cloud(c, -6, 6, 80, 1, 'dark'); c.globalCompositeOperation = 'source-atop'; var t = d.eve ? ['#fff0d8', '#f2a08c'] : k === 8 ? ['#ffe0d4', '#9a7ab8'] : ['#c9cdf4', '#6a70b8']; R(c, -95, -60, 190, 120, lg(c, 0, -34, 0, 34, [[0, t[0]], [1, t[1]]])); A.glow(c, -20, -24, 44, '#ffffff', 0.35); }, 1.4); }
   // クレーン：腕（ジブ）・台車・フック
   function jibSpr() { return A.spr('stack_jib', 460, 22, function (c) { var x, y = '#f2b21c'; for (x = -230; x < 230; x += 20) { L(c, [[x, 7], [x + 10, -7]], sh(y, 0.75), 2.2); L(c, [[x + 10, -7], [x + 20, 7]], y, 2.2); } R(c, -230, -9, 460, 3.6, lg(c, 0, -9, 0, -5, [[0, '#ffe58f'], [1, y]])); R(c, -230, 5, 460, 4.4, lg(c, 0, 5, 0, 10, [[0, y], [1, sh(y, 0.6)]])); }); }
@@ -385,12 +393,10 @@
       var cam = s.tower ? s.cam : 0, gy = BASE_Y + FH + cam;
       // 空 → 雲 → 遠くの景色 → 地上。のぼるほど下がり方がちがう
       A.put(c, s._sky, 0, H - SKYH + Math.min(SKYH - H, cam * 0.62));
-      var cs = cloudSpr(d, k), drawC = function (from, to) { for (i = from; i < to; i++) { var q = CLOUDS[i], cy = q[1] + cam * 0.95; if (cy > H + 60 || cy < 40) continue; x = ((q[0] + E.t * q[3]) % (W + 190) + W + 190) % (W + 190) - 95; A.stamp(c, cs, x, cy, q[2] / 80, 0, d.night ? 0.62 : 0.94); } };
-      drawC(0, 5);
-      if (!d.night) { c.strokeStyle = d.eve ? 'rgba(90,50,90,.6)' : 'rgba(60,80,110,.6)'; c.lineWidth = 1.4; for (i = 0; i < 4; i++) { x = ((E.t * 14 + i * 24) % 520) - 50; y = 270 + (i % 2) * 12 - i * 4 + cam * 0.7; var wg = 3 + 2 * Math.sin(E.t * 7 + i); c.beginPath(); c.moveTo(x - 6, y - wg); c.quadraticCurveTo(x - 2, y - wg * 0.6, x, y); c.quadraticCurveTo(x + 2, y - wg * 0.6, x + 6, y - wg); c.stroke(); } }
-      else for (i = 0; i < 12; i++) A.glow(c, (i * 97 + 30) % W, 120 + (i * 61) % 260 + cam * 0.5, 4 + 2.5 * Math.sin(E.t * 2 + i * 1.7), '#ffffff', 0.55 + 0.35 * Math.sin(E.t * 2 + i * 1.7));
+      var cs = cloudSpr(d, k); for (i = 0; i < CLOUDS.length; i++) { var q = CLOUDS[i]; x = ((q[0] + E.t * q[3]) % (W + 190) + W + 190) % (W + 190) - 95; A.stamp(c, cs, x, q[1] + cam * 0.2, q[2] / 80, 0, d.night ? 0.3 : 0.55); }
+      if (!d.night) { c.strokeStyle = d.eve ? 'rgba(90,50,90,.35)' : 'rgba(60,80,110,.35)'; c.lineWidth = 1.3; for (i = 0; i < 4; i++) { x = ((E.t * 14 + i * 24) % 520) - 50; y = 268 + (i % 2) * 12 - i * 4 + cam * 0.2; var wg = 3 + 2 * Math.sin(E.t * 7 + i); c.beginPath(); c.moveTo(x - 6, y - wg); c.quadraticCurveTo(x - 2, y - wg * 0.6, x, y); c.quadraticCurveTo(x + 2, y - wg * 0.6, x + 6, y - wg); c.stroke(); } }
       A.put(c, s._far, 0, FARY + cam * 0.42);
-      drawC(5, 8); if (gy - 150 < H) A.put(c, s._near, 0, gy - 150);
+      if (gy - 150 < H) A.put(c, s._near, 0, gy - 150);
       if (!s.tower) return;
       // ゴールの高さ
       var goalY = BASE_Y - s.goal * FH + cam;
@@ -400,34 +406,37 @@
       }
       if (s.done) s.lightT += 1 / 60;
       var litN = s.done ? Math.floor(s.lightT * 30) : -1;
+      // 積んだ塔のふちどり（昼は濃い線、夜は明るい線）。先に全部ぬってから階を重ねるので、外側だけに残る
+      s.tower.forEach(function (f, i) { var y = BASE_Y - i * FH + cam; if (y > E.HUD_H - FH && y < E.H) R(c, f.x - 1.5, y - 1.5, f.w + 3, FH + (i ? 3 : 1.5), d.night ? '#ffeccb' : EDGE); });
       s.tower.forEach(function (f, i) {
         var y = BASE_Y - i * FH + cam; if (y < E.HUD_H - FH - 80 || y > E.H) return;
         if (i === 0) s.drawLobby(c, E, f, y, ti); else s.drawFloor(c, E, f.x, y, f.w, ti, i, ti >= 3 || i <= litN, f.gold, f.flash);
         if (i && f.flash > 0 && !s.done) { var q = 1 - Math.min(1, f.flash); [-1, 1].forEach(function (e) { A.stamp(c, dustSpr(), (e < 0 ? f.x : f.x + f.w) + e * (6 + q * 18), y + FH - 4 - q * 5, 0.5 + q * 0.7, 0, Math.min(1, f.flash * 1.6)); }); }
         if (s.done && i === s.tower.length - 1 && litN >= i) s.drawRoof(c, E, f, y, ti);
       });
-      // 切れて落ちる分：切り口は鉄筋と割れたコンクリート
-      s.chips.forEach(function (ch) { if (ch.dead && E.death && E.death.blown) return; c.save(); c.translate(ch.x + ch.w / 2, ch.y + cam + FH / 2); c.rotate(ch.rot); s.drawFloor(c, E, -ch.w / 2, -FH / 2, ch.w, ch.th, 3, false, false, 0); if (!ch.dead && ch.vr) { c.scale(ch.vr > 0 ? 1 : -1, 1); A.stamp(c, A.spr('stack_cut', 16, FH + 4, function (g) { P(g, [[0, -15], [5, -15], [2, -9], [6, -4], [2, 2], [5, 8], [1, 15], [0, 15]], '#8d857c'); P(g, [[0, -15], [3, -15], [0.6, -8], [3.4, -3], [0.6, 3], [2.6, 9], [0, 15]], '#d9d2c6'); [-10, -1, 9].forEach(function (y) { L(g, [[1, y], [-7, y + 1.5]], '#8a4a2c', 1.5); }); }), -ch.w / 2 + 1, 0); } c.restore(); });
+      // 外れた階・切れて落ちる分：積まれていないので無地のまま。切り口だけ割れ目を付ける
+      if (s.cur) s._gold = s.cur.spec.special === 'gold'; s.chips.forEach(function (ch) { if (ch._g === undefined) ch._g = !!s._gold; });
+      s.chips.forEach(function (ch) { if (ch.dead && E.death && E.death.blown) return; c.save(); c.translate(ch.x + ch.w / 2, ch.y + cam + FH / 2); c.rotate(ch.rot); plain(c, -ch.w / 2, -FH / 2, ch.w, ch.th, ch._g); if (!ch.dead && ch.vr) { c.scale(ch.vr > 0 ? 1 : -1, 1); A.stamp(c, A.spr('stack_cut', 16, FH + 4, function (g) { P(g, [[0, -15], [5, -15], [2, -9], [6, -4], [2, 2], [5, 8], [1, 15], [0, 15]], '#8d857c'); P(g, [[0, -15], [3, -15], [0.6, -8], [3.4, -3], [0.6, 3], [2.6, 9], [0, 15]], '#d9d2c6'); }), -ch.w / 2 + 1, 0); } c.restore(); });
       var hk = s._hook || (s._hook = { x: W / 2, y: 330 }), JY = E.HUD_H + 14;
       if (s.cur) {
         var b = s.cur, top = s.top(), sp = b.spec, bx = b.x + b.w / 2; y = BASE_Y - s.tower.length * FH + cam; hk.x = bx; hk.y = y - 40;
-        c.fillStyle = 'rgba(255,255,255,.26)'; c.fillRect(top.x, y, top.w, FH); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.2; c.setLineDash([4, 4]); c.strokeRect(top.x + 0.5, y + 0.5, top.w - 1, FH - 1); c.setLineDash([]);
-        var a = Math.min(b.w * 0.42, 74); [-a, -a * 0.36, a * 0.36, a].forEach(function (q) { L(c, [[bx, y - 26], [bx + q, y]], 'rgba(28,36,48,.9)', 1.6); }); [-a, a].forEach(function (q) { R(c, bx + q - 3, y - 4, 6, 5, '#5c6873'); });
+        c.fillStyle = d.night ? 'rgba(255,255,255,.24)' : 'rgba(255,255,255,.62)'; c.fillRect(top.x, y, top.w, FH); c.strokeStyle = d.night ? 'rgba(255,255,255,.85)' : 'rgba(27,40,80,.62)'; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.strokeRect(top.x + 0.75, y + 0.75, top.w - 1.5, FH - 1.5); c.setLineDash([]);
+        var a = Math.min(b.w * 0.42, 74); [-a, -a * 0.36, a * 0.36, a].forEach(function (q) { L(c, [[bx, y - 26], [bx + q, y]], d.night ? 'rgba(214,222,246,.85)' : 'rgba(28,36,48,.9)', 1.6); }); [-a, a].forEach(function (q) { R(c, bx + q - 3, y - 4, 6, 5, '#5c6873'); });
         // 動いている間は無地の箱（窓などの絵は、止めて積んだときに付く）
-        slab(c, moduleSpr(ti, sp.special === 'gold' ? 'gold' : ''), b.x, y, b.w, ti, sp.special === 'gold');
-        var ec = sp.special === 'gold' ? '#ffd43b' : sp.special === 'wide' ? '#4fe07c' : sp.speed > 1 ? '#ff5f5f' : null;
-        if (ec) { c.globalAlpha = 0.65 + 0.35 * Math.sin(E.t * 10); c.strokeStyle = 'rgba(20,24,44,.5)'; c.lineWidth = 5; c.strokeRect(b.x - 2, y - 2, b.w + 4, FH + 4); c.strokeStyle = ec; c.lineWidth = 3; c.strokeRect(b.x - 2, y - 2, b.w + 4, FH + 4); c.globalAlpha = 1; }
+        if (d.night) R(c, b.x - 3, y - 3, b.w + 6, FH + 6, 'rgba(255,240,214,.95)'); plain(c, b.x, y, b.w, ti, sp.special === 'gold');
+        var ec = sp.special === 'gold' ? '#ffe14d' : sp.special === 'wide' ? '#4dea7e' : sp.speed > 1 ? '#ff4b4b' : null;
+        if (ec) { c.strokeStyle = EDGE; c.lineWidth = 6; c.strokeRect(b.x - 2, y - 2, b.w + 4, FH + 4); c.globalAlpha = 0.78 + 0.22 * Math.sin(E.t * 10); c.strokeStyle = ec; c.lineWidth = 3; c.strokeRect(b.x - 2, y - 2, b.w + 4, FH + 4); c.globalAlpha = 1; }
       }
       if (s.done) return; // 完成したらクレーンは引きあげる
-      L(c, [[hk.x - 4, JY], [hk.x - 4, hk.y - 6]], 'rgba(28,36,48,.85)', 1.3); L(c, [[hk.x + 4, JY], [hk.x + 4, hk.y - 6]], 'rgba(28,36,48,.85)', 1.3); A.stamp(c, hookSpr(), hk.x, hk.y + 6);
+      L(c, [[hk.x - 4, JY], [hk.x - 4, hk.y - 6]], d.night ? 'rgba(200,210,240,.7)' : 'rgba(28,36,48,.85)', 1.3); L(c, [[hk.x + 4, JY], [hk.x + 4, hk.y - 6]], d.night ? 'rgba(200,210,240,.7)' : 'rgba(28,36,48,.85)', 1.3); A.stamp(c, hookSpr(), hk.x, hk.y + 6);
       A.stamp(c, jibSpr(), W / 2, JY - 6); A.stamp(c, trolleySpr(), hk.x, JY + 5);
       if (s.cur && s.cur.spec.move === 'feint' && !s.cur.feinted) E.outlined(c, '!?', s.cur.x + s.cur.w / 2, BASE_Y - s.tower.length * FH + cam - 12, 14, '#ffa94d');
       if (E.state === 'play' || E.state === 'intro') {
         // やり直しボタン（左上の NEXT 予告はオーナー判断で廃止）
         if (k >= 2) {
           var kb = s.undoBox(E), ok = s.canUndo(E), big = ok && s.undo.lost >= 0.3, glow = big ? 0.5 + 0.5 * Math.sin(E.t * 8) : 0;
-          A.stamp(c, A.spr('stack_undo', 102, 66, function (g) { E.rr(g, -47, -26, 94, 56, 9); g.fillStyle = 'rgba(10,20,40,.35)'; g.fill(); E.rr(g, -47, -28, 94, 56, 9); g.fillStyle = lg(g, 0, -28, 0, 28, [[0, '#3f6fa8'], [1, '#25456f']]); g.fill(); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.6; g.stroke(); }), kb.x + kb.w / 2, kb.y + 30, 1, 0, ok ? 1 : 0.42);
-          c.globalAlpha = ok ? 1 : 0.5;
+          A.stamp(c, A.spr('stack_undo' + (ok ? 1 : 0), 102, 66, function (g) { E.rr(g, -47, -26, 94, 56, 9); g.fillStyle = 'rgba(10,20,40,.4)'; g.fill(); E.rr(g, -46, -27, 92, 54, 9); g.fillStyle = lg(g, 0, -28, 0, 28, ok ? [[0, '#3f97f5'], [1, '#1c5cc0']] : [[0, '#7489a3'], [1, '#54677f']]); g.fill(); g.strokeStyle = ok ? '#fff' : 'rgba(255,255,255,.55)'; g.lineWidth = ok ? 2.4 : 1.6; g.stroke(); }), kb.x + kb.w / 2, kb.y + 30, 1, 0, ok ? 1 : 0.8);
+          c.globalAlpha = ok ? 1 : 0.62;
           if (big) { c.strokeStyle = 'rgba(165,226,255,' + (0.5 + 0.5 * glow) + ')'; c.lineWidth = 4; E.rr(c, kb.x, kb.y + 2, kb.w, 56, 9); c.stroke(); }
           E.outlined(c, T({ ja: '↶ やり直す', en: '↶ UNDO' }), kb.x + kb.w / 2, kb.y + 22, 15, '#fff');
           E.drawHeart(c, kb.x + kb.w / 2 - 14, kb.y + 48, 24, true); E.outlined(c, '-1', kb.x + kb.w / 2 + 14, kb.y + 45, 17, '#ffa8a8');

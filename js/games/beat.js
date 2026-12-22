@@ -150,15 +150,19 @@
       for (i = 0; i < 6; i++) { var x = 78 + i * 53, y = 494, b = A.hex(['#e8506a', '#3f9fd0', '#f0b03c', '#48b088', '#a06ad0', '#f07a4a'][i]); A.person(c, x, y, 92, { shirt: A.css2('#ffffff', 0.98), pants: '#2f2a3c', hair: ['#5b3b24', '#c8863c', '#2e2623'][i % 3], arms: 'up', noShadow: 1 }); c.strokeStyle = '#2f2a3c'; c.lineWidth = 8; c.beginPath(); c.moveTo(x + 4, y - 40); c.lineTo(x + 28, y - 62); c.stroke(); for (var j = 3; j >= 0; j--) { c.fillStyle = j % 2 ? '#fffaf0' : A.css(A.mul(b, 1.05 - j * 0.1)); c.beginPath(); c.moveTo(x - 8, y - 56); c.quadraticCurveTo(x - 24 - j * 3, y - 36, x - 26 - j * 3, y - 18 + j * 5); for (var k = 0; k < 7; k++) { var X = x - 26 - j * 3 + (k + 0.5) * (52 + j * 6) / 7; c.arc(X, y - 18 + j * 5, (52 + j * 6) / 14, Math.PI, 0, true); } c.quadraticCurveTo(x + 24 + j * 3, y - 36, x + 8, y - 56); c.closePath(); c.fill(); } }
       curtain(c, -4, 60, 90, 430, '#c22f44', 2); curtain(c, 364, 60, 90, 430, '#c22f44', 6); for (i = 0; i < 5; i++) { var X = i * 84; c.beginPath(); c.moveTo(X, 90); c.lineTo(X + 84, 90); c.lineTo(X + 84, 132); c.quadraticCurveTo(X + 42, 202, X, 132); c.closePath(); clipIn(c, function () { curtain(c, X, 84, 90, 110, '#d23a4c', i + 9); }); c.strokeStyle = '#f0c25a'; c.lineWidth = 5; c.beginPath(); c.moveTo(X, 132); c.quadraticCurveTo(X + 42, 202, X + 84, 132); c.stroke(); A.ball(c, X, 136, 7, BRASS, 'metal'); } floor(c, 494, '#d99a5c'); A.block(c, -5, 498, 430, 14, 3, BRASS, 'metal'); for (i = 0; i < 14; i++) { A.ball(c, 15 + i * 30, 500, 6, '#fff4c4', 'gloss'); A.glow(c, 15 + i * 30, 498, 18, '#ffdf80', 0.8); }
     } }];
+  var UP = [90, 60, 60, 40, 40, 110, 80, 120, 50, 0]; // 景色の見どころがレーンの上の方（ノーツが小さく見える遠い所）に来るように、舞台を上へずらす
   // 舞台＋レーン＋線＋鍵盤を1枚に焼きこむ（曲の間は動かさない）
   function stageArt(n, lanes) {
     return A.layer(460, 760, function (c) {
-      c.translate(20, 20); var S = SC[(n - 1) % 10], L = S.lacq, lw = 380 / lanes, H = E.H, T0 = E.HUD_H, i, x; c.save(); S.fn(c); c.restore();
-      // 漆のレーン：上は舞台がすけ、線に近いほど深い色
-      for (i = 0; i < lanes; i++) { x = 20 + lw * i; var b = A.mul(L, i % 2 ? 0.8 : 1.12); gr(c, x, 80, lw, 500, [A.css(A.mul(b, 1.9), 0.26), A.css(A.mul(b, 1.75), 0.32), A.css(A.mul(b, 1.5), 0.45), A.css(A.mul(b, 1.1), 0.72), A.css(b, 0.95)]); gr(c, x, 80, lw * 0.5, 500, ['rgba(255,255,255,.13)', 'rgba(255,255,255,0)'], 1); }
+      c.translate(20, 20); var S = SC[(n - 1) % 10], L = S.lacq, lw = 380 / lanes, H = E.H, T0 = E.HUD_H, i, x; c.save(); c.translate(0, -UP[(n - 1) % 10]); S.fn(c); c.restore();
+      if (UP[(n - 1) % 10]) c.drawImage(c.canvas, 0, (740 - UP[(n - 1) % 10] - 8) * 2, 920, 12, -20, 720 - UP[(n - 1) % 10] - 8, 460, UP[(n - 1) % 10] + 40); // 上げた分の床を下へのばす
+      // レーンの中の景色はぼかして、うるしのガラスごしに見せる：上はうっすら舞台が見え、下へ行くほど深い色の無地になる。ノーツの後ろに模様を置かない
+      var V = A.canvas(95, 120), v = V.getContext('2d'); v.imageSmoothingQuality = 'high'; v.drawImage(c.canvas, 80, 200, 760, 960, 0, 0, 95, 120); c.drawImage(V, 0, 0, 95, 120, 20, 80, 380, 480);
+      gr(c, 20, 80, 380, 500, [A.css(A.mul(L, 1.5), 0.4), A.css(A.mul(L, 1.45), 0.5), A.css(A.mul(L, 1.35), 0.68), A.css(A.mul(L, 1.25), 0.86), A.css(A.mul(L, 1.15), 0.95), A.css(A.mul(L, 1.05), 0.98), A.css(A.mul(L, 0.95), 1), A.css(A.mul(L, 0.85), 1)]);
+      for (i = 0; i < lanes; i++) if (i % 2 === 0) { c.fillStyle = 'rgba(255,255,255,.035)'; c.fillRect(20 + lw * i, 80, lw, 500); }
       gr(c, 20, H - 142, 380, 142, [A.css(A.mul(L, 0.7)), A.css(A.mul(L, 1.2))]);
       // しんちゅうのレール
-      for (i = 0; i <= lanes; i++) { var w = i && i < lanes ? 4 : 7; x = 20 + lw * i; c.fillStyle = 'rgba(0,0,0,.32)'; c.fillRect(x - w / 2 + 3, 80, w, 510); post(c, x - w / 2, 80, w, 510, BRASS); }
+      for (i = 0; i <= lanes; i++) { x = 20 + lw * i; if (i && i < lanes) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x - 1.5, 80, 3, 500); c.fillStyle = 'rgba(236,204,140,.42)'; c.fillRect(x - 0.6, 80, 1.2, 500); } else { c.fillStyle = 'rgba(0,0,0,.32)'; c.fillRect(x - 0.5, 80, 7, 510); post(c, x - 3.5, 80, 7, 510, BRASS); } } // 間の線は細く控えめに
       // たたく線：黒いみぞの中の白い線と、くっきりした輪
       gr(c, 20, HIT_Y - 30, 380, 60, ['rgba(255,255,255,0)', 'rgba(255,255,255,.2)', 'rgba(255,255,255,0)']); c.fillStyle = 'rgba(8,6,20,.85)'; c.fillRect(20, HIT_Y - 5, 380, 10);
       for (i = 0; i < lanes; i++) { x = 20 + lw * (i + 0.5); c.fillStyle = A.css(A.mul(L, 0.42), 0.92); c.beginPath(); c.arc(x, HIT_Y, 26, 0, PI2); c.fill(); c.strokeStyle = '#0a0818'; c.lineWidth = 7; c.beginPath(); c.arc(x, HIT_Y, 24, 0, PI2); c.stroke(); c.strokeStyle = A.css(A.mix(BRASS, WHITE, 0.72)); c.lineWidth = 3.4; c.stroke(); }
@@ -174,10 +178,11 @@
   function noteArt(w, col, kind) {
     return A.spr('beatnote' + Math.round(w) + kind + col, w + 28, 48, function (c) {
       var b = A.hex(col), g = c.createLinearGradient(0, -10, 0, 10), i, k; for (i = 0; i < 6; i++) { c.fillStyle = A.css(b, 0.09); k = 12 - i * 2; E.rr(c, -w / 2 - k, -10 - k, w + k * 2, 20 + k * 2, 10 + k); c.fill(); }
-      c.fillStyle = 'rgba(8,4,24,.85)'; E.rr(c, -w / 2 - 2, -12, w + 4, 25, 12); c.fill(); c.fillStyle = A.css(A.mul(b, 0.55)); E.rr(c, -w / 2, -10, w, 21, 10.5); c.fill();
-      g.addColorStop(0, A.css(A.mix(b, WHITE, 0.72))); g.addColorStop(0.42, A.css(A.mix(b, WHITE, 0.12))); g.addColorStop(0.55, A.css(b)); g.addColorStop(1, A.css(A.mix(b, WHITE, 0.3))); c.fillStyle = g; E.rr(c, -w / 2, -10, w, 18.5, 9.2); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.88)'; E.rr(c, -w * 0.4, -7.4, w * 0.8, 4.6, 2.3); c.fill(); // 上のつや
-      if (kind === 'n') { c.fillStyle = A.css(A.mul(b, 0.6), 0.6); [-1, 1].forEach(function (d) { pl(c, [d * w * 0.4, 1, d * w * 0.33, -3, d * w * 0.26, 1, d * w * 0.33, 5], A.css(A.mul(b, 0.55), 0.5)); }); }
+      c.fillStyle = 'rgba(6,3,18,.9)'; E.rr(c, -w / 2 - 3, -13, w + 6, 27, 13); c.fill(); c.fillStyle = '#ffffff'; E.rr(c, -w / 2 - 1.5, -11.5, w + 3, 23.5, 11.7); c.fill(); // 暗いふち＋白いふち
+      c.fillStyle = A.css(A.mul(b, 0.72)); E.rr(c, -w / 2 + 0.5, -9.5, w - 1, 19.5, 9.7); c.fill();
+      g.addColorStop(0, A.css(A.mix(b, WHITE, 0.45))); g.addColorStop(0.4, A.css(A.mix(b, WHITE, 0.08))); g.addColorStop(1, A.css(b)); c.fillStyle = g; E.rr(c, -w / 2 + 0.5, -9.5, w - 1, 17, 8.5); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.6)'; E.rr(c, -w * 0.38, -7.4, w * 0.76, 3, 1.5); c.fill(); // 上のつや
+      if (kind === 'n') { [-1, 1].forEach(function (d) { pl(c, [d * w * 0.4, 1, d * w * 0.33, -3, d * w * 0.26, 1, d * w * 0.33, 5], A.css(A.mul(b, 0.55), 0.5)); }); }
       else { c.save(); c.scale(1.05, 1); [kind === 'd' ? -w * 0.22 : 0, kind === 'd' ? w * 0.22 : 0].forEach(function (x) { pl(c, [x - 10, -1, x, -8, x + 10, -1, x, 7], '#ffffff'); pl(c, [x - 7, -1, x, -6, x + 7, -1, x, 5], A.css(A.mul(b, 0.72))); }); c.restore(); } // 同時押し＝ひし形2つ、長押し＝ひし形1つ
     });
   }
@@ -395,11 +400,12 @@
       A.put(c, s._bg, -20, -20); if (!s.notes) return;
       var pu = Math.max(0, s.pulse), lvR = E.state === 'intro' ? 1 : s.level / Math.max(1, s.layers.length), lvN = E.state === 'intro' ? s.layers.length : s.level;
       // 拍に合わせて舞台の灯りと線のまわりが明るくなる
-      if (pu > 0) { for (i = 0; i < S.lights.length; i++) A.glow(c, S.lights[i][0], S.lights[i][1], S.lights[i][2], S.glow, (0.16 + 0.3 * lvR) * pu); A.glow(c, E.W / 2, HIT_Y, 130 + 70 * (1 - pu), S.glow, (0.1 + 0.22 * lvR) * pu); }
-      c.strokeStyle = S.glow; c.lineWidth = 2; for (var q = 0; q < lvN; q++) { c.globalAlpha = 0.14 + 0.16 * pu; c.beginPath(); c.arc(E.W / 2, HIT_Y, 60 + q * 50 + pu * 10, Math.PI, 0); c.stroke(); } c.globalAlpha = 1;
+      if (pu > 0) { for (i = 0; i < S.lights.length; i++) A.glow(c, S.lights[i][0], S.lights[i][1] - UP[k - 1], S.lights[i][2], S.glow, (0.12 + 0.2 * lvR) * pu); A.glow(c, E.W / 2, HIT_Y, 130 + 70 * (1 - pu), S.glow, (0.1 + 0.22 * lvR) * pu); }
+      c.strokeStyle = S.glow; c.lineWidth = 2; for (var q = 0; q < lvN; q++) { c.globalAlpha = 0.07 + 0.1 * pu; c.beginPath(); c.arc(E.W / 2, HIT_Y, 60 + q * 50 + pu * 10, Math.PI, 0); c.stroke(); } c.globalAlpha = 1;
       var lw = s.laneW(E), yOf = function (t) { return HIT_Y - (t - s.time) * SPEED; }, x, nw = lw * 0.76;
       for (i = 0; i < s.lanes; i++) if (s.laneFlash[i] > 0) { x = 20 + lw * i; var f = Math.min(1, s.laneFlash[i]); c.globalAlpha = f; c.fillStyle = beamFill(c); c.fillRect(x + 2, E.HUD_H, lw - 4, HIT_Y - E.HUD_H); c.globalAlpha = 0.75 * f; c.fillStyle = '#6fe8bd'; c.fillRect(x + 4, 583, lw - 8, 54); c.globalAlpha = f; c.strokeStyle = '#a9ffdf'; c.lineWidth = 4; c.beginPath(); c.arc(s.laneX(E, i), HIT_Y, 24, 0, 6.283); c.stroke(); c.globalAlpha = 1; }
       if (pu > 0) { c.globalAlpha = 0.7 * pu; c.fillStyle = '#fff6d8'; c.fillRect(20, HIT_Y - 4, E.W - 40, 8); c.globalAlpha = 1; }
+      if (s.combo >= 5 && E.state === 'play') E.outlined(c, s.combo + ' COMBO', E.W / 2, 220, 26 + Math.min(14, s.combo / 5), '#fff'); // ノーツをかくさないよう、ノーツより先に描く
       if (E.state === 'play' || E.state === 'dying') {
         // 長押しの帯
         s.notes.forEach(function (n) {
@@ -424,7 +430,6 @@
       }
       if (E.state === 'intro' && s.pv) { c.globalAlpha = 0.6 + 0.4 * Math.max(0, s.pulse); E.outlined(c, T({ ja: '♪ 試聴中', en: '♪ Preview' }), E.W / 2, 190, 16, '#ffd166'); c.globalAlpha = 1; }
       if (s.judge) { c.globalAlpha = Math.min(1, s.judge.t * 3); E.outlined(c, s.judge.text, s.judge.x, HIT_Y - 60 - (0.5 - s.judge.t) * 40, 20, s.judge.c); c.globalAlpha = 1; }
-      if (s.combo >= 5 && E.state === 'play') E.outlined(c, s.combo + ' COMBO', E.W / 2, 220, 26 + Math.min(14, s.combo / 5), '#fff');
       if (E.state === 'play' && s.time < 0) E.outlined(c, s.time < -0.9 ? T({ ja: 'ノーツが線に重なったらタップ', en: 'Tap as notes cross the line' }) : 'READY…', E.W / 2, 300, 20, '#fff');
     }
   });
