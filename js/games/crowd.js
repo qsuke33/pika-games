@@ -152,20 +152,20 @@
              en: 'You are the zombies. Human squads march down the road to wipe out your nest.<br>Pick a zombie below and tap a grave beside the road to place it. Defeated humans give you flesh.<br>Humans bitten to death rise as stray zombies and attack the ones behind! Tap a placed zombie to upgrade or recall it. Zombies come in three types: STR beats light troops, SPD beats gunners, ACID beats armor. The colored dot over each human shows its weakness. 5 stages.' },
     newItems: function (E) {
       var self = this, k = E.stage, fr = function () { return Math.floor(E.t * 8) % 8; };
-      var hi = function (kk) { return function (c, x, y) { self.icon(c, troopSpr(kk), x, y + 10, 50, 0); }; };
+      var hi = function (kk) { return function (c, x, y) { self.icon(c, troopSpr(kk), x, y + 3, 50, 0); }; };
       var tri = function (c, x, y) { [['str', -8, 4], ['spd', 8, 4], ['acid', 0, -8]].forEach(function (q) { A.ball(c, x + q[1], y + q[2], 5.4, CLS[q[0]].col); }); };
       if (k === 1) return [
-        { text: T({ ja: 'ゾンビを選んで墓穴をタップ', en: 'Pick a zombie, tap a grave' }), icon: function (c, x, y) { self.icon(c, 'walk0', x, y + 10, 50, fr()); } },
+        { text: T({ ja: 'ゾンビを選んで墓穴をタップ', en: 'Pick a zombie, tap a grave' }), icon: function (c, x, y) { self.icon(c, 'walk0', x, y + 3, 50, fr()); } },
         { text: T({ ja: '人間の頭の点と同じ色のゾンビが効く', en: 'Match the dot color over a human' }), icon: tri },
-        { text: T({ ja: 'ハウンド：銃兵に飛びかかり撃たせない', en: 'Hound pounces gunners' }), icon: function (c, x, y) { self.icon(c, 'dog', x, y + 10, 46, fr()); } },
-        { text: T({ ja: 'かみ殺した人間は仲間になる', en: 'Bitten humans join you' }), icon: function (c, x, y) { self.icon(c, 'civ0', x, y + 10, 50, 16 + Math.floor(E.t * 4) % 2); } }];
+        { text: T({ ja: 'ハウンド：銃兵に飛びかかり撃たせない', en: 'Hound pounces gunners' }), icon: function (c, x, y) { self.icon(c, 'dog', x, y + 3, 46, fr()); } },
+        { text: T({ ja: 'かみ殺した人間は仲間になる', en: 'Bitten humans join you' }), icon: function (c, x, y) { self.icon(c, 'civ0', x, y + 3, 50, 16 + Math.floor(E.t * 4) % 2); } }];
       if (k === 2) return [
-        { text: T({ ja: 'クローラー：隠れて待ちぶせ。撃たれない', en: 'Crawler: hidden until it strikes' }), icon: function (c, x, y) { self.icon(c, 'crawl', x, y + 6, 46, fr()); } },
-        { text: T({ ja: 'スピッター：遠くから酸。足止め', en: 'Spitter: acid slows them' }), icon: function (c, x, y) { self.icon(c, 'spit', x, y + 10, 50, fr()); } },
+        { text: T({ ja: 'クローラー：隠れて待ちぶせ。撃たれない', en: 'Crawler: hidden until it strikes' }), icon: function (c, x, y) { self.icon(c, 'crawl', x, y, 46, fr()); } },
+        { text: T({ ja: 'スピッター：遠くから酸。足止め', en: 'Spitter: acid slows them' }), icon: function (c, x, y) { self.icon(c, 'spit', x, y + 3, 50, fr()); } },
         { text: T({ ja: '衛生兵が治す／猟師は隠れた敵も見つける', en: 'Medics heal; Hunters spot Crawlers' }), icon: hi('hunt') },
         { text: T({ ja: '咆哮：波の最中に右下で人間をすくませる', en: 'ROAR (bottom right) stuns humans' }), icon: function (c, x, y) { self.roarIcon(c, x, y, 1); } }];
       if (k === 3) return [
-        { text: T({ ja: 'ブルート：道の上で通せんぼ', en: 'Brute: blocks the road' }), icon: function (c, x, y) { self.icon(c, 'brute', x, y + 12, 56, fr()); } },
+        { text: T({ ja: 'ブルート：道の上で通せんぼ', en: 'Brute: blocks the road' }), icon: function (c, x, y) { self.icon(c, 'brute', x, y + 4, 56, fr()); } },
         { text: T({ ja: '機動隊：盾でなぐる。酸が効く', en: 'Riot: bashes; weak to acid' }), icon: hi('riot') },
         { text: T({ ja: '重装兵・装甲車も酸と自爆で', en: 'Heavy & APC: use acid' }), icon: hi('heavy') }];
       if (k === 4) return [
@@ -793,7 +793,7 @@
       if (!im.naturalWidth) return; c.save(); c.globalAlpha = al; c.translate(b.x, b.y); A.soft(c, 1.5, 2, 17, 13, 0.35); c.rotate(b.rot); this.blit(c, 'dead', b.dv || 0, 0, -22, -22, 44); c.restore();
     },
     draw: function (c, E) {
-      var s = this, sq = c.imageSmoothingQuality; if (!s.units || !s.st) return;
+      var s = this, sq = c.imageSmoothingQuality; if (!s.units || !s.st) { if (!s._title) s._title = A.layer(420, 720, function (g) { A.fill(g, 'grass', '#6f9a4c', 0, 0, 420, 720); A.mottle(g, 0, 0, 420, 720, 9, 0.35, 80); }, 1); A.put(c, s._title, 0, 0); return; }
       c.fillStyle = '#2b333d'; c.fillRect(0, 0, 420, 720);
       c.save(); c.beginPath(); c.rect(0, VT, 420, VH); c.clip(); c.translate(0, VT); c.scale(ZM, ZM);
       s.drawGround(c); c.imageSmoothingQuality = 'high';

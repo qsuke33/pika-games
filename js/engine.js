@@ -96,7 +96,7 @@
   // 画面下の操作エリア（指でバーを隠さないため、バーより下をなぞって操作する）
   E.drawTouchZone = function (c, top, active) {
     var W = E.W, H = E.H, g = c.createLinearGradient(0, top, 0, H);
-    g.addColorStop(0, 'rgba(22,38,58,.62)'); g.addColorStop(1, 'rgba(12,22,38,.8)'); c.fillStyle = g; c.fillRect(0, top, W, H - top);
+    g.addColorStop(0, 'rgba(22,40,62,.5)'); g.addColorStop(1, 'rgba(12,24,42,.7)'); c.fillStyle = g; c.fillRect(0, top, W, H - top);
     c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(0, top, W, 1.5); c.fillStyle = 'rgba(255,255,255,.09)'; for (var i = 0; i < 9; i++) for (var j = 0; j < 2; j++) { c.beginPath(); c.arc(W / 2 - 160 + i * 40, top + 62 + j * 16, 2.4, 0, 6.283); c.fill(); }
     c.fillStyle = 'rgba(255,255,255,' + (active ? 0.4 : 0.72) + ')'; c.font = '700 15px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(E.T({ ja: '◀  ここを指でなぞって操作  ▶', en: '◀  Slide here to move  ▶' }), W / 2, top + 34);
@@ -258,7 +258,7 @@
         var bb = startBtn(nn), on = introReady(); c.globalAlpha = on ? 1 : 0.4;
         c.fillStyle = '#a45a00'; E.rr(c, bb.x, bb.y + 3, bb.w, bb.h, 24); c.fill(); var bg = c.createLinearGradient(0, bb.y, 0, bb.y + bb.h); bg.addColorStop(0, '#ffd35c'); bg.addColorStop(1, '#f7a01d'); c.fillStyle = bg; E.rr(c, bb.x, bb.y, bb.w, bb.h, 24); c.fill();
         E.label(c, E.T({ ja: 'スタート ▶', en: 'START ▶' }), W / 2, bb.y + bb.h / 2 + 1, 22, '#3b2a00', 'center', 900);
-      } else if (E.waitTap && introReady()) { c.globalAlpha = 0.8 + 0.2 * Math.sin(E.t * 5); E.label(c, E.T({ ja: 'タップでスタート ▶', en: 'Tap to start ▶' }), W / 2, H / 2 + 86 + nn * 38, 20, '#c56a00', 'center', 900); }
+      } else if (E.waitTap && introReady()) { c.globalAlpha = 0.9 + 0.1 * Math.sin(E.t * 5); E.label(c, E.T({ ja: 'タップでスタート ▶', en: 'Tap to start ▶' }), W / 2, H / 2 + 86 + nn * 38, 20, '#c56a00', 'center', 900); }
       c.globalAlpha = 1;
     } else if (E.state === 'clear') {
       k = 1 - E.phaseT / E.phaseMax; plate(c, H / 2 - 104, 208);
