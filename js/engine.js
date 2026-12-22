@@ -11,6 +11,7 @@
      progress(E)     … { v: 0〜1, text: 'あと5個' } 今のステージの進み具合
      goalText(E)     … ステージ開始時に出す目標（例：'25個中10個割ろう'）
      hudRight(c, E, x, y) … 右上（ライフなど）を描く（任意）
+     look            … 見た目の設定（任意）{ hud: 'light' 白い帯（下に物が通らないゲーム用）/ なし＝すける紺の帯, add: true 光る粒（暗い画面用）}
      newItems(E)     … このステージで新しく登場するもの [{ icon(c,x,y), text, tag: { text: {ja,en}, color } }]（任意。tag は種類の札）
    ステージの目標を達成したら E.stageClear(ボーナス点, 星の数) を、失敗したら E.gameOver() を呼ぶ。 */
 (function () {
@@ -53,45 +54,56 @@
     notes.forEach(function (f, i) { var last = i === notes.length - 1; E.sfx(f, last ? 0.45 : 0.14, 'square', 0.06, 0, i * 0.11); E.sfx(f / 2, last ? 0.45 : 0.12, 'triangle', 0.05, 0, i * 0.11); });
   };
 
-  /* ---- 図形で描くアイコン（絵文字は端末によって描画が抜けるため使わない） ---- */
+  /* ---- 図形で描くアイコン（絵文字は端末によって描画が抜けるため使わない）。絵の部品は js/art.js の A ---- */
+  E.rr = function (c, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+  E.clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  // 爆弾：鉄の玉＋赤い警告の輪。大きさは r（当たり判定）に合わせる
   E.drawBomb = function (c, x, y, r, t) {
-    c.save();
-    c.fillStyle = '#ff3b3b'; c.globalAlpha = 0.25 + 0.15 * Math.sin((t || 0) * 12); c.beginPath(); c.arc(x, y, r * 1.45, 0, 6.283); c.fill(); c.globalAlpha = 1;
-    c.fillStyle = '#1b1b22'; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill();
-    c.strokeStyle = '#ff3b3b'; c.lineWidth = 2.5; c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(x - r * 0.35, y - r * 0.35, r * 0.25, 0, 6.283); c.fill();
-    c.fillStyle = '#555'; c.fillRect(x - r * 0.25, y - r * 1.2, r * 0.5, r * 0.3);
-    c.strokeStyle = '#c9a36b'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y - r * 1.2); c.quadraticCurveTo(x + r * 0.4, y - r * 1.7, x + r * 0.75, y - r * 1.5); c.stroke();
-    c.fillStyle = Math.sin((t || 0) * 30) > 0 ? '#ffd166' : '#ff7a00'; c.beginPath(); c.arc(x + r * 0.75, y - r * 1.5, r * 0.22, 0, 6.283); c.fill();
-    c.restore();
+    var k = 0.5 + 0.5 * Math.sin((t || 0) * 12); A.glow(c, x, y, r * 2.1, '#ff3b2e', 0.35 + 0.3 * k);
+    A.stamp(c, A.spr('bomb', 84, 84, function (b) { // r = 20 で描いておく
+      b.strokeStyle = '#8a6a3c'; b.lineWidth = 3.4; b.lineCap = 'round'; b.beginPath(); b.moveTo(4, -21); b.quadraticCurveTo(8, -33, 15, -30); b.stroke(); b.strokeStyle = '#e2c48c'; b.lineWidth = 1.3; b.setLineDash([2, 2.4]); b.stroke(); b.setLineDash([]);
+      A.ball(b, 0, 0, 20, '#3a4150', 'metal'); b.fillStyle = 'rgba(20,24,34,.45)'; b.beginPath(); b.arc(0, 0, 20, 0, 6.283); b.fill();
+      b.fillStyle = 'rgba(255,255,255,.75)'; b.beginPath(); b.ellipse(-7.5, -8.5, 4.6, 2.6, -0.7, 0, 6.283); b.fill();
+      A.block(b, -5.5, -25, 11, 7, 2, '#7d8794', 'metal'); b.strokeStyle = '#ff4335'; b.lineWidth = 2.6; b.beginPath(); b.arc(0, 0, 19.5, 0, 6.283); b.stroke();
+      b.strokeStyle = '#ff6a5c'; b.lineWidth = 3.4; b.beginPath(); b.moveTo(-5, -1); b.lineTo(5, 9); b.moveTo(5, -1); b.lineTo(-5, 9); b.stroke();
+    }), x, y, r / 20);
+    A.glow(c, x + r * 0.75, y - r * 1.5, r * (0.55 + 0.25 * Math.sin((t || 0) * 30)), '#ffc23d', 1); c.fillStyle = '#fff6d0'; c.beginPath(); c.arc(x + r * 0.75, y - r * 1.5, r * 0.13, 0, 6.283); c.fill();
   };
   E.starPath = function (c, x, y, r) {
     c.beginPath();
     for (var i = 0; i < 10; i++) { var a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
     c.closePath();
   };
+  // 星：10面にカットした金属の星（色ごとに1回だけ描く）
   E.drawStar = function (c, x, y, r, color) {
-    c.save(); E.starPath(c, x, y, r); c.fillStyle = color || '#ffd43b'; c.shadowColor = '#ffe066'; c.shadowBlur = 10; c.fill();
-    c.shadowBlur = 0; c.strokeStyle = '#e09b00'; c.lineWidth = 2; c.stroke(); c.restore();
+    color = color || '#ffd43b';
+    A.stamp(c, A.spr('star' + color, 64, 64, function (k) {
+      var b = A.hex(color), R = 24, p = [], i; for (i = 0; i < 10; i++) { var a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? R * 0.47 : R; p.push([Math.cos(a) * q, Math.sin(a) * q]); }
+      k.lineJoin = 'round'; k.strokeStyle = 'rgba(20,30,45,.28)'; k.lineWidth = 5; E.starPath(k, 1.2, 2, R); k.stroke(); k.strokeStyle = A.css(A.mul(b, 0.5)); k.lineWidth = 4; E.starPath(k, 0, 0, R); k.stroke();
+      for (i = 0; i < 10; i++) { var n = p[(i + 1) % 10], m = Math.atan2(p[i][1] + n[1], p[i][0] + n[0]), l = 0.5 - 0.5 * Math.cos(m - 0.75) ; k.fillStyle = A.css(A.mix(A.mul(b, 0.78 + 0.3 * l), [255, 255, 255], l * 0.55 * (i % 2 ? 1 : 0.55))); k.strokeStyle = k.fillStyle; k.lineWidth = 0.6; k.beginPath(); k.moveTo(0, 0); k.lineTo(p[i][0], p[i][1]); k.lineTo(n[0], n[1]); k.closePath(); k.fill(); k.stroke(); }
+    }), x, y, r / 24);
   };
+  // on=false は「なくなった分」。帯の明るさに合わせて灰色で出す
   E.drawHeart = function (c, x, y, s, on) {
-    c.save(); c.translate(x, y); c.scale(s / 20, s / 20); c.beginPath();
-    c.moveTo(0, 6); c.bezierCurveTo(-12, -2, -10, -12, -4, -11); c.bezierCurveTo(-1, -10.5, 0, -8, 0, -7);
-    c.bezierCurveTo(0, -8, 1, -10.5, 4, -11); c.bezierCurveTo(10, -12, 12, -2, 0, 6); c.closePath();
-    c.fillStyle = on ? '#ff4d6d' : 'rgba(255,255,255,.2)'; c.fill(); c.restore();
+    A.stamp(c, A.spr('heart' + (on ? 1 : lightHud() ? 2 : 0), 64, 56, function (k) {
+      function path(d) { k.save(); k.translate(0, d || 0); k.scale(2, 2); k.beginPath(); k.moveTo(0, 6); k.bezierCurveTo(-12, -2, -10, -12, -4, -11); k.bezierCurveTo(-1, -10.5, 0, -8, 0, -7); k.bezierCurveTo(0, -8, 1, -10.5, 4, -11); k.bezierCurveTo(10, -12, 12, -2, 0, 6); k.closePath(); k.restore(); }
+      k.translate(0, 4); if (!on) { path(); k.fillStyle = lightHud() ? 'rgba(40,60,80,.2)' : 'rgba(255,255,255,.24)'; k.fill(); return; }
+      path(1.6); k.fillStyle = '#8f1230'; k.fill(); path(); var g = k.createRadialGradient(-7, -14, 2, 0, -6, 24); g.addColorStop(0, '#ff9aa8'); g.addColorStop(0.4, '#f7405f'); g.addColorStop(1, '#c21a3f'); k.fillStyle = g; k.fill();
+      k.fillStyle = 'rgba(255,255,255,.75)'; k.beginPath(); k.ellipse(-9, -15, 4.2, 2.6, -0.6, 0, 6.283); k.fill();
+    }), x, y - 2 * s / 20, s / 40);
   };
   E.drawHearts = function (c, right, y, n, max) { for (var i = 0; i < max; i++) E.drawHeart(c, right - 10 - (max - 1 - i) * 24, y, 19, i < n); };
   // 画面下の操作エリア（指でバーを隠さないため、バーより下をなぞって操作する）
   E.drawTouchZone = function (c, top, active) {
-    var W = E.W, H = E.H;
-    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, top, W, H - top);
-    c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.moveTo(0, top); c.lineTo(W, top); c.stroke(); c.setLineDash([]);
-    c.fillStyle = 'rgba(255,255,255,' + (active ? 0.22 : 0.4) + ')'; c.font = '700 15px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    var W = E.W, H = E.H, g = c.createLinearGradient(0, top, 0, H);
+    g.addColorStop(0, 'rgba(22,38,58,.62)'); g.addColorStop(1, 'rgba(12,22,38,.8)'); c.fillStyle = g; c.fillRect(0, top, W, H - top);
+    c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(0, top, W, 1.5); c.fillStyle = 'rgba(255,255,255,.09)'; for (var i = 0; i < 9; i++) for (var j = 0; j < 2; j++) { c.beginPath(); c.arc(W / 2 - 160 + i * 40, top + 62 + j * 16, 2.4, 0, 6.283); c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,' + (active ? 0.4 : 0.72) + ')'; c.font = '700 15px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(E.T({ ja: '◀  ここを指でなぞって操作  ▶', en: '◀  Slide here to move  ▶' }), W / 2, top + 34);
-    if (E.down && E.py > top) { c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(E.px, E.py, 30, 0, 6.283); c.fill(); }
+    if (E.down && E.py > top) A.glow(c, E.px, E.py, 38, '#ffffff', 0.35);
   };
   E.drawDots = function (c, right, y, n, max, color) {
-    for (var i = 0; i < max; i++) { c.fillStyle = i < n ? (color || '#ffd166') : 'rgba(255,255,255,.2)'; c.beginPath(); c.arc(right - 8 - (max - 1 - i) * 22, y, 7, 0, 6.283); c.fill(); }
+    for (var i = 0; i < max; i++) { var x = right - 8 - (max - 1 - i) * 22; if (i < n) A.stamp(c, A.spr('dot' + (color || '#ffd166'), 20, 20, function (k) { A.ball(k, 0, 0, 7.4, color || '#ffd166'); }), x, y); else { c.fillStyle = lightHud() ? 'rgba(40,60,80,.2)' : 'rgba(255,255,255,.24)'; c.beginPath(); c.arc(x, y, 7, 0, 6.283); c.fill(); } }
   };
 
   /* ---- エフェクト ---- */
@@ -137,20 +149,29 @@
     E.flashA = Math.max(0, E.flashA - dt * 1.8);
   }
   function drawFx(c) {
-    c.globalCompositeOperation = 'lighter';
-    E.parts.forEach(function (p) { if (p.sq) return; c.globalAlpha = Math.min(1, p.life / p.max * 1.6); c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.s, 0, 6.283); c.fill(); });
+    // 暗い画面（look.add）では光を足し、明るい画面では色をそのまま重ねて明るい点をつける
+    var add = G.look && G.look.add; if (add) c.globalCompositeOperation = 'lighter';
+    E.parts.forEach(function (p) { if (p.sq) return; c.globalAlpha = Math.min(1, p.life / p.max * 1.6); c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.s, 0, 6.283); c.fill(); if (!add && p.s > 2.4) { c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(p.x - p.s * 0.3, p.y - p.s * 0.3, p.s * 0.34, 0, 6.283); c.fill(); } });
     c.globalCompositeOperation = 'source-over';
-    E.parts.forEach(function (p) { if (!p.sq) return; c.globalAlpha = Math.min(1, p.life); c.fillStyle = p.c; c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillRect(-p.s, -p.s * 0.5, p.s * 2, p.s); c.restore(); });
+    // 紙ふぶき：ひらひら回って、表と裏で明るさが変わる
+    E.parts.forEach(function (p) { if (!p.sq) return; var f = Math.cos(p.rot * 1.7); c.globalAlpha = Math.min(1, p.life); c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = p.c; c.fillRect(-p.s, -p.s * 0.6 * f, p.s * 2, p.s * 1.2 * f); c.fillStyle = f > 0 ? 'rgba(255,255,255,.22)' : 'rgba(0,20,40,.22)'; c.fillRect(-p.s, -p.s * 0.6 * f, p.s * 2, p.s * 1.2 * f); c.restore(); });
     E.rings.forEach(function (r) { c.globalAlpha = Math.max(0, r.life); c.strokeStyle = r.c; c.lineWidth = 4 * r.life + 1; c.beginPath(); c.arc(r.x, r.y, r.r, 0, 6.283); c.stroke(); });
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    E.texts.forEach(function (t) { c.globalAlpha = Math.min(1, t.life * 2); c.font = '900 ' + t.size + 'px system-ui, sans-serif'; c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeText(t.s, t.x, t.y); c.fillStyle = t.c; c.fillText(t.s, t.x, t.y); });
+    E.texts.forEach(function (t) { c.globalAlpha = Math.min(1, t.life * 2); c.font = '900 ' + t.size + 'px system-ui, sans-serif'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = 'rgba(18,32,50,.72)'; c.strokeText(t.s, t.x, t.y); c.fillStyle = t.c; c.fillText(t.s, t.x, t.y); });
     c.globalAlpha = 1;
   }
 
   /* ---- 上部のHUD：ステージ・ロードマップ・進み具合 ---- */
+  function lightHud() { return !!(G && G.look && G.look.hud === 'light'); }
+  // 白い地の上の文字色：明るい色は、色みを残したまま読める濃さまで暗くする
+  var inks = {};
+  function ink(color) { color = color || '#fff'; if (color === '#fff' || color === '#ffffff') return '#1b2a38'; if (color[0] !== '#') return color; if (inks[color]) return inks[color]; var b = A.hex(color), l = (b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11) / 255; return inks[color] = l > 0.38 ? A.css(A.mul(b, 0.38 / l)) : color; }
+  var paper = false; // 白い地（明るい帯・お知らせのカード）に書いている間は true：ふちどりなしの濃い文字にする
+  E.label = function (c, s, x, y, size, color, align, weight) { c.font = (weight || 800) + ' ' + size + 'px system-ui, sans-serif'; c.textAlign = align || 'center'; c.textBaseline = 'middle'; c.fillStyle = color || '#1b2a38'; c.fillText(s, x, y); };
   function outlined(c, s, x, y, size, color, align) {
+    if (paper) return E.label(c, s, x, y, size, ink(color), align, 900);
     c.font = '900 ' + size + 'px system-ui, sans-serif'; c.textAlign = align || 'center'; c.textBaseline = 'middle';
-    c.lineWidth = Math.max(3, size / 6); c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineJoin = 'round'; c.strokeText(s, x, y); c.fillStyle = color || '#fff'; c.fillText(s, x, y);
+    c.lineWidth = Math.max(3, size / 6); c.strokeStyle = 'rgba(18,32,50,.78)'; c.lineJoin = 'round'; c.strokeText(s, x, y); c.fillStyle = color || '#fff'; c.fillText(s, x, y);
   }
   E.outlined = outlined;
   var NAV = [{ x: 178, d: -1 }, { x: 222, d: 1 }];
@@ -162,107 +183,99 @@
     E.parts = []; E.texts = []; E.rings = []; E.shakeAmt = 0; E.flashA = 0;
     E.stage = n; beginStage();
   };
+  // 帯の地：light＝白い板、ふつう＝下の絵がすける紺（上から物が出てくるゲームで、見える範囲を変えないため）
+  function hudBack(c) {
+    if (lightHud()) { c.fillStyle = 'rgba(250,252,253,.95)'; c.fillRect(0, 0, W, HUD_H); c.fillStyle = 'rgba(20,40,60,.2)'; c.fillRect(0, HUD_H - 1, W, 1.5); var sh = c.createLinearGradient(0, HUD_H, 0, HUD_H + 8); sh.addColorStop(0, 'rgba(20,40,60,.2)'); sh.addColorStop(1, 'rgba(20,40,60,0)'); c.fillStyle = sh; c.fillRect(0, HUD_H, W, 8); return; }
+    var g = c.createLinearGradient(0, 0, 0, HUD_H); g.addColorStop(0, 'rgba(10,22,42,.66)'); g.addColorStop(1, 'rgba(10,22,42,.3)'); c.fillStyle = g; c.fillRect(0, 0, W, HUD_H); c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(0, HUD_H - 1, W, 1);
+  }
   function drawHud(c) {
-    if (G.endless) { // ステージ制でないゲーム：上の帯だけ描いて、中身はゲームにまかせる
-      var gE = c.createLinearGradient(0, 0, 0, HUD_H); gE.addColorStop(0, 'rgba(0,0,0,.6)'); gE.addColorStop(1, 'rgba(0,0,0,.2)');
-      c.fillStyle = gE; c.fillRect(0, 0, W, HUD_H); if (G.drawHud) G.drawHud(c, E); return;
-    }
-    var N = G.STAGES, st = E.stage, pr = G.progress ? G.progress(E) : { v: 0, text: '' };
-    var g = c.createLinearGradient(0, 0, 0, HUD_H); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,.2)');
-    c.fillStyle = g; c.fillRect(0, 0, W, HUD_H);
+    hudBack(c); paper = lightHud();
+    if (G.endless) { if (G.drawHud) G.drawHud(c, E); paper = false; return; } // ステージ制でないゲーム：中身はゲームにまかせる
+    var L = paper, N = G.STAGES, st = E.stage, pr = G.progress ? G.progress(E) : { v: 0, text: '' }, off = L ? 'rgba(40,62,84,.2)' : 'rgba(255,255,255,.24)', col = L ? '#1b2a38' : '#fff';
     // 1段目：ステージ番号と右側（ライフなど）
-    c.font = '900 19px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff';
+    c.font = '900 19px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = col;
     c.fillText('STAGE ' + st, 14, 22); var w = c.measureText('STAGE ' + st).width;
-    c.font = '700 13px system-ui, sans-serif'; c.fillStyle = 'rgba(255,255,255,.6)'; c.fillText('/ ' + N, 20 + w, 23);
-    if (G.hudRight) G.hudRight(c, E, W - 12, 22);
+    c.font = '700 13px system-ui, sans-serif'; c.fillStyle = L ? 'rgba(27,42,56,.62)' : 'rgba(255,255,255,.7)'; c.fillText('/ ' + N, 20 + w, 23);
+    if (G.hudRight) { c.save(); G.hudRight(c, E, W - 12, 22); c.restore(); }
     // 開発中の便利機能：前・次のステージへ移動するボタン
     NAV.forEach(function (n) {
-      var on = n.d < 0 ? st > 1 : st < N; c.fillStyle = on ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.06)';
+      var on = n.d < 0 ? st > 1 : st < N; c.fillStyle = on ? (L ? '#2f7de1' : 'rgba(255,255,255,.26)') : (L ? 'rgba(40,62,84,.12)' : 'rgba(255,255,255,.08)');
       c.beginPath(); c.arc(n.x, 22, 14, 0, 6.283); c.fill();
-      c.fillStyle = on ? '#fff' : 'rgba(255,255,255,.25)'; c.beginPath();
+      c.fillStyle = on ? '#fff' : L ? 'rgba(40,62,84,.3)' : 'rgba(255,255,255,.3)'; c.beginPath();
       if (n.d < 0) { c.moveTo(n.x + 5, 14); c.lineTo(n.x - 6, 22); c.lineTo(n.x + 5, 30); } else { c.moveTo(n.x - 5, 14); c.lineTo(n.x + 6, 22); c.lineTo(n.x - 5, 30); }
       c.fill();
     });
     // 2段目：ロードマップ（全ステージの道のり）
-    var x0 = N > 1 ? 22 : W / 2, x1 = W - 26, y = 50, step = N > 1 ? (x1 - x0) / (N - 1) : 0;
-    for (var i = 0; i < N - 1; i++) {
-      c.strokeStyle = i + 1 < st ? '#ffd166' : 'rgba(255,255,255,.18)'; c.lineWidth = 4; c.beginPath(); c.moveTo(x0 + i * step, y); c.lineTo(x0 + (i + 1) * step, y); c.stroke();
-      if (i + 1 === st) { c.strokeStyle = '#ffd166'; c.beginPath(); c.moveTo(x0 + i * step, y); c.lineTo(x0 + (i + Math.max(0, Math.min(1, pr.v))) * step, y); c.stroke(); }
-    }
+    var x0 = N > 1 ? 22 : W / 2, x1 = W - 26, y = 50, step = N > 1 ? (x1 - x0) / (N - 1) : 0, i;
+    if (N > 1) { c.lineCap = 'round'; c.lineWidth = 6; c.strokeStyle = off; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); var gone = x0 + (st - 1 + (st < N ? Math.max(0, Math.min(1, pr.v)) : 0)) * step; if (gone > x0) { c.strokeStyle = '#f5a623'; c.beginPath(); c.moveTo(x0, y); c.lineTo(gone, y); c.stroke(); c.strokeStyle = 'rgba(255,240,190,.75)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x0, y - 1.2); c.lineTo(gone, y - 1.2); c.stroke(); } c.lineCap = 'butt'; }
     for (i = 0; i < N; i++) {
       var x = x0 + i * step, n = i + 1, last = n === N;
       if (n < st || (n === st && E.state === 'clear')) { // クリア済み
-        if (last) E.drawStar(c, x, y, 13); else { c.fillStyle = '#ffd166'; c.beginPath(); c.arc(x, y, 7, 0, 6.283); c.fill();
-          c.strokeStyle = '#5a3d00'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 3, y); c.lineTo(x - 0.5, y + 3); c.lineTo(x + 3.5, y - 2.5); c.stroke(); }
+        if (last) E.drawStar(c, x, y, 13); else { A.stamp(c, A.spr('pinDone', 24, 24, function (k) { A.ball(k, 0, 0, 7.6, '#f5a623'); k.strokeStyle = '#fff'; k.lineWidth = 2.2; k.lineCap = 'round'; k.lineJoin = 'round'; k.beginPath(); k.moveTo(-3.2, 0.2); k.lineTo(-0.7, 2.9); k.lineTo(3.6, -2.6); k.stroke(); }), x, y); }
       } else if (n === st) { // いまここ
-        var pulse = 1 + 0.18 * Math.sin(E.t * 6);
-        c.fillStyle = 'rgba(126,240,198,.3)'; c.beginPath(); c.arc(x, y, 12 * pulse, 0, 6.283); c.fill();
-        if (last) E.drawStar(c, x, y, 12, '#7ef0c6'); else { c.fillStyle = '#7ef0c6'; c.beginPath(); c.arc(x, y, 8, 0, 6.283); c.fill(); }
+        A.glow(c, x, y, 17 * (1 + 0.16 * Math.sin(E.t * 6)), '#18b57c', L ? 0.75 : 0.9);
+        if (last) E.drawStar(c, x, y, 12, '#7ef0c6'); else A.stamp(c, A.spr('pinHere', 24, 24, function (k) { k.fillStyle = '#fff'; k.beginPath(); k.arc(0, 0, 9.4, 0, 6.283); k.fill(); A.ball(k, 0, 0, 7.4, '#18b57c'); }), x, y);
       } else { // これから
-        if (last) { c.save(); c.globalAlpha = 0.55; E.drawStar(c, x, y, 12, '#8a7a4a'); c.restore(); }
-        else { c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.arc(x, y, 5, 0, 6.283); c.fill(); }
+        if (last) { c.save(); c.globalAlpha = 0.6; E.drawStar(c, x, y, 12, '#b7a36a'); c.restore(); }
+        else { c.fillStyle = L ? '#b9c6d1' : 'rgba(255,255,255,.42)'; c.beginPath(); c.arc(x, y, 5, 0, 6.283); c.fill(); }
       }
     }
     // 3段目：このステージの進み具合と「あと○○」
-    var bw = W - 160;
-    c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(14, 75, bw, 10);
-    var v = Math.max(0, Math.min(1, pr.v)), full = v >= 1;
-    var bg = c.createLinearGradient(14, 0, 14 + bw, 0); bg.addColorStop(0, full ? '#7ef0c6' : '#ffd166'); bg.addColorStop(1, full ? '#b8ffe6' : '#ff9e6d');
-    c.fillStyle = bg; c.fillRect(14, 75, bw * v, 10);
-    if (v > 0 && v < 1) { c.fillStyle = 'rgba(255,255,255,' + (0.4 + 0.4 * Math.sin(E.t * 8)) + ')'; c.fillRect(14 + bw * v - 3, 73, 3, 14); }
-    c.font = '800 14px system-ui, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillStyle = full ? '#7ef0c6' : '#fff'; c.fillText(pr.text, W - 12, 80);
+    var bw = W - 160, v = Math.max(0, Math.min(1, pr.v)), full = v >= 1;
+    c.fillStyle = off; E.rr(c, 14, 74, bw, 12, 6); c.fill();
+    if (v > 0.004) { var bg = c.createLinearGradient(0, 74, 0, 86); bg.addColorStop(0, full ? '#5fe0ab' : '#ffc94d'); bg.addColorStop(1, full ? '#14a06c' : '#f08a1d'); c.save(); E.rr(c, 14, 74, bw, 12, 6); c.clip(); c.fillStyle = bg; E.rr(c, 8, 74, 6 + bw * v, 12, 6); c.fill(); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(14, 76, Math.max(0, bw * v - 4), 2.4); c.restore(); }
+    c.font = '800 14px system-ui, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillStyle = full ? (L ? '#0b7a52' : '#7ef0c6') : col; c.fillText(pr.text, W - 12, 80); paper = false;
   }
 
   /* ---- ステージの告知・クリア演出 ---- */
+  // 告知の札：角の丸い白い板
+  function plate(c, y, h) { c.save(); c.fillStyle = 'rgba(15,28,45,.3)'; E.rr(c, 12, y + 5, W - 24, h, 18); c.fill(); c.fillStyle = 'rgba(252,253,254,.95)'; E.rr(c, 12, y, W - 24, h, 18); c.fill(); c.strokeStyle = 'rgba(30,60,90,.16)'; c.lineWidth = 1.5; c.stroke(); c.restore(); }
+  // 板からはみ出す長い文は、入る大きさまで字を小さくする
+  function fitText(c, s, x, y, size, color, align, max) { c.font = '900 ' + size + 'px system-ui, sans-serif'; var w = c.measureText(s).width; E.label(c, s, x, y, w > max ? size * max / w : size, color, align, 900); }
   function drawBanner(c) {
     var k, a;
     if (E.state === 'intro') {
       k = 1 - E.phaseT / E.phaseMax; a = E.waitTap ? 1 : Math.min(1, E.phaseT * 4);
-      var nn = G.newItems ? G.newItems(E).length : 0; c.fillStyle = 'rgba(0,0,0,' + (0.4 * a) + ')'; c.fillRect(0, H / 2 - 80, W, 160 + nn * 38 + (E.waitTap ? (G.startButton ? 66 : 44) : 0));
-      var sc = k < 0.15 ? 0.6 + k / 0.15 * 0.4 : 1; c.save(); c.globalAlpha = a; c.translate(W / 2, H / 2 - 22); c.scale(sc, sc);
+      var notes = G.newItems ? G.newItems(E) : [], nn = notes.length; c.globalAlpha = a; plate(c, H / 2 - 66, 128 + nn * 38 + (nn ? 8 : 0) + (E.waitTap ? (G.startButton ? 66 : 44) : 0));
+      var sc = k < 0.15 ? 0.6 + k / 0.15 * 0.4 : 1; c.save(); c.translate(W / 2, H / 2 - 22); c.scale(sc, sc);
       var fin = E.stage === G.STAGES && G.STAGES > 1;
-      if (G.endless) outlined(c, E.T(G.name), 0, 0, 36, '#ffd166');
-      else outlined(c, (fin ? 'FINAL ' : '') + 'STAGE ' + E.stage, 0, 0, 44, fin ? '#ffd166' : '#fff');
+      if (G.endless) E.label(c, E.T(G.name), 0, 0, 36, '#c56a00', 'center', 900);
+      else fitText(c, (fin ? 'FINAL ' : '') + 'STAGE ' + E.stage, 0, 0, 44, fin ? '#c56a00' : '#1c5f8a', 'center', W - 60);
       c.restore(); c.globalAlpha = a;
-      if (G.goalText) outlined(c, G.goalText(E), W / 2, H / 2 + 30, 20, '#7ef0c6');
+      if (G.goalText) fitText(c, G.goalText(E), W / 2, H / 2 + 30, 20, '#0b7a52', 'center', W - 48);
       // 新しく登場するもの（任意）：[{ icon: function (c, x, y) {...}, text: '...' }]
-      var notes = G.newItems ? G.newItems(E) : [];
       notes.forEach(function (n, i) {
         var yy = H / 2 + 78 + i * 38;
-        c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(30, yy - 17, W - 60, 34);
+        c.fillStyle = n.tag ? n.tag.color : '#dfeaf1'; c.globalAlpha = a * (n.tag ? 0.2 : 1); E.rr(c, 24, yy - 17, W - 48, 34, 9); c.fill(); c.globalAlpha = a;
         if (n.tag) { // 種類のラベル（例：よける＝赤、とる＝緑）。色つきの枠と札で見分けやすくする
-          c.fillStyle = n.tag.color; c.globalAlpha = a * 0.22; c.fillRect(30, yy - 17, W - 60, 34); c.globalAlpha = a;
-          c.fillRect(30, yy - 17, 5, 34);
-          c.beginPath(); if (c.roundRect) c.roundRect(40, yy - 11, 46, 22, 11); else c.rect(40, yy - 11, 46, 22); c.fill();
-          outlined(c, E.T(n.tag.text), 63, yy, 13, '#fff');
-        } else outlined(c, 'NEW!', 62, yy, 13, '#ff8ad8');
-        if (n.icon) n.icon(c, 104, yy);
-        outlined(c, n.text, 126, yy, 15, '#fff', 'left');
+          c.fillStyle = n.tag.color; c.fillRect(30, yy - 17, 5, 34); E.rr(c, 40, yy - 11, 46, 22, 11); c.fill(); E.label(c, E.T(n.tag.text), 63, yy, 13, '#fff', 'center', 900);
+        } else { c.fillStyle = '#d6336c'; E.rr(c, 38, yy - 10, 48, 20, 10); c.fill(); E.label(c, 'NEW!', 62, yy + 0.5, 12, '#fff', 'center', 900); }
+        if (n.icon) { c.save(); n.icon(c, 104, yy); c.restore(); c.globalAlpha = a; }
+        fitText(c, n.text, 126, yy, 15, '#1b2a38', 'left', W - 30 - 126);
       });
       // 説明があるステージは、読み終わってタップするまで始めない
       if (E.waitTap && G.startButton) { // スタートボタン（ボタン以外をタップしても始まらない）
         var bb = startBtn(nn), on = introReady(); c.globalAlpha = on ? 1 : 0.4;
-        c.fillStyle = '#ffd166'; c.beginPath(); if (c.roundRect) c.roundRect(bb.x, bb.y, bb.w, bb.h, 24); else c.rect(bb.x, bb.y, bb.w, bb.h); c.fill();
-        c.font = '900 22px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3b2a00';
-        c.fillText(E.T({ ja: 'スタート ▶', en: 'START ▶' }), W / 2, bb.y + bb.h / 2 + 1);
-      } else if (E.waitTap && introReady()) { c.globalAlpha = 0.8 + 0.2 * Math.sin(E.t * 5); outlined(c, E.T({ ja: 'タップでスタート ▶', en: 'Tap to start ▶' }), W / 2, H / 2 + 92 + nn * 38, 20, '#ffd166'); }
+        c.fillStyle = '#a45a00'; E.rr(c, bb.x, bb.y + 3, bb.w, bb.h, 24); c.fill(); var bg = c.createLinearGradient(0, bb.y, 0, bb.y + bb.h); bg.addColorStop(0, '#ffd35c'); bg.addColorStop(1, '#f7a01d'); c.fillStyle = bg; E.rr(c, bb.x, bb.y, bb.w, bb.h, 24); c.fill();
+        E.label(c, E.T({ ja: 'スタート ▶', en: 'START ▶' }), W / 2, bb.y + bb.h / 2 + 1, 22, '#3b2a00', 'center', 900);
+      } else if (E.waitTap && introReady()) { c.globalAlpha = 0.8 + 0.2 * Math.sin(E.t * 5); E.label(c, E.T({ ja: 'タップでスタート ▶', en: 'Tap to start ▶' }), W / 2, H / 2 + 86 + nn * 38, 20, '#c56a00', 'center', 900); }
       c.globalAlpha = 1;
     } else if (E.state === 'clear') {
-      k = 1 - E.phaseT / E.phaseMax;
-      c.fillStyle = 'rgba(0,0,0,.32)'; c.fillRect(0, H / 2 - 110, W, 220);
-      var pop = k < 0.12 ? 0.3 + k / 0.12 * 0.9 : k < 0.2 ? 1.2 - (k - 0.12) / 0.08 * 0.2 : 1;
-      c.save(); c.translate(W / 2, H / 2 - 50); c.scale(pop, pop); c.rotate(Math.sin(E.t * 4) * 0.03);
-      outlined(c, E.stage === G.STAGES ? 'ALL CLEAR!!' : 'STAGE CLEAR!', 0, 0, 46, '#ffd166'); c.restore();
+      k = 1 - E.phaseT / E.phaseMax; plate(c, H / 2 - 104, 208);
+      var pop = k < 0.12 ? 0.3 + k / 0.12 * 0.9 : k < 0.2 ? 1.2 - (k - 0.12) / 0.08 * 0.2 : 1, title = E.stage === G.STAGES ? 'ALL CLEAR!!' : 'STAGE CLEAR!';
+      c.save(); c.translate(W / 2, H / 2 - 54); c.scale(pop, pop); c.rotate(Math.sin(E.t * 4) * 0.03);
+      c.font = '900 46px system-ui, sans-serif'; var tw = c.measureText(title).width; if (tw > W - 56) c.scale((W - 56) / tw, (W - 56) / tw);
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 8; c.strokeStyle = '#8a4a00'; c.strokeText(title, 0, 1.5); var tg = c.createLinearGradient(0, -22, 0, 22); tg.addColorStop(0, '#ffe27a'); tg.addColorStop(0.55, '#ffc21f'); tg.addColorStop(1, '#f58a07'); c.fillStyle = tg; c.fillText(title, 0, 0); c.restore();
       if (k > 0.2) {
         var r = E.clearRating || 3;
         for (var i = 0; i < 3; i++) {
           var t = Math.min(1, (k - 0.2 - i * 0.1) / 0.1); if (t <= 0) continue;
-          var s = 18 * (t < 1 ? 0.5 + t * 0.8 : 1); c.save(); c.globalAlpha = i < r ? 1 : 0.35;
-          E.drawStar(c, W / 2 - 50 + i * 50, H / 2 + 5, s, i < r ? '#ffd43b' : '#666'); c.restore();
+          var s = 21 * (t < 1 ? 0.5 + t * 0.8 : 1); c.save(); c.globalAlpha = i < r ? 1 : 0.4;
+          E.drawStar(c, W / 2 - 50 + i * 50, H / 2 + 5, s, i < r ? '#ffd43b' : '#9aa7b2'); c.restore();
         }
       }
-      if (k > 0.45 && E.clearBonus) outlined(c, E.T({ ja: 'ボーナス ', en: 'BONUS ' }) + '+' + E.clearBonus.toLocaleString(), W / 2, H / 2 + 50, 22, '#fff');
-      if (k > 0.6 && E.stage < G.STAGES) outlined(c, E.T({ ja: '次は STAGE ', en: 'NEXT: STAGE ' }) + (E.stage + 1) + ' ▶', W / 2, H / 2 + 84, 16, '#7ef0c6');
+      if (k > 0.45 && E.clearBonus) E.label(c, E.T({ ja: 'ボーナス ', en: 'BONUS ' }) + '+' + E.clearBonus.toLocaleString(), W / 2, H / 2 + 50, 22, '#1b2a38', 'center', 900);
+      if (k > 0.6 && E.stage < G.STAGES) E.label(c, E.T({ ja: '次は STAGE ', en: 'NEXT: STAGE ' }) + (E.stage + 1) + ' ▶', W / 2, H / 2 + 82, 16, '#0b7a52', 'center', 900);
     }
   }
   function startBtn(nn) { return { x: W / 2 - 95, y: H / 2 + 70 + nn * 38, w: 190, h: 50 }; }
@@ -372,10 +385,10 @@
   }
   function drawDeath(c) {
     var d = E.death; if (!d || E.state !== 'dying') return;
-    var v = Math.min(0.5, d.t * 0.45), g = c.createRadialGradient(d.x, d.y, 50, d.x, d.y, 560); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(20,0,10,' + v + ')'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    var v = Math.min(0.5, d.t * 0.45), g = c.createRadialGradient(d.x, d.y, 50, d.x, d.y, 560); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(12,16,34,' + v + ')'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     if (!d.blown) { // やられた所が白く点滅しながら光が大きくなる（soft は小さくしぼむ）
       var r = d.soft ? 26 * (1 - d.t / 0.8) + 6 : 10 + d.t * 26; c.globalAlpha = (d.soft ? 0.45 : 0.6) * (0.6 + 0.4 * Math.sin(d.t * 40));
-      c.fillStyle = d.soft ? d.c : '#fff'; c.beginPath(); c.arc(d.x, d.y, r, 0, 6.283); c.fill(); c.globalAlpha = 1;
+      A.glow(c, d.x, d.y, r * 1.9, d.soft ? d.c : '#ffffff', 1); c.fillStyle = d.soft ? d.c : '#fff'; c.beginPath(); c.arc(d.x, d.y, r, 0, 6.283); c.fill(); c.globalAlpha = 1;
     }
     d.debris.forEach(function (p) { c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.beginPath(); c.moveTo(-p.s, p.s * 0.6); c.lineTo(p.s, p.s * 0.8); c.lineTo(0, -p.s); c.closePath(); c.fill(); c.restore(); });
   }

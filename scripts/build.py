@@ -111,6 +111,7 @@ for lang in ("ja", "en"):
 </header>
 <div class="stage"><canvas id="cv" aria-label="{e(n[lang])}"></canvas><div id="ov" hidden></div></div>
 <script src="{gp}js/engine.js?v={V}"></script>
+<script src="{gp}js/art.js?v={V}"></script>
 <script src="{gp}js/games/{slug}.js?v={V}"></script>
 {BEACON}
 </body>
