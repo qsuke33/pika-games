@@ -50,10 +50,11 @@
       { ja: '高く上がるほどガスを使う。高い所の配達と低い所の配達を、行ったり来たりしない順番を考えよう。', en: 'Every climb costs gas, so plan an order that avoids going up and down again and again.' },
       { ja: '画面の外へ流されると失敗。はしに近づく前に、逆向きの風の高さへ移ろう。', en: 'Drifting off screen ends the run. Switch to an opposite wind before the edge.' }],
     setup: function () { bg = paint(false); bgE = paint(true); clouds = [[60, 120, 34, 1], [250, 100, 26, 1], [180, 232, 30, 2], [380, 250, 24, 2], [90, 338, 20, 3], [330, 356, 22, 3], [40, 440, 18, 4], [300, 452, 17, 4]].map(function (q) { return { x: q[0], y: q[1], s: q[2], b: q[3] - 1 }; }); },
-    init: function () { S = this._ = { x: 112, y: 588, ty: 588, vy: 0, t: 0, fuel: FUEL, got: [0, 0, 0, 0], hp: 3, inv: 0, sw: 0, sv: 0, drops: [], grab: false, wasb: false }; this.dbg = { move: move, wind: wind, touches: touches, ground: ground, T: T, BANDS: BANDS }; },
+    init: function () { S = this._ = { x: 112, y: 588, ty: 588, vy: 0, t: 0, fuel: FUEL, got: [0, 0, 0, 0], hp: 3, moor: true, inv: 0, sw: 0, sv: 0, drops: [], grab: false, wasb: false }; this.dbg = { move: move, wind: wind, touches: touches, ground: ground, T: T, BANDS: BANDS }; },
     hud: function (c) { E.label(c, { ja: 'ガス', en: 'Gas' }, 12, 47, 12, '#33475a', 'left'); E.meter(c, 40, 42, 92, 11, S.fuel / FUEL, S.fuel < 25 ? '#d8432c' : '#f0932b'); for (var i = 0; i < 3; i++) { c.fillStyle = i < S.hp ? '#e0483a' : 'rgba(30,45,60,.18)'; c.beginPath(); c.arc(148 + i * 13, 47, 4.6, 0, 6.283); c.fill(); }
       var L = Math.max(0, Math.ceil(FLIP - S.t)); E.label(c, S.t < FLIP ? { ja: '夕方まで ' + L, en: 'Dusk in ' + L } : S.t < DAY ? { ja: '日没まで ' + Math.ceil(DAY - S.t), en: 'Night in ' + Math.ceil(DAY - S.t) } : '', 292, 47, 12.5, S.t > FLIP - 10 && S.t < FLIP ? '#c0341d' : '#33475a', 'right'); },
     update: function (dt) {
+      if (S.moor) { if (E.keys.ArrowUp || E.keys.ArrowDown) S.moor = false; else return; } // さわるまでは、つないである
       if (E.keys.ArrowUp) S.ty = Math.max(96, S.ty - 120 * dt); if (E.keys.ArrowDown) S.ty = Math.min(640, S.ty + 120 * dt);
       var was = S.t; move(S, dt); if (S.vy < -6) { S.bn = (S.bn || 0) - dt; if (S.bn <= 0) { S.bn = 0.22; E.noise(0.3, 0.07, 700); } }
       if (S.fuel <= 0 && !S.empty) { S.empty = true; S.fuel = 0; E.say({ ja: 'ガスがない！ もう上がれない', en: 'Out of gas! No more climbing.' }, 3); }
@@ -66,7 +67,7 @@
       else if (S.empty && left) { var can = T.some(function (q, i) { return !S.got[i] && q.y - 82 > S.y - 8; }); S.dead = can ? 0 : (S.dead || 0) + dt; if (S.dead > 2.5) E.lose({ ja: 'ガスが切れて、残りの家に届かない。', en: 'No gas left to reach the other homes.' }); }
     },
     after: function (dt) { S.x += wind(S.y, S.t) * dt * 0.5; S.y -= 14 * dt; S.py = S.y + 82; },
-    onDown: function (x, y) { S.grab = true; S.ty = E.clamp(y, 96, 640); }, onMove: function (x, y, E, dn) { if (dn && S.grab) S.ty = E.clamp(y, 96, 640); }, onUp: function () { S.grab = false; },
+    onDown: function (x, y) { S.moor = false; S.grab = true; S.ty = E.clamp(y, 96, 640); }, onMove: function (x, y, E, dn) { if (dn && S.grab) S.ty = E.clamp(y, 96, 640); }, onUp: function () { S.grab = false; },
     draw: function (c) {
       var k = E.clamp((S.t - FLIP + 12) / 18, 0, 1), i; A.put(c, bg, 0, 0); if (k > 0) { c.globalAlpha = k; A.put(c, bgE, 0, 0); c.globalAlpha = 1; }
       clouds.forEach(function (q) { if (E.state !== 'pause') q.x += bandWind(q.b, S.t) * 0.016; if (q.x > 460) q.x = -40; if (q.x < -40) q.x = 460; A.cloud(c, q.x, q.y, q.s, 0.75); });
@@ -77,6 +78,7 @@
       // 目標の高さの線
       if (E.state === 'play') { c.strokeStyle = 'rgba(210,60,30,.75)'; c.lineWidth = 2; c.setLineDash([7, 6]); c.beginPath(); c.moveTo(52, S.ty); c.lineTo(392, S.ty); c.stroke(); c.setLineDash([]); c.fillStyle = '#fff'; c.strokeStyle = '#d2542f'; c.lineWidth = 2.5; c.beginPath(); c.arc(402, S.ty, 12, 0, 6.283); c.fill(); c.stroke(); c.fillStyle = '#d2542f'; c.beginPath(); c.moveTo(402, S.ty - 8); c.lineTo(406.5, S.ty - 2); c.lineTo(397.5, S.ty - 2); c.moveTo(402, S.ty + 8); c.lineTo(406.5, S.ty + 2); c.lineTo(397.5, S.ty + 2); c.fill(); }
       T.forEach(function (q, i) { var d = S.got[i]; c.fillStyle = d ? 'rgba(80,170,90,.95)' : '#e02f22'; c.beginPath(); c.ellipse(q.x, q.y + 1, 15, 4.5, 0, 0, 6.283); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(q.x, q.y + 1, 8, 2.4, 0, 0, 6.283); c.fill(); if (d) parcel(c, q.x, q.y - 5, 0); else { var yy = q.y - 26 + Math.sin(E.t * 4 + i) * 3; c.fillStyle = '#e02f22'; c.beginPath(); c.moveTo(q.x, yy + 14); c.lineTo(q.x - 7, yy + 4); c.lineTo(q.x + 7, yy + 4); c.fill(); E.outlined(c, E.T(q.n), q.x, yy - 6, 12, '#fff'); } });
+      if (S.moor && E.state === 'play') { c.strokeStyle = '#7a5a36'; c.lineWidth = 2; c.beginPath(); c.moveTo(S.x - 6, S.y + 40); c.lineTo(S.x - 16, ground(S.x - 16)); c.stroke(); E.outlined(c, E.T({ ja: '上か下をタップで出発', en: 'Tap above or below to set off' }), 210, 330, 17, '#fff'); }
       balloon(c);
       if (S.x < 48 || S.x > 372) { c.globalAlpha = 0.55 + 0.45 * Math.sin(E.t * 10); E.outlined(c, E.T({ ja: '町の外へ出そう！', en: 'Leaving town!' }), 210, S.y < 200 ? 300 : S.y - 70, 17, '#ffd9cc'); c.globalAlpha = 1; }
     }

@@ -116,7 +116,7 @@
     E.label(c, G.goal, 12, 19, E.lang === 'ja' ? 14.5 : 13, '#1b2a38', 'left', 800);
     if (G.hud) { c.save(); G.hud(c, E); c.restore(); }
     var ink = '#33475a';
-    [[B_HINT, { ja: 'ヒント', en: 'Hint' }], [B_RE, { ja: '最初から', en: 'Reset' }], [B_SND, { ja: '音', en: 'Sound' }]].forEach(function (b) { E.label(c, b[1], b[0].x + 19, 51, 9.5, ink, 'center', 700); });
+    [[B_HINT, { ja: 'ヒント', en: 'Hint' }], [B_RE, { ja: '最初から', en: 'Reset' }], [B_SND, { ja: '音', en: 'Sound' }]].forEach(function (b) { E.label(c, b[1], b[0].x + 19, 51.5, 10, ink, 'center', 700); });
     c.strokeStyle = ink; c.fillStyle = ink; c.lineWidth = 2.4; c.lineCap = 'round'; c.lineJoin = 'round';
     var x = B_HINT.x + 19, y = 26; // 電球
     c.fillStyle = '#ffc93c'; c.beginPath(); c.arc(x, y - 3, 8.5, 0, 6.283); c.fill(); c.strokeStyle = '#c98a00'; c.lineWidth = 1.6; c.stroke(); c.fillStyle = '#7b8a97'; c.fillRect(x - 4, y + 6, 8, 6);
@@ -183,7 +183,9 @@
   E.run = function (game) {
     G = E.G = game; cv = document.getElementById('cv'); ctx = cv.getContext('2d'); ov = document.getElementById('ov');
     document.documentElement.style.setProperty('--accent', G.accent || '#2f7de1');
-    fit(); window.addEventListener('resize', fit);
+    fit(); window.addEventListener('resize', fit); card('<p class="goal" style="margin:0">' + E.T({ ja: '準備中…', en: 'Loading…' }) + '</p>'); setTimeout(boot, 40);
+  };
+  function boot() {
     cv.addEventListener('pointerdown', function (e) {
       e.preventDefault(); if (E.pid != null && E.down && G.multi !== true && e.pointerId !== E.pid) return;
       var p = pt(e); E.px = p.x; E.py = p.y; try { cv.setPointerCapture(e.pointerId); } catch (x) {}

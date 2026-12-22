@@ -24,7 +24,7 @@
       } else if (t === '^') col = A.mix(g, [176, 160, 128], 0.55);
       else if (t === 'f') col = A.mix(g, [96, 146, 78], 0.5);
       var paper = 0.95 + A.fbm(x * 0.12, y * 0.12, 21) * 0.1; return A.mul(col, k * paper);
-    }, 1.4);
+    }, 1.15);
     return A.layer(W, H, function (c) {
       c.drawImage(px, 0, 0, W, H); var r, q, rn = A.rng(5);
       c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.3; // 川の波

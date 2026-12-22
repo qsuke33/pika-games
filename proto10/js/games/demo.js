@@ -99,7 +99,7 @@
     S.end = r; var w = S.w, n = Object.keys(plan).length; if (r === 'ok') { var pct = Math.round(w.hit / BREAK * 100); E.win({ stars: n <= 4 ? 3 : n === 5 ? 2 : 1, wait: 1.9, lines: [{ ja: '爆薬' + n + '本で成功。4本でもできます。', en: 'Done with ' + n + ' charges. It can be done with 4.' }, { ja: '鐘が受けた衝撃は限界の' + pct + '%。', en: 'The bell took ' + pct + '% of its limit.' }] }); return; }
     if (r === 'side') { S.crash = w.side; E.shake(16); E.boom(0.5); E.lose(w.side < 0 ? { ja: '左の家にぶつかってしまった。', en: 'It hit the house on the left.' } : { ja: '右のパン屋にぶつかってしまった。', en: 'It hit the bakery on the right.' }, 1.9); }
     if (r === 'bell') { S.cracked = true; var b = w.P[w.bell]; E.burst(b.x, b.y, '#e0b050', 20, 220, 4); E.sfx(420, 1.2, 'sine', 0.14, 0.7); E.sfx(633, 0.9, 'sine', 0.09, 0.7); E.lose({ ja: '落ちた勢いが強すぎて、鐘が割れてしまった。', en: 'It dropped too hard and the bell cracked.' }, 1.9); }
-    if (r === 'tall') E.lose({ ja: 'まだ赤い線より高く残っている。', en: 'It still stands above the red line.' }, 1.6);
+    if (r === 'tall') E.lose({ ja: 'まだ赤い線より約' + Math.max(1, Math.round((LINE - w.top) / FH)) + '階ぶん高い。', en: 'Still about ' + Math.max(1, Math.round((LINE - w.top) / FH)) + ' floor(s) above the red line.' }, 1.6);
   }
   function stick(c, x, y, on) { c.fillStyle = on ? '#d23c2a' : 'rgba(30,45,60,.2)'; E.rr(c, x - 4, y - 9, 8, 18, 2.5); c.fill(); if (on) { c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(x - 3, y - 8, 2, 16); } }
   function charge(c, x, y, n) { c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.arc(x, y, 12.5, 0, 6.283); c.fill(); c.fillStyle = ['#e2452f', '#e8962a', '#3b86d0'][n - 1]; c.beginPath(); c.arc(x, y, 10.5, 0, 6.283); c.fill(); E.label(c, String(n), x, y + 0.5, 14, '#fff', 'center', 800); }

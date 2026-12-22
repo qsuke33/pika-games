@@ -22,7 +22,7 @@
   A.css = function (a, o) { return 'rgba(' + Math.round(a[0]) + ',' + Math.round(a[1]) + ',' + Math.round(a[2]) + ',' + (o === undefined ? 1 : o) + ')'; };
   A.shadow = function (c, x, y, rx, ry, a) { c.fillStyle = 'rgba(15,25,35,' + (a || 0.25) + ')'; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 6.283); c.fill(); };
   // 質感を上から重ねる（木目・紙・石など）
-  A.grain = function (c, w, h, seed, amt, sx, sy) { var L = A.pixels(w, h, function (x, y) { var v = A.fbm(x * (sx || 0.3), y * (sy || 0.3), seed, 4), k = (v - 0.5) * 2; return k > 0 ? [255, 255, 255, k * amt * 255] : [0, 0, 0, -k * amt * 255]; }); c.drawImage(L, 0, 0, w, h); };
+  A.grain = function (c, w, h, seed, amt, sx, sy) { var L = A.pixels(w, h, function (x, y) { var v = A.fbm(x * (sx || 0.3), y * (sy || 0.3), seed, 3), k = (v - 0.5) * 2; return k > 0 ? [255, 255, 255, k * amt * 255] : [0, 0, 0, -k * amt * 255]; }); c.drawImage(L, 0, 0, w, h); };
 
   /* 丸い木（上から見た感じに少し高さ）。kind: 'round' 'pine' */
   A.tree = function (c, x, y, s, kind, seed, tone) {

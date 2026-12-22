@@ -3,7 +3,7 @@
    クモの居場所は順番どおりに変わるので、道を引き直したり消したりして、雨が来る前にエサを集める。 */
 (function () {
   'use strict';
-  var NEST = { x: 210, y: 604 }, TOTAL = 30, GOAL = 45, RAIN = 130, GAP = 8, INKMAX = 100, INKPX = 0.115, LIFE = 18, V = 56, BTM = 652;
+  var NEST = { x: 210, y: 604 }, TOTAL = 30, GOAL = 35, RAIN = 105, GAP = 8, INKMAX = 100, INKPX = 0.115, LIFE = 18, V = 56, BTM = 652;
   var ROCKS = [{ x: 206, y: 452, a: 66, b: 33, w: true }, { x: 78, y: 408, a: 34, b: 25 }, { x: 338, y: 492, a: 34, b: 26 }, { x: 236, y: 268, a: 40, b: 27 }];
   var SP = [{ x: 348, y: 350 }, { x: 76, y: 322 }, { x: 212, y: 352 }], STAY = 14, MOVE = 3, REACH = 58, BIG = 10;
   var S, bg, frames, tool = 'draw', B = { draw: { x: 8, y: 662, w: 118, h: 48 }, erase: { x: 132, y: 662, w: 92, h: 48 } };
@@ -14,19 +14,19 @@
   function kill(a) { a.dead = true; S.lost++; E.burst(a.x, a.y, '#6a3a24', 7, 90, 2.4); E.sfx(200, 0.12, 'square', 0.035, 0.5); }
   E.run({
     id: 'ants', accent: '#8a5a22', name: { ja: 'アリの司令官', en: 'Ant Commander' }, msgY: 624,
-    goal: { ja: '雨が来る前にエサを45個', en: 'Gather 45 food before the rain' },
-    goalLong: { ja: 'においの道でアリを動かし、雨が来る前にエサを45個ぶん巣へ運ぼう。', en: 'Lead ants with scent trails and bring home 45 food before the rain.' },
+    goal: { ja: '雨が来る前にエサを35個', en: 'Gather 35 food before the rain' },
+    goalLong: { ja: 'においの道でアリを動かし、雨が来る前にエサを35個ぶん巣へ運ぼう。', en: 'Lead ants with scent trails and bring home 35 food before the rain.' },
     howto: [
       { ja: '<b>巣からエサまで指でなぞる</b>と、においの道ができてアリが歩く。道の途中から枝分かれもできる。', en: '<b>Draw from the nest to food</b> to lay a scent trail. You can branch off an existing trail.' },
       { ja: 'においは18秒ほどで消える。でも<b>エサを運ぶアリが通ると濃くなる</b>。', en: 'Scent fades in about 18 seconds, but <b>ants carrying food make it stronger</b>.' },
       { ja: 'クモは近くを通るアリを食べる。3か所を順番に回るので、来る前に道を変えよう。セミは<b>10匹</b>集まると運べる（15個ぶん）。', en: 'The spider eats ants nearby. It visits three spots in order, so reroute in time. The cicada needs <b>10 ants</b> and is worth 15.' }],
     tips: [
-      { ja: 'いらない道は「消す」でなぞる。アリを別の道へ回せる。', en: 'Rub out trails you no longer need so the ants go elsewhere.' },
+      { ja: '3つのエサのうち、2つ運べば足りる。どの2つにするか、クモの動きを見て決めよう。', en: 'Two of the three foods are enough. Watch the spider and choose which two.' },
       { ja: '点線の先がクモの次の行き先。クモが遠い間に、近いエサを一気に運ぼう。', en: 'The dotted line shows where the spider goes next. Haul the closest food while it is away.' },
       { ja: 'セミは遅いので、クモのいない側を通る道を先に用意しておこう。', en: 'The cicada moves slowly, so prepare a route on the side away from the spider.' }],
     setup: function () {
       bg = A.layer(420, 720, function (c, w, h) {
-        var L = A.pixels(420, 600, function (x, y) { var n = A.fbm(x * 0.018, y * 0.018, 4), m = A.fbm(x * 0.09, y * 0.09, 8), f = A.noise(x * 0.9, y * 0.9, 2), path = E.clamp((A.fbm(x * 0.012, y * 0.012, 15) - 0.42) * 6, 0, 1), dirt = A.mix([190, 152, 106], [214, 182, 136], m), gr = A.mix([112, 158, 70], [150, 188, 92], n); return A.mul(A.mix(gr, dirt, path * 0.85 + 0.1), 0.86 + f * 0.22 + (m - 0.5) * 0.16); }, 1.5); c.drawImage(L, 0, 60, 420, 600);
+        var L = A.pixels(420, 600, function (x, y) { var n = A.fbm(x * 0.018, y * 0.018, 4), m = A.fbm(x * 0.09, y * 0.09, 8), f = A.noise(x * 0.9, y * 0.9, 2), path = E.clamp((A.fbm(x * 0.012, y * 0.012, 15) - 0.42) * 6, 0, 1), dirt = A.mix([190, 152, 106], [214, 182, 136], m), gr = A.mix([112, 158, 70], [150, 188, 92], n); return A.mul(A.mix(gr, dirt, path * 0.85 + 0.1), 0.86 + f * 0.22 + (m - 0.5) * 0.16); }, 1.1); c.drawImage(L, 0, 60, 420, 600);
         var r = A.rng(6), i; for (i = 0; i < 420; i++) { var x = r() * 420, y = 70 + r() * 580; if (ROCKS[0] && Math.hypot((x - 206) / 74, (y - 452) / 40) < 1) continue; if (i < 330) { c.strokeStyle = ['rgba(70,122,44,.75)', 'rgba(112,162,62,.8)', 'rgba(150,190,84,.75)'][i % 3]; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 2, y - 6, x + (r() - 0.5) * 9, y - 9 - r() * 6); c.stroke(); } else { c.fillStyle = ['#a89880', '#c8b89c', '#8d8272'][i % 3]; c.beginPath(); c.ellipse(x, y, 1.5 + r() * 2.5, 1.2 + r() * 1.6, r() * 3, 0, 6.283); c.fill(); } }
         // 落ち葉・花
         [[28, 540, 0.5, '#c8742c'], [388, 380, 2.2, '#d99a34'], [120, 176, 4, '#b8602a'], [292, 578, 1.2, '#c98a2c'], [22, 330, 5, '#d0a040']].forEach(function (q) { c.save(); c.translate(q[0], q[1]); c.rotate(q[2]); c.fillStyle = 'rgba(30,30,10,.22)'; c.beginPath(); c.ellipse(3, 4, 20, 9, 0, 0, 6.283); c.fill(); c.fillStyle = q[3]; c.beginPath(); c.moveTo(-21, 0); c.quadraticCurveTo(-4, -15, 21, 0); c.quadraticCurveTo(-4, 15, -21, 0); c.fill(); c.strokeStyle = 'rgba(90,40,5,.6)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-25, 0); c.lineTo(18, 0); for (var k = -12; k < 14; k += 7) { c.moveTo(k, 0); c.lineTo(k + 6, -6); c.moveTo(k, 0); c.lineTo(k + 6, 6); } c.stroke(); c.restore(); });
@@ -44,6 +44,7 @@
     init: function () { S = this._ = { trails: [], ants: [], home: TOTAL, lost: 0, got: 0, ink: INKMAX, t: 0, em: 0, pick: 0.3, food: foods(), cur: null, sp: { x: SP[0].x, y: SP[0].y, i: 0, t: 0, eat: 0, a: 0 } }; for (var i = 0; i < 0; i++); this.dbg = { NEST: NEST, SP: SP, B: B, setTool: function (q) { tool = q; } }; tool = 'draw'; },
     hud: function (c) { E.label(c, { ja: 'エサ ' + Math.min(99, S.got) + ' / ' + GOAL, en: 'Food ' + S.got + ' / ' + GOAL }, 12, 48, 13.5, '#7a4a12', 'left', 800); E.label(c, { ja: 'アリ ' + (TOTAL - S.lost), en: 'Ants ' + (TOTAL - S.lost) }, 106, 48, 12.5, '#33475a', 'left'); E.label(c, { ja: '雨まで', en: 'Rain' }, 162, 48, 12, '#33475a', 'left'); E.meter(c, 202, 42, 84, 12, 1 - S.t / RAIN, S.t > RAIN - 25 ? '#d8432c' : '#4a94c4'); },
     update: function (dt) {
+      if (!S.live) { if (S.trails.length) S.live = true; else return; }
       S.t += dt; S.ink = Math.min(INKMAX, S.ink + 4.2 * dt); var i, j, sp = S.sp;
       // クモ
       sp.t += dt; var q = SP[sp.i], nx = SP[(sp.i + 1) % 3]; if (sp.t > STAY) { var k = Math.min(1, (sp.t - STAY) / MOVE); sp.x = E.lerp(q.x, nx.x, k); sp.y = E.lerp(q.y, nx.y, k); sp.a = Math.atan2(nx.y - q.y, nx.x - q.x); sp.go = true; if (k >= 1) { sp.i = (sp.i + 1) % 3; sp.t = 0; sp.go = false; } } sp.eat -= dt;
@@ -74,7 +75,7 @@
       // クモの行き先と届く範囲
       var sp = S.sp, n = SP[(sp.i + 1) % 3]; c.strokeStyle = 'rgba(190,40,30,.6)'; c.lineWidth = 2.4; c.setLineDash([4, 7]); c.beginPath(); c.moveTo(sp.x, sp.y); c.lineTo(n.x, n.y); c.stroke(); c.beginPath(); c.arc(n.x, n.y, 15, 0, 6.283); c.stroke(); c.setLineDash([]); var left = Math.max(0, Math.ceil(STAY - sp.t)); c.fillStyle = 'rgba(214,52,34,.17)'; c.strokeStyle = 'rgba(214,52,34,.65)'; c.lineWidth = 2; c.beginPath(); c.arc(sp.x, sp.y, REACH, 0, 6.283); c.fill(); c.stroke();
       S.ants.forEach(function (a) { c.save(); c.translate(a.x, a.y); c.rotate(a.a); c.fillStyle = 'rgba(30,20,5,.2)'; c.beginPath(); c.ellipse(1, 2, 7, 3, 0, 0, 6.283); c.fill(); A.put(c, frames[Math.floor(a.ph) & 3], -11, -9); if (a.load) { c.fillStyle = a.load === 'sugar' ? '#fff' : '#d99a4e'; c.strokeStyle = 'rgba(90,60,30,.6)'; c.lineWidth = 0.8; E.rr(c, 4, -3.2, 6.4, 6.4, 1.4); c.fill(); c.stroke(); } c.restore(); if (a.lost > 0) E.label(c, '?', a.x, a.y - 11, 12, '#7a2f8a', 'center', 800); });
-      spider(c, sp); if (!sp.go) { c.fillStyle = 'rgba(120,20,12,.85)'; E.rr(c, sp.x - 25, sp.y - 57, 50, 17, 8); c.fill(); E.label(c, { ja: 'あと' + left + '秒', en: left + 's' }, sp.x, sp.y - 48, 11, '#fff'); }
+      spider(c, sp); if (!sp.go) { c.fillStyle = 'rgba(120,20,12,.85)'; E.rr(c, sp.x - 25, sp.y - 57, 50, 17, 8); c.fill(); E.label(c, { ja: 'あと' + left + '秒', en: left + 's left' }, sp.x, sp.y - 48, 11, '#fff'); }
       if (S.t > RAIN - 14) { c.strokeStyle = 'rgba(190,220,240,.6)'; c.lineWidth = 1.4; for (i = 0; i < (S.t - RAIN + 14) * 5; i++) { var X = (i * 83 + t * 70) % 440, Y = 66 + (i * 137 + t * 700) % 590; c.beginPath(); c.moveTo(X, Y); c.lineTo(X - 3, Y + 13); c.stroke(); } c.fillStyle = 'rgba(30,50,80,' + 0.018 * (S.t - RAIN + 14) + ')'; c.fillRect(0, 66, 420, 590); }
       c.fillStyle = 'rgba(58,42,26,.95)'; c.fillRect(0, 652, 420, 68); E.button(c, B.draw, { ja: 'におい', en: 'Scent' }, { color: tool === 'draw' ? '#9a4fc4' : '#75665a', size: 16 }); E.button(c, B.erase, { ja: '消す', en: 'Rub out' }, { color: tool === 'erase' ? '#d8662c' : '#75665a', size: 16 }); var bb = B[tool]; c.strokeStyle = '#fff'; c.lineWidth = 2.4; E.rr(c, bb.x - 2, bb.y - 2, bb.w + 4, bb.h + 8, 14); c.stroke(); E.label(c, { ja: 'においの残り', en: 'Scent left' }, 238, 672, 12, '#f1e4d2', 'left', 700); E.meter(c, 238, 684, 170, 16, S.ink / INKMAX, '#b76be0', 'rgba(255,255,255,.18)');
     }
