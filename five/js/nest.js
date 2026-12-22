@@ -78,12 +78,12 @@
   function nextRound() {
     if (G.rd >= 3) return finish(true); var ks = K.shuffle(Object.keys(MT)).slice(0, 3); K.choose({ title: G.rd + L('戦目に勝った！', ' won!'), sub: L('次の庭へ。女王の力を1つ選ぶ', 'Pick a queen\'s gift for the next garden'), opts: ks.map(function (k) { return { name: MT[k][0], desc: MT[k][1], col: MT[k][2], tag: G.mut[k] ? L('2つめ', 'Again') : '', icon: function (c, x, y) { mutArt(c, k, x, y); } }; }), cb: function (i) { G.mut[ks[i]] = (G.mut[ks[i]] || 0) + 1; G.rd++; begin(); } });
   }
-  function begin() { G.er = [0, 0.72, 0.82, 0.74][G.rd]; G.eb = [0, 1, 1, 1][G.rd]; G.kills = 0; mkMap(G.rd); G.ban = 2; }
+  function begin() { G.er = [0, 0.72, 0.86, 1][G.rd]; G.eb = [0, 1, 1, 1][G.rd]; G.kills = 0; mkMap(G.rd); G.ban = 2; }
   function finish(win) { G.score += G.kills; G.killT += G.kills; K.end({ win: win, title: win ? L('3つの庭を制した！', 'All gardens yours!') : L('巣が全部うばわれた', 'All nests lost'), sub: win ? L('女王の点数', 'Queen\'s score') : G.rd + L('戦目で負けた', ': defeated here'), score: Math.round(G.score), lines: [[L('勝った戦い', 'Battles won'), (win ? 3 : G.rd - 1) + ' / 3'], [L('倒した虫', 'Bugs beaten'), G.killT], [L('奪った巣', 'Nests taken'), G.tcap]], tip: win ? L('早く勝つほど点が高い。庭と敵の作戦は毎回変わる', 'Faster wins score more. Gardens change every time') : L('敵の虫に強い虫へ、巣を変えると楽になる。アリ→ハチ→カブト→アリ', 'Counter their bugs: ants > wasps > beetles > ants') }); }
 
   /* ---- 敵の考え ---- */
   function think(ai, dt) {
-    ai.cd -= dt; if (ai.cd > 0) return; ai.cd = [0, 2.9, 2.2, 2.6][G.rd] * K.rnd(0.75, 1.3); var mine = G.nests.filter(function (n) { return n.o === ai.o; }); if (!mine.length) return; var tot = { ant: 0, bee: 0, wasp: 0 }; G.nests.forEach(function (n) { if (n.o === 1) tot[n.t] += n.n; }); var src = mine.slice().sort(function (a, b) { return b.n - a.n; })[0];
+    ai.cd -= dt; if (ai.cd > 0) return; ai.cd = [0, 2.9, 2.1, 1.7][G.rd] * K.rnd(0.75, 1.3); var mine = G.nests.filter(function (n) { return n.o === ai.o; }); if (!mine.length) return; var tot = { ant: 0, bee: 0, wasp: 0 }; G.nests.forEach(function (n) { if (n.o === 1) tot[n.t] += n.n; }); var src = mine.slice().sort(function (a, b) { return b.n - a.n; })[0];
     // 守り：向かって来る兵が多い巣へ送る
     var thr = null; mine.forEach(function (n) { var c = 0; G.un.forEach(function (u) { if (u.o !== ai.o && u.to === n) c += BT[u.t].w; }); if (c > n.n * 0.9 && c > 5 && n !== src) thr = n; }); if (thr && src.n > 12 && Math.random() < 0.6) { send(src, route(src, thr), thr, 0.5); return; }
     if (src.n > cap(src) * 0.72 && src.lv < 3 && G.rd > 1 && Math.random() < (ai.sty === 'grow' ? 0.6 : 0.25)) { up(src); return; }

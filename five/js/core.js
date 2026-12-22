@@ -21,7 +21,7 @@
   try { muted = localStorage.getItem('five-mute') === '1'; } catch (e) {}
   function audio() {
     if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.threshold.value = -16; out.ratio.value = 5; out.connect(ac.destination); nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); var d = nbuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { ac = null; } }
-    if (ac && ac.state === 'suspended') ac.resume(); return ac;
+    if (ac && ac.state !== 'running' && ac.resume) { var pr = ac.resume(); if (pr && pr.catch) pr.catch(function () {}); } return ac;
   }
   // 音程のある音：f から f*slide へ
   function tone(f, dur, type, vol, slide, delay) {
@@ -100,7 +100,7 @@
     c.lineCap = 'round'; for (i = 0; i < K.parts.length; i++) { p = K.parts[i]; if (p.k) continue; c.globalAlpha = Math.min(1, p.l * 1.6); c.strokeStyle = p.c; c.lineWidth = p.s * (0.4 + p.l * 0.8); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.032, p.y - p.vy * 0.032); c.stroke(); }
     c.lineCap = 'butt'; K.rings.forEach(function (r) { var k = 1 - r.l; c.globalAlpha = Math.min(1, r.l * 1.4); c.strokeStyle = r.c; c.lineWidth = Math.max(0.6, r.w * r.l); c.beginPath(); c.arc(r.x, r.y, Math.max(1, r.r * (1 - (1 - k) * (1 - k))), 0, 6.283); c.stroke(); }); c.globalAlpha = 1;
   };
-  K.drawNums = function (c) { K.nums.forEach(function (p) { var sc = p.p < 0.09 ? 0.6 + p.p / 0.09 * 0.75 : p.p < 0.17 ? 1.35 - (p.p - 0.09) / 0.08 * 0.35 : 1; c.globalAlpha = Math.min(1, p.l * 2.4); K.text(c, p.s, p.x, p.y, p.z * sc, p.c, 'center', '#121826'); }); c.globalAlpha = 1; };
+  K.drawNums = function (c) { K.nums.forEach(function (p) { var sc = p.p < 0.09 ? 0.6 + p.p / 0.09 * 0.75 : p.p < 0.17 ? 1.35 - (p.p - 0.09) / 0.08 * 0.35 : 1; K.font(c, p.z, 900); var hw = Math.min(200, c.measureText(p.s).width / 2 + 6), x = K.clamp(p.x, hw + 2, W - hw - 2); c.globalAlpha = Math.min(1, p.l * 2.4); K.text(c, p.s, x, Math.max(74, p.y), p.z * sc, p.c, 'center', '#121826', W - 12); }); c.globalAlpha = 1; };
 
   /* ---- 文字と札 ---- */
   var FONT = 'system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif';
@@ -126,9 +126,9 @@
       K.panel(c, x, y, w, h, 14, '#fbf7ec', p.col || '#caa24a'); c.fillStyle = p.col || '#caa24a'; K.rr(c, x, y, 78, h, 14); c.fill(); c.fillRect(x + 60, y, 18, h); if (p.icon) { c.save(); p.icon(c, x + 39, y + h / 2); c.restore(); }
       var tx = x + 90, tw = w - 102; if (p.tag) { K.font(c, 11, 800); var tt = c.measureText(p.tag).width + 14; c.fillStyle = p.col || '#caa24a'; K.rr(c, x + w - tt - 9, y + 9, tt, 19, 9); c.fill(); K.text(c, p.tag, x + w - tt / 2 - 9, y + 19, 11, '#fff'); tw -= 0; }
       K.text(c, p.name, tx, y + 23, 18, '#23202c', 'left', null, p.tag ? tw - tt - 4 : tw); K.wrap(c, p.desc, tx, y + 47, 13, '#4b4757', tw, 17); if (p.foot) K.text(c, p.foot, tx, y + h - 13, 12, p.footCol || '#a03a2a', 'left', null, tw); c.restore();
-      K.hits.push({ id: 'opt' + i, x: 20, y: y, w: w, h: h, cb: p.off ? null : function () { closeCard(); S.up(); o.cb(i); } });
+      K.hits.push({ id: 'opt' + i, x: 20, y: y, w: w, h: h, cb: p.off || o.t < 0.35 ? null : function () { closeCard(); S.up(); o.cb(i); } });
     });
-    if (o.alt) K.btn(c, 'alt', W / 2 - 90, top + 16 + n * (h + 10), 180, 42, o.alt.label, { col: '#5a6478', size: 16 }, function () { closeCard(); S.click(); o.alt.cb(); });
+    if (o.alt) K.btn(c, 'alt', W / 2 - 90, top + 16 + n * (h + 10), 180, 42, o.alt.label, { col: '#5a6478', size: 16 }, function () { if (o.t < 0.35) return; closeCard(); S.click(); o.alt.cb(); });
   }
   function closeCard() { if (K.state === 'choose') K.state = K.card.prev; K.card = null; K.down = false; K.guard = 0.12; }
 
@@ -161,7 +161,7 @@
   }
   function onMove(e) { var p = pt(e); if (K.down && e.pointerId !== K.pid) return; K.hx = p.x; K.hy = p.y; if (e.pointerType === 'mouse') K.mouse = true; if (!K.down) { K.px = p.x; K.py = p.y; return; } K.moved = Math.max(K.moved, Math.hypot(p.x - K.sx, p.y - K.sy)); K.px = p.x; K.py = p.y; if (K.press) return; var s = K.stick, dx = p.x - s.ax, dy = p.y - s.ay, d = Math.hypot(dx, dy), R = 38; if (d > R) { s.ax = p.x - dx / d * R; s.ay = p.y - dy / d * R; } s.m = Math.min(1, d / 22); if (d > 3) { s.x = dx / d; s.y = dy / d; } else s.m = 0; if (K.state === 'play' && G.onMove) G.onMove(p.x, p.y); }
   function onUp(e) {
-    if (e.pointerId !== K.pid) return; var p = pt(e), was = K.down; K.down = false; K.pid = undefined; K.stick.on = false; K.stick.m = 0; if (!was) return; if (K.press) { var b = hit(p.x, p.y), id = K.press; K.press = null; if (b && b.id === id && b.cb && !(K.guard > 0)) b.cb(); return; }
+    audio(); if (e.pointerId !== K.pid) return; var p = pt(e), was = K.down; K.down = false; K.pid = undefined; K.stick.on = false; K.stick.m = 0; if (!was) return; if (K.press) { var b = hit(p.x, p.y), id = K.press; K.press = null; if (b && b.id === id && b.cb && !(K.guard > 0)) b.cb(); return; }
     if (K.state === 'play' && e.type !== 'pointercancel') { if (K.moved < 10 && K.t - K.downT < 0.28 && G.onTap) G.onTap(p.x, p.y); } if (K.state === 'play' && G.onUp) G.onUp(p.x, p.y);
   }
   // 移動の向き：指のスティック・キー・（マウスは押している間、狙いの場所へ）。戻り値 {x,y,m}
