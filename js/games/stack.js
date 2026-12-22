@@ -22,15 +22,216 @@
   var SPEED_TXT = { 0.75: { ja: '遅い', en: 'SLOW' }, 1: { ja: '普通', en: 'NORMAL' }, 1.3: { ja: '速い', en: 'FAST' } };
   var MOVE_TXT = { ease: { ja: 'ふりこ', en: 'SWING' }, feint: { ja: 'フェイント', en: 'FEINT' } };
 
+  /* ---- 絵（面ごとの街・空・建物・クレーン） ---- */
+  function lg(c, x0, y0, x1, y1, st) { var g = c.createLinearGradient(x0, y0, x1, y1); st.forEach(function (s) { g.addColorStop(s[0], s[1]); }); return g; }
+  function R(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+  function O(c, x, y, rx, ry, col) { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 6.283); c.fill(); }
+  function L(c, p, col, w) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); p.forEach(function (q, i) { c[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); c.stroke(); }
+  function P(c, p, col) { c.fillStyle = col; c.beginPath(); p.forEach(function (q, i) { c[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); c.closePath(); c.fill(); }
+  function sh(col, k) { return A.css2(col, k); }
+  function wh(col, k) { return A.css(A.mix(A.hex(col), [255, 255, 255], k)); }
+  // 建物の材料：面ごと（2面で1つのテーマ、後の面は色ちがい）
+  var LOOK = [
+    { m: 'plaster', wall: '#f3e3c4', slab: '#cdb48a', trim: '#a9763f', glass: ['#d7f0ff', '#5fa2d0', '#2f6692'] },
+    { m: 'brick', wall: '#c4785a', slab: '#efe4d0', trim: '#33434f', glass: ['#dcf2fb', '#6aa5bf', '#345d74'] },
+    { m: 'concrete', wall: '#f2ebdd', slab: '#cfc1a8', trim: '#c8402f', glass: ['#e4f3ff', '#7ba4c8', '#3b5f86'] },
+    { m: 'plaster', wall: '#dcebe2', slab: '#a9c4b6', trim: '#1f7a68', glass: ['#e6fbf5', '#79b5ae', '#2f6c6b'] },
+    { m: 'metal', wall: '#4b7dab', slab: '#d5e4ef', trim: '#e8f3fb', glass: ['#ffe6bd', '#7db4dc', '#2d5d8c'] },
+    { m: 'metal', wall: '#3f8f94', slab: '#d9ece8', trim: '#f1f7f4', glass: ['#ffdfc4', '#6cc0bd', '#235f6b'] },
+    { m: 'brick', wall: '#a8513e', slab: '#ecd6a8', trim: '#e8c07a', glass: ['#8fa3c8', '#4a5a86', '#2a3358'] },
+    { m: 'plaster', wall: '#f6e6d2', slab: '#e0b98c', trim: '#2f8fa8', glass: ['#9fc4d8', '#4f7ea0', '#2b4c70'] },
+    { m: 'metal', wall: '#f0682a', slab: '#f7f9fb', trim: '#ffd43b', glass: ['#fff', '#fff', '#fff'] },
+    { m: 'metal', wall: '#e24b3b', slab: '#f4f7fa', trim: '#8fe8ff', glass: ['#fff', '#fff', '#fff'] }
+  ];
+  function look(ti) { var k = E.stage || 1; return themeIdx(k) === ti ? (k - 1) % 10 : ti * 2; }
+  // 窓：わく・空の映りこみ・明かり
+  function pane(c, x, y, w, h, g, on, frame) {
+    R(c, x - 1.4, y - 1.4, w + 2.8, h + 2.8, frame); R(c, x - 1.4, y + h + 1, w + 2.8, 1, 'rgba(20,25,40,.35)');
+    if (on) { R(c, x, y, w, h, lg(c, 0, y, 0, y + h, [[0, '#fff6cf'], [0.6, '#ffd980'], [1, '#f2ae4a']])); R(c, x, y, w * 0.24, h, 'rgba(255,255,255,.4)'); }
+    else { R(c, x, y, w, h, lg(c, x, y, x + w * 0.6, y + h, [[0, g[0]], [0.45, g[1]], [1, g[2]]])); P(c, [[x + w * 0.2, y], [x + w * 0.5, y], [x + w * 0.16, y + h], [x, y + h], [x, y + h * 0.62]], 'rgba(255,255,255,.3)'); }
+    R(c, x, y, w, 1, 'rgba(15,25,45,.35)');
+  }
+  // 1階ぶんの外壁（横24ごとのくり返し。画面の位置にそろえて切り出すので、切れた階でも窓の列がまっすぐ並ぶ）
+  var TW = 264, PITCH = 24;
+  function facade(ti, i, lit, gold) {
+    var n = look(ti), d = LOOK[n]; return A.spr('stack_f' + n + '_' + i + (lit ? 'L' : '') + (gold ? 'G' : ''), TW, FH, function (c) {
+      c.translate(-TW / 2, -FH / 2); var j, q, w, r = A.rng(i * 31 + n * 7 + 1), wall = d.wall, g = d.glass;
+      if (ti === 4) { // 電波塔：赤白の鉄骨（向こうがすける）
+        var a = i % 4 < 2 ? wall : d.slab, b = sh(a, 0.62); R(c, 0, 0, TW, FH, 'rgba(22,30,66,.72)'); R(c, 0, 3, TW, FH - 6, lg(c, 0, 0, 0, FH, [[0, 'rgba(120,150,220,.22)'], [1, 'rgba(10,14,40,.2)']])); c.lineCap = 'butt';
+        for (w = 0; w < TW / 24; w++) { j = w * 24; L(c, [[j + 24, 3], [j, FH - 3]], b, 3.4); L(c, [[j, 3], [j + 24, FH - 3]], sh(a, 0.8), 3.8); L(c, [[j, 2], [j + 24, FH - 4]], wh(a, 0.4), 1); O(c, j + 12, FH / 2, 3.6, 3.6, sh(a, 0.9)); O(c, j + 11.6, FH / 2 - 0.6, 1.4, 1.4, '#fff'); R(c, j - 2.2, 0, 4.4, FH, lg(c, j - 2, 0, j + 2.4, 0, [[0, wh(a, 0.45)], [0.5, a], [1, b]])); }
+        [0, FH - 5].forEach(function (y) { R(c, 0, y, TW, 5, lg(c, 0, y, 0, y + 5, [[0, wh(a, 0.5)], [0.4, a], [1, sh(a, 0.6)]])); for (j = 6; j < TW; j += 12) O(c, j, y + 2.6, 0.9, 0.9, 'rgba(20,20,40,.5)'); });
+        for (w = 0; w < TW / 24; w++) if (lit && (w + i) % 3 === 0) { O(c, w * 24 + 12, 8, 2, 2, '#fff7d8'); O(c, w * 24 + 12, 8, 4.4, 4.4, 'rgba(255,230,150,.35)'); }
+      } else {
+        A.fill(c, d.m, wall, 0, 0, TW, FH); R(c, 0, 0, TW, FH, lg(c, 0, 0, 0, FH, [[0, 'rgba(20,25,50,.24)'], [0.16, 'rgba(255,255,255,.12)'], [1, 'rgba(20,25,50,.05)']]));
+        for (w = 0; w < TW / PITCH; w++) {
+          j = w * PITCH; var on = lit && ((w * 7 + i * 13) % 5 > 1), z = r();
+          if (ti === 0) { // マンション：窓とベランダ
+            pane(c, j + 4.5, 5, 15, 17, g, on, n ? '#efe4d0' : '#ffffff'); R(c, j + 11.4, 5, 1.3, 17, n ? '#efe4d0' : '#fff'); if (z < 0.4) { R(c, j + 4.5, 5, 3, 15, 'rgba(255,250,235,.85)'); R(c, j + 16.5, 5, 3, 15, 'rgba(255,250,235,.85)'); }
+            if (n) R(c, j + 2, 1.6, 20, 2.4, '#efe4d0');
+            if (z > 0.72) { R(c, j + 5, 15.6, 6, 6, '#f6fbff'); R(c, j + 12, 15.6, 5, 5, ['#7cc4f0', '#ff9a9a', '#ffd76a'][w % 3]); } else if (z > 0.5) { for (q = 0; q < 5; q++) O(c, j + 5 + q * 3.4, 17 + (q % 2), 2.4, 2.4, q % 2 ? '#5fa64a' : '#7cc05a'); O(c, j + 8, 15.6, 1.2, 1.2, '#ff7f92'); O(c, j + 15, 15.8, 1.2, 1.2, '#ffd15a'); }
+            R(c, j + 1.5, 18.6, 21, 7.4, n ? 'rgba(30,40,50,.18)' : 'rgba(255,255,255,.45)'); for (q = 0; q < 8; q++) R(c, j + 2 + q * 2.8, 19, 1, 7, d.trim); R(c, j + 1, 17.8, 22, 1.7, d.trim); R(c, j + 1, 17.8, 22, 0.6, 'rgba(255,255,255,.55)');
+          } else if (ti === 1) { // デパート：ショーウィンドウ・日よけ
+            pane(c, j + 2.4, 6, 19.2, 18, g, on, n === 3 ? '#e2c877' : '#8b7a63'); if (!on) R(c, j + 2.4, 15, 19.2, 9, 'rgba(255,240,205,.28)');
+            q = ['#e5533d', '#3f7fd0', '#f2a92c', '#8a55c4'][(w + i) % 4]; if (z < 0.6) { O(c, j + 8, 13.4, 1.7, 1.8, '#e9c9a8'); P(c, [[j + 6.6, 15.4], [j + 9.4, 15.4], [j + 11.4, 24], [j + 4.6, 24]], q); } else { R(c, j + 5, 18, 6, 6, q); R(c, j + 7.4, 18, 1.2, 6, '#fff'); } R(c, j + 14, 19, 5, 5, '#fff3dc'); R(c, j + 14, 19, 5, 1.4, sh(q, 0.8));
+            var aw = n === 3 ? '#1f8a74' : '#d23b2c'; for (q = 0; q < 6; q++) { c.fillStyle = q % 2 ? '#fffaf0' : aw; P(c, [[j + 2 + q * 3.4, 4], [j + 5.4 + q * 3.4, 4], [j + 5.4 + q * 3.4, 9.6], [j + 2 + q * 3.4, 9.6]], c.fillStyle); O(c, j + 3.7 + q * 3.4, 9.6, 1.7, 1.5, c.fillStyle); } R(c, j + 2, 3.2, 20.4, 1.4, 'rgba(255,255,255,.5)'); R(c, j + 2, 11.4, 20.4, 1, 'rgba(20,20,40,.18)');
+          } else if (ti === 2) { // オフィス：ガラス張り
+            for (q = 0; q < 2; q++) { var x = j + q * 12, l2 = lit && (w * 5 + q * 3 + i * 7) % 5 > 1; R(c, x, 2, 12, 21, l2 ? lg(c, 0, 2, 0, 23, [[0, '#fff4c4'], [1, '#ffcf73']]) : lg(c, x, 2, x + 7, 23, [[0, g[0]], [0.4, g[1]], [1, g[2]]])); if (l2) { R(c, x + 2, 16, 8, 7, 'rgba(120,80,40,.35)'); R(c, x + 3, 13, 4, 4, 'rgba(60,70,100,.4)'); } else P(c, [[x + 5, 2], [x + 9, 2], [x + 3, 23], [x, 23], [x, 20]], 'rgba(255,255,255,.26)'); R(c, x - 0.8, 0, 1.6, FH, wh(d.trim, 0.2)); R(c, x + 0.8, 2, 0.9, 21, 'rgba(15,30,60,.35)'); }
+            R(c, j, 23, 24, 4, sh(wall, 0.72)); R(c, j, 12, 24, 0.8, 'rgba(255,255,255,.4)');
+          } else { // ホテル：縦長の窓とバルコニー
+            var fr = n === 7 ? '#ffffff' : '#ecd6a8'; R(c, j + 5, 5, 14, 19, fr); c.beginPath(); c.arc(j + 12, 7.6, 7, Math.PI, 0); c.fillStyle = fr; c.fill(); pane(c, j + 7, 7.6, 10, 15.4, g, on, fr); c.beginPath(); c.arc(j + 12, 7.8, 5, Math.PI, 0); c.fillStyle = on ? '#fff3c0' : g[0]; c.fill(); R(c, j + 11.4, 3, 1.2, 20, fr); if (n === 7) { R(c, j + 1.6, 7, 4, 15, d.trim); R(c, j + 18.4, 7, 4, 15, d.trim); for (q = 0; q < 5; q++) { R(c, j + 2, 8.6 + q * 2.7, 3.2, 0.8, 'rgba(255,255,255,.4)'); R(c, j + 18.8, 8.6 + q * 2.7, 3.2, 0.8, 'rgba(255,255,255,.4)'); } }
+            R(c, j + 3.4, 24.6, 17.2, 1.8, fr); for (q = 0; q < 6; q++) R(c, j + 4.4 + q * 2.9, 19, 1.1, 6, n === 7 ? '#fff' : '#3a2620'); R(c, j + 3.4, 18.2, 17.2, 1.4, n === 7 ? '#fff' : d.trim); if (on) O(c, j + 0.2, 11, 1.4, 1.6, '#ffe9a0');
+          }
+        }
+        if (ti === 1 && i % 4 === 1) { R(c, 0, 0, TW, 4, lg(c, 0, 0, 0, 4, [[0, wh(d.trim, 0.35)], [1, d.trim]])); for (j = 4; j < TW; j += 8) O(c, j, 2, 1, 1, '#ffe9a0'); }
+        R(c, 0, FH - 3.6, TW, 3.6, lg(c, 0, FH - 4, 0, FH, [[0, wh(d.slab, 0.55)], [0.4, d.slab], [1, sh(d.slab, 0.66)]]));
+      }
+      if (gold) { c.globalCompositeOperation = 'source-atop'; R(c, 0, 0, TW, FH, 'rgba(255,194,24,.58)'); R(c, 0, 0, TW, 4, '#ffe88a'); R(c, 0, FH - 4, TW, 4, '#d99300'); for (j = -10; j < TW; j += 72) P(c, [[j, FH], [j + 20, 0], [j + 30, 0], [j + 10, FH]], 'rgba(255,255,255,.5)'); }
+    });
+  }
+  // つり上げている間の階：窓のない組み立て前の箱
+  function moduleSpr(ti, sp) {
+    var n = look(ti), d = LOOK[n], col = sp === 'gold' ? '#f7bd2a' : d.wall; return A.spr('stack_m' + n + sp, TW, FH, function (c) {
+      c.translate(-TW / 2, -FH / 2); A.fill(c, sp === 'gold' ? 'metal' : d.m, col, 0, 0, TW, FH); R(c, 0, 0, TW, FH, lg(c, 0, 0, 0, FH, [[0, 'rgba(255,255,255,.4)'], [0.4, 'rgba(255,255,255,.12)'], [1, 'rgba(20,20,50,.16)']])); var j; for (j = 0; j < TW; j += PITCH * 2) { R(c, j - 0.7, 4, 1.4, FH - 8, 'rgba(20,20,40,.28)'); R(c, j + 0.7, 4, 0.9, FH - 8, 'rgba(255,255,255,.35)'); }
+      if (sp === 'gold') for (j = -10; j < TW; j += 60) P(c, [[j, FH], [j + 18, 0], [j + 30, 0], [j + 12, FH]], 'rgba(255,255,255,.42)');
+      var e = sp === 'gold' ? '#d08a00' : '#77858f'; R(c, 0, 0, TW, 4, lg(c, 0, 0, 0, 4, [[0, wh(e, 0.75)], [1, e]])); R(c, 0, FH - 5, TW, 5, lg(c, 0, FH - 5, 0, FH, [[0, wh(e, 0.5)], [1, sh(e, 0.55)]])); for (j = 12; j < TW; j += PITCH) O(c, j, FH - 2.6, 1, 1, 'rgba(10,15,30,.6)');
+    });
+  }
+  // 壁の絵から、いまの位置と幅のぶんだけ切り出してはる。両はしに柱をつけて、幅がはっきりわかるように
+  function slab(c, tex, x, y, w, ti, gold) {
+    var d = LOOK[look(ti)], o = (((x - E.W / 2) % PITCH) + PITCH) % PITCH, q = 2; if (w <= 0) return; w = Math.min(w, TW - o); c.drawImage(tex, o * q, 0, w * q, FH * q, x, y, w, FH);
+    var e = Math.min(4, w / 3); c.drawImage(A.spr('stack_e' + look(ti) + (gold ? 'G' : ''), 8, FH, function (g) { var a = gold ? '#f2b01e' : ti === 2 ? d.trim : d.wall; R(g, -4, -15, 8, FH, lg(g, -4, 0, 4, 0, [[0, wh(a, 0.6)], [0.5, a], [1, sh(a, 0.72)]])); R(g, -4, 11.4, 8, 3.6, sh(gold ? a : d.slab, 0.85)); }), x, y, e, FH);
+    c.drawImage(A.spr('stack_s', 60, FH, function (g) { R(g, -30, -15, 60, FH, lg(g, -30, 0, 30, 0, [[0, 'rgba(18,20,50,0)'], [0.75, 'rgba(18,20,50,.2)'], [1, 'rgba(18,20,50,.42)']])); }), x + w * 0.55, y, w * 0.45, FH); c.strokeStyle = 'rgba(16,24,44,.5)'; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, FH - 1);
+  }
+  function lobbySpr(ti, w) {
+    var n = look(ti), d = LOOK[n]; return A.spr('stack_l' + n + w, w, FH + 8, function (c) {
+      c.translate(0, -FH / 2 - 4); var i, x = -w / 2, hw = w / 2, on = n >= 4;
+      if (ti === 4) { R(c, x, 0, w, FH, lg(c, x, 0, hw, FH, [[0, '#8d99a6'], [1, '#4e5b69']])); for (i = 0; i < w; i += 16) { R(c, x + i, 0, 1, FH, 'rgba(255,255,255,.2)'); } R(c, x, 0, w, 4, '#c6d0da'); [-1, 1].forEach(function (s) { P(c, [[s * hw, FH], [s * hw, 4], [s * (hw - 16), 4], [s * (hw - 30), FH]], d.wall); P(c, [[s * (hw - 3), FH], [s * (hw - 3), 4], [s * (hw - 7), 4], [s * (hw - 7), FH]], 'rgba(255,255,255,.3)'); }); }
+      else { A.fill(c, d.m === 'brick' ? 'concrete' : d.m, d.m === 'brick' ? '#d8c8ae' : d.slab, x, 0, w, FH); R(c, x, 0, w, 3.4, wh(d.slab, 0.6)); R(c, x, 3.4, w, 1.6, 'rgba(20,20,40,.3)'); R(c, x, FH - 5, w, 5, sh(d.slab, 0.55)); [-1, 1].forEach(function (s) { for (i = 0; i < 2; i++) { var px = s * (hw - 18 - i * 27) - 11; if (Math.abs(px + 11) < 34) continue; pane(c, px, 8, 22, 15, d.glass, on || ti === 1, sh(d.trim, 0.9)); R(c, px + 10.4, 8, 1.2, 15, sh(d.trim, 0.9)); if (ti === 1) { R(c, px - 1, 5, 24, 4, d.trim); for (var q = 0; q < 4; q++) R(c, px + 1 + q * 6, 5, 3, 4, '#fff7ea'); } } }); }
+      // 入り口
+      R(c, -22, 4, 44, FH - 4, sh(ti === 4 ? '#5c6b7a' : d.wall, 0.7)); R(c, -18, 8, 36, FH - 8, '#1f2a3a'); [-17, 0.6].forEach(function (p) { R(c, p, 9, 16.4, FH - 9, lg(c, 0, 9, 0, FH, [[0, '#fff3c6'], [0.6, '#ffd988'], [1, '#c98a42']])); P(c, [[p + 3, 9], [p + 8, 9], [p + 3, FH], [p, FH], [p, 22]], 'rgba(255,255,255,.4)'); }); R(c, -0.8, 9, 1.6, FH - 9, '#1f2a3a'); R(c, -3.6, 18, 1.2, 6, '#e8eef3'); R(c, 2.4, 18, 1.2, 6, '#e8eef3');
+      P(c, [[-28, 5], [28, 5], [32, 9.6], [-32, 9.6]], ti === 4 ? '#c6d0da' : d.trim); R(c, -32, 9.6, 64, 1.4, 'rgba(15,20,40,.4)'); R(c, -28, 4.6, 56, 1, 'rgba(255,255,255,.55)'); [-26, 26].forEach(function (p) { R(c, p - 3, FH - 5, 6, 5, '#7a5236'); for (i = 0; i < 6; i++) O(c, p - 3 + (i % 3) * 3, FH - 8 - (i / 3 | 0) * 3.4, 2.7, 2.7, i % 2 ? '#4f9440' : '#6bb14f'); }); R(c, -36, FH, 72, 3, '#c9c4ba'); R(c, -42, FH + 3, 84, 3, '#aaa499'); c.strokeStyle = 'rgba(16,24,44,.45)'; c.lineWidth = 1; c.strokeRect(x + 0.5, 0.5, w - 1, FH - 1);
+    });
+  }
+  // 屋上の飾り（中心、下が y=0）
+  function roofSpr(ti) {
+    var n = look(ti), d = LOOK[n]; return A.spr('stack_r' + n, 120, 180, function (c) {
+      var i; if (ti === 0) { // 給水タンク・太陽電池・物干し
+        [[23, 4], [40, 4]].forEach(function (q) { R(c, q[0], -9, 3, 9, '#6f7c88'); }); L(c, [[24, -1], [42, -9]], '#6f7c88', 1.2); R(c, 20, -27, 27, 19, lg(c, 20, 0, 47, 0, [[0, '#e6edf2'], [0.3, '#ffffff'], [1, '#8d9aa6']])); O(c, 33.5, -27, 13.5, 3.4, '#f7fafc'); [-21, -15].forEach(function (y) { R(c, 20, y, 27, 1.2, 'rgba(70,85,100,.4)'); }); L(c, [[44, -26], [44, 0]], '#9aa7b2', 1.4);
+        [-46, -26, -6].forEach(function (x) { P(c, [[x, -2], [x + 16, -2], [x + 20, -12], [x + 4, -12]], '#1f4f86'); P(c, [[x + 1, -3], [x + 8, -3], [x + 11, -11], [x + 5, -11]], '#5b93cc'); L(c, [[x + 8, -2], [x + 12, -12]], '#cfe2f2', 0.8); L(c, [[x + 2, -7], [x + 18, -7]], '#cfe2f2', 0.8); });
+      } else if (ti === 1) { [-36, 32].forEach(function (x) { R(c, x, -8, 4, 8, '#59636c'); }); A.block(c, -46, -31, 92, 25, 4, d.trim); E.outlined(c, 'DEPT', 0, -18, 15, '#fff'); for (i = 0; i < 12; i++) { O(c, -42 + i * 7.6, -29.4, 1.3, 1.3, '#ffe9a0'); O(c, -42 + i * 7.6, -8, 1.3, 1.3, '#ffe9a0'); } L(c, [[-36, -30], [-42, -52]], '#5c6670', 0.9); L(c, [[38, -30], [44, -56]], '#5c6670', 0.9); A.ball(c, -43, -62, 10, '#ffb52e'); A.ball(c, 45, -66, 10, '#ff5f7a'); }
+      else if (ti === 2) { R(c, -30, -11, 22, 11, lg(c, -30, 0, -8, 0, [[0, '#e3ebf1'], [1, '#93a2af']])); for (i = 0; i < 5; i++) R(c, -28 + i * 4, -8, 2, 6, '#5a6874'); R(c, 8, -8, 20, 8, '#b4c1cb'); O(c, 18, -8, 7, 2, '#5a6874'); R(c, -4, -42, 4, 42, lg(c, -4, 0, 0, 0, [[0, '#ffffff'], [1, '#7d8c99']])); [-14, -26].forEach(function (y) { L(c, [[-10, y], [6, y]], '#8796a3', 1.6); }); L(c, [[-2, -34], [-24, 0]], 'rgba(60,75,90,.5)', 0.7); L(c, [[-2, -34], [22, 0]], 'rgba(60,75,90,.5)', 0.7); }
+      else if (ti === 3) { R(c, -26, -5, 4, 5, '#59636c'); R(c, 22, -5, 4, 5, '#59636c'); O(c, 0, -5, 36, 7.4, '#39434e'); O(c, 0, -6.6, 36, 7.4, '#76838f'); c.strokeStyle = '#ffd43b'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(0, -6.6, 26, 5, 0, 0, 6.283); c.stroke(); E.outlined(c, 'H', 0, -6.4, 11, '#fff'); for (i = 0; i < 8; i++) { var a = i / 8 * 6.283; O(c, Math.cos(a) * 34, -6.6 + Math.sin(a) * 6.6, 1.3, 1.3, '#ffe9a0'); } }
+      else { var b = d.wall; [[-13, -4, -70, 0], [13, 4, -70, 1]].forEach(function (q) { L(c, [[q[0], 0], [q[1] * 0.4, q[2]]], q[3] ? sh(b, 0.65) : wh(b, 0.25), 4.2); }); for (i = 0; i < 6; i++) { var y = -4 - i * 11, k = 13 * (1 - (i * 11 + 4) / 74), k2 = 13 * (1 - (i * 11 + 15) / 74); L(c, [[-k, y], [k2, y - 11]], i % 2 ? '#f4f7fa' : b, 1.8); L(c, [[k, y], [-k2, y - 11]], i % 2 ? '#d5dde5' : sh(b, 0.8), 1.8); L(c, [[-k, y], [k, y]], '#f4f7fa', 2); } R(c, -8, -30, 16, 5, '#eef2f6'); R(c, -8, -26, 16, 2, '#8d9aa6'); [[-15, -34], [15, -22]].forEach(function (q) { O(c, q[0], q[1], 6, 6, '#8796a3'); O(c, q[0] - 1, q[1] - 1, 4.6, 4.6, '#eef3f7'); O(c, q[0], q[1], 1.2, 1.2, '#59636c'); }); }
+    });
+  }
+
+  /* 面ごとの景色。sky=[上空,上,中,地平線]、sun=[x,y,半径,色]（夜は月）、far=遠景、near=地上 */
+  var SCENE = [
+    { sky: ['#2f7fd6', '#5db2f2', '#a6dbfb', '#e8f8ff'], sun: [338, 330, 15, '#fff3c0'], far: 'hill', near: 'town' },
+    { sky: ['#2a86d8', '#62bdf0', '#b5e6f7', '#f3fbf2'], sun: [70, 350, 15, '#fff3c0'], far: 'sea', near: 'river' },
+    { sky: ['#3f78dc', '#7fb0f5', '#c5defb', '#fff0d6'], sun: [330, 380, 15, '#fff0b8'], far: 'city', near: 'shop' },
+    { sky: ['#4a93d6', '#8fc6ea', '#d8ecef', '#fdf1d8'], sun: [84, 360, 15, '#fff0b8'], far: 'autumn', near: 'park' },
+    { sky: ['#4a6fc0', '#a68fd0', '#ffab7c', '#ffe0a3'], sun: [318, 560, 22, '#ffd27a'], far: 'city', near: 'biz', eve: 1 },
+    { sky: ['#5a63b8', '#d088b4', '#ffa070', '#ffd890'], sun: [96, 590, 24, '#ffc766'], far: 'bay', near: 'port', eve: 1 },
+    { sky: ['#232a68', '#4a4c9e', '#a86fb0', '#f3a78e'], sun: [330, 330, 17, '#fff4d8'], far: 'mount', near: 'resort', night: 1 },
+    { sky: ['#1f3f86', '#4470b8', '#c48bc0', '#ffc09a'], sun: [92, 600, 22, '#ffb27a'], far: 'ocean', near: 'beach', night: 1 },
+    { sky: ['#141a4e', '#25348a', '#4a5cb8', '#8f8ad6'], sun: [84, 340, 18, '#fff6dc'], far: 'city', near: 'night', night: 1 },
+    { sky: ['#0f1a4a', '#1d3a82', '#2f6aa8', '#6fb4c4'], sun: [336, 340, 18, '#fff6dc'], far: 'mount', near: 'night', night: 1, aurora: 1 }
+  ];
+  var SKYH = 860, FARY = 300;
+  function skyLayer(d, k) {
+    return A.layer(420, SKYH, function (c, w, h) {
+      var i, r = A.rng(k * 17), s = d.sun; A.sky(c, w, h, '#fff', '#fff'); R(c, 0, 0, w, h, lg(c, 0, 0, 0, 780, [[0, d.sky[0]], [0.36, d.sky[1]], [0.7, d.sky[2]], [1, d.sky[3]]]));
+      if (d.night) for (i = 0; i < 120; i++) { var y = r() * r() * 560; O(c, r() * w, y, 0.5 + r() * 0.8, 0.5 + r() * 0.8, 'rgba(255,255,255,' + (0.35 + r() * 0.6) * (1 - y / 640) + ')'); }
+      if (d.aurora) for (i = 0; i < 3; i++) for (var x = 0; x < w; x += 3) { var ay = 240 + i * 60 + Math.sin(x / 60 + i * 2) * 34 + Math.sin(x / 23 + i) * 8, ah = 90 + 40 * Math.sin(x / 31 + i * 3); R(c, x, ay - ah, 3.2, ah, lg(c, 0, ay - ah, 0, ay, [[0, 'rgba(120,120,255,0)'], [0.7, i % 2 ? 'rgba(140,150,255,.22)' : 'rgba(90,240,190,.26)'], [1, 'rgba(120,255,200,0)']])); }
+      A.glow(c, s[0], s[1], s[2] * (d.night && k !== 8 ? 5 : 8), s[3], d.night ? 0.6 : 0.9); O(c, s[0], s[1], s[2], s[2], A.css(A.mix(A.hex(s[3]), [255, 255, 255], 0.55))); if (d.night && k !== 8) { [[-5, -4, 4], [5, 3, 3], [-2, 7, 2.4], [6, -7, 2]].forEach(function (q) { O(c, s[0] + q[0], s[1] + q[1], q[2], q[2], 'rgba(170,165,190,.4)'); }); }
+      // 高い空のすじ雲
+      for (i = 0; i < 9; i++) { var cx = r() * w, cy = 40 + i * 48 + r() * 20, cw = 60 + r() * 90; for (var q = 0; q < 5; q++) O(c, cx + (r() - 0.5) * cw, cy + (r() - 0.5) * 9, cw * (0.25 + r() * 0.3), 1.2 + r() * 1.6, d.eve || k === 8 ? 'rgba(255,225,205,.26)' : d.night ? 'rgba(190,195,245,.10)' : 'rgba(255,255,255,.3)'); }
+      R(c, 0, 560, w, h - 560, lg(c, 0, 560, 0, h, [[0, 'rgba(255,255,255,0)'], [0.6, d.night ? 'rgba(255,220,230,.16)' : 'rgba(255,255,255,.35)'], [1, 'rgba(255,255,255,.2)']]));
+    }, 1.4);
+  }
+  // ビル街：窓に光が映るビル。lit＝明かり
+  function towers(c, w, base, h, col, seed, lit, bottom) {
+    var r = A.rng(seed), x = -12, b = A.hex(col); while (x < w) { var bw = 24 + r() * 26, bh = h * (0.35 + r() * 0.65), t = r(), y = base - bh, g = A.mul(b, 0.92 + r() * 0.16); R(c, x, y, bw, bottom - y, lg(c, x, 0, x + bw, 0, [[0, A.css(A.mix(g, [255, 255, 255], 0.14))], [0.6, A.css(g)], [1, A.css(A.mul(g, 0.82))]])); R(c, x, y, bw, 2, A.css(A.mix(g, [255, 255, 255], 0.4))); if (t < 0.3) { R(c, x + bw * 0.28, y - 7, bw * 0.4, 7, A.css(A.mul(g, 0.92))); } else if (t < 0.45) { R(c, x + bw / 2 - 0.7, y - 20, 1.5, 20, A.css(g)); } else if (t < 0.55) P(c, [[x, y], [x + bw / 2, y - 14], [x + bw, y]], A.css(A.mul(g, 1.04)));
+      for (var wy = y + 7; wy < bottom - 4; wy += 8) for (var wx = x + 4; wx < x + bw - 5; wx += 6) { var z = r(); if (lit ? z < 0.42 : z < 0.85) R(c, wx, wy, 3.4, 4.4, lit ? (z < 0.08 ? 'rgba(170,225,255,.85)' : 'rgba(255,216,130,.8)') : A.css(A.mix(g, [255, 255, 255], z < 0.3 ? 0.55 : 0.3), 0.75)); } x += bw + 1 + r() * 4; }
+  }
+  function peaks(c, h, col, dark, snow) {
+    var r = A.rng(23); [[210, 78, 1.1], [52, 38, 1.25], [352, 8, 1.35]].forEach(function (q) {
+      var x = q[0], y = q[1], b = 300, i, l = [], m = [], n = 9, z = b - y; for (i = 0; i <= n; i++) { var t = i / n; l.push([x - t * z * 0.62 * q[2] + (i ? (r() - 0.5) * 16 : 0), y + t * z + (i ? (r() - 0.5) * 8 : 0)]); m.push([x + t * z * 0.62 * q[2] + (i ? (r() - 0.5) * 16 : 0), y + t * z + (i ? (r() - 0.5) * 8 : 0)]); }
+      var ridge = []; for (i = 0; i <= n; i++) ridge.push([x + (i ? (i % 2 ? 9 : -7) + i * 2.4 : 0), y + i / n * z]);
+      P(c, l.concat([[x + 30, b]], ridge.slice().reverse()), col); P(c, ridge.concat(m.slice().reverse()), dark);
+      for (i = 2; i < n; i++) { P(c, [ridge[i], [ridge[i][0] - 26 - i * 5, ridge[i][1] + 34], [ridge[i][0] - 6, ridge[i][1] + 26]], 'rgba(30,24,80,.16)'); P(c, [ridge[i], [ridge[i][0] + 24 + i * 5, ridge[i][1] + 38], [ridge[i][0] + 8, ridge[i][1] + 26]], 'rgba(255,255,255,.12)'); }
+      var sn = [l[0]].concat(l.slice(1, 4)), k = l[3], e = m[3]; for (i = 1; i < 8; i++) sn.push([k[0] + (e[0] - k[0]) * i / 8, k[1] + (i % 2 ? -24 : 10) - (i === 4 ? 8 : 0)]); sn = sn.concat([m[3], m[2], m[1]]); P(c, sn, snow); P(c, [ridge[0], ridge[1], ridge[2], [ridge[2][0] + 6, ridge[2][1] + 12], [e[0] - 14, e[1] - 22], m[3], m[2], m[1]], 'rgba(80,86,160,.3)');
+    });
+  }
+  // 遠景（上の端が画面の y=FARY。のぼるとゆっくり下がる）
+  function farLayer(d, k) {
+    return A.layer(420, 430, function (c, w, h) {
+      var i, f = d.far, n = d.night, r = A.rng(k + 40);
+      if (f === 'hill' || f === 'autumn') { var au = f === 'autumn'; A.ridge(c, w, h, 170, 50, '#a9c8dc', 3, 150); A.ridge(c, w, h, 215, 30, au ? '#d9c08c' : '#a5d0a4', 7, 120); A.skyline(c, w, 250, 60, '#b8cbd8', k + 3); A.ridge(c, w, h, 254, 12, au ? '#d3a65a' : '#8cc672', 5, 90); for (i = 0; i < 60; i++) { var y = 262 + (i / 60) * 168; A.tree(c, r() * w, y, 22 + i * 0.35, r() < 0.3 ? 'pine' : 'round', i + 1, au ? [[214, 120, 40], [226, 170, 52], [190, 78, 44], [128, 150, 62]][i % 4] : null); if (i % 6 === 2) A.house(c, r() * w, y + 6, 36 + i * 0.2, ['#c0503a', '#3f78b5', '#4d9067', '#c98a2e'][i % 4]); } }
+      if (f === 'city') { var cols = n ? ['#5560ac', '#3d478f', '#2c3570'] : d.eve ? ['#e8a08c', '#b97a92', '#7f5f8c'] : ['#bccfe6', '#94b0d2', '#6f8fb6']; towers(c, w, 250, 170, cols[0], k + 2, n, h); towers(c, w, 290, 120, cols[1], k + 9, n || d.eve, h); towers(c, w, 390, 90, cols[2], k + 21, n || d.eve, h); }
+      if (f === 'mount') { peaks(c, h, n && d.aurora ? '#3f64a4' : '#7a6fae', n && d.aurora ? '#2f4c88' : '#5f5795', d.aurora ? '#d5ecff' : '#ffdfe2'); A.ridge(c, w, h, 230, 22, d.aurora ? '#2f5a84' : '#6a5a94', 6, 100); if (d.aurora) towers(c, w, 330, 80, '#2c4a80', 7, 1, h); for (i = 0; i < 46; i++) A.tree(c, r() * w, 250 + i * 4, 26 + i * 0.4, 'pine', i + 1, d.aurora ? [34, 82, 98] : [70, 76, 122]); }
+      if (f === 'sea' || f === 'bay' || f === 'ocean') {
+        var hz = f === 'sea' ? 210 : 260, wc = f === 'sea' ? '#3f9fd0' : f === 'bay' ? '#c98494' : '#6a74b4'; if (f === 'sea') { A.ridge(c, w, h, 196, 30, '#a3cbd6', 9, 110); } if (f === 'bay') towers(c, w, hz + 2, 96, '#c98a9a', 12, 1, hz + 2);
+        A.fill(c, 'water', wc, 0, hz, w, h - hz); R(c, 0, hz, w, h - hz, lg(c, 0, hz, 0, h, [[0, f === 'sea' ? 'rgba(210,245,255,.6)' : 'rgba(255,215,160,.65)'], [0.4, 'rgba(255,255,255,0)'], [1, 'rgba(10,40,90,.25)']])); if (f !== 'sea') for (i = 0; i < 46; i++) O(c, d.sun[0] + (r() - 0.5) * (14 + i * 1.6), hz + 3 + i * 3.4, 4 + r() * 16, 0.9 + r(), 'rgba(255,240,190,' + (0.75 - i * 0.012) + ')');
+        if (f === 'bay') { [70, 300].forEach(function (x) { R(c, x - 4, 130, 3.4, 190, '#8f4a62'); R(c, x + 4, 130, 3.4, 190, '#743a54'); R(c, x - 4, 160, 11, 3, '#8f4a62'); R(c, x - 4, 134, 11, 3, '#8f4a62'); }); c.strokeStyle = '#9b5a70'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-60, 230); c.quadraticCurveTo(10, 210, 72, 134); c.quadraticCurveTo(186, 300, 302, 134); c.quadraticCurveTo(360, 220, 440, 236); c.stroke(); for (i = 0; i < 42; i++) { var bx = i * 10 + 2, t = (bx - 72) / 230, by = bx < 72 ? 232 - (bx / 72) * 90 : bx > 302 ? 140 + (bx - 302) * 0.8 : 134 + 4 * 83 * t * (1 - t); R(c, bx, by, 0.8, 250 - by, 'rgba(130,70,95,.6)'); } R(c, 0, 248, w, 6, '#7d4560'); R(c, 0, 248, w, 1.4, '#ffc9a8'); }
+        [[330, hz + 26, 0.6], [120, hz + 60, 0.9]].forEach(function (q, i) { c.save(); c.translate(q[0], q[1]); c.scale(q[2], q[2]); P(c, [[-16, 0], [18, 0], [12, 7], [-12, 7]], i ? '#f4f6f8' : '#c8443a'); P(c, [[0, -34], [0, -3], [20, -3]], '#fffdf6'); P(c, [[-2, -28], [-2, -3], [-15, -3]], '#ffd9b0'); c.restore(); });
+        if (f === 'ocean') { P(c, [[300, hz + 1], [330, hz - 22], [352, hz - 30], [380, hz - 16], [420, hz - 26], [420, hz + 1]], '#6a5a94'); }
+        if (f === 'sea') { P(c, [[350, 218], [372, 196], [420, 188], [420, 222]], '#7fb07a'); R(c, 374, 150, 12, 48, '#fff'); R(c, 374, 162, 12, 8, '#d9453a'); R(c, 374, 180, 12, 8, '#d9453a'); R(c, 372, 146, 16, 4, '#4a5866'); O(c, 380, 143, 5, 5, '#ffe28a'); P(c, [[373, 139], [380, 132], [387, 139]], '#d9453a'); }
+      }
+      R(c, 0, 200, w, h - 200, lg(c, 0, 200, 0, h, [[0, 'rgba(255,255,255,0)'], [1, n ? 'rgba(30,30,90,.16)' : 'rgba(255,255,255,.16)']]));
+    });
+  }
+  function lamp(c, x, y, n) { R(c, x - 1.2, y - 58, 2.4, 58, '#46545f'); R(c, x - 3, y - 5, 6, 5, '#34404a'); L(c, [[x, y - 57], [x + 11, y - 57]], '#46545f', 2); O(c, x + 11, y - 55.6, 5, 2.4, '#fff3c4'); if (n) A.glow(c, x + 11, y - 52, 26, '#ffe08a', 0.8); }
+  function car(c, x, y, col, d) { A.soft(c, x, y + 1, 22, 4, 0.5); c.save(); c.translate(x, y); c.scale(d, 1); E.rr(c, -19, -11, 38, 9, 3); c.fillStyle = lg(c, 0, -11, 0, -2, [[0, wh(col, 0.4)], [0.4, col], [1, sh(col, 0.6)]]); c.fill(); P(c, [[-12, -10.5], [-8, -17.5], [5, -17.5], [11, -10.5]], sh(col, 0.9)); P(c, [[-10, -11], [-7, -16.4], [-2, -16.4], [-2, -11]], '#cfeaf8'); P(c, [[-0.6, -11], [-0.6, -16.4], [4.4, -16.4], [8.8, -11]], '#9cc8de'); [-11, 11].forEach(function (q) { O(c, q, -2.4, 4, 4, '#1b2026'); O(c, q, -2.4, 1.9, 1.9, '#c3ccd4'); }); O(c, 18, -8, 1.4, 1.6, '#fff6c8'); c.restore(); }
+  function shop(c, x, y, w, h, wall, aw, n) { R(c, x, y - h, w, h, lg(c, x, 0, x + w, 0, [[0, wh(wall, 0.25)], [1, sh(wall, 0.84)]])); R(c, x - 2, y - h - 3, w + 4, 5, wh(wall, 0.5)); R(c, x - 2, y - h + 2, w + 4, 1.4, 'rgba(20,20,40,.25)'); for (var i = 0; i < Math.floor(w / 20); i++) for (var j = y - h + 9; j < y - 40; j += 20) pane(c, x + 6 + i * 20, j, 10, 11, ['#dff3ff', '#7fb0d0', '#41708f'], n, '#fff'); R(c, x + 4, y - 22, w - 24, 18, n ? '#ffe2a0' : '#a9d3e8'); R(c, x + 4, y - 22, (w - 24) * 0.3, 18, 'rgba(255,255,255,.4)'); R(c, x + w - 16, y - 22, 11, 22, '#6a4630'); for (i = 0; i < w / 7; i++) { var cw = Math.min(7, w - i * 7); R(c, x + i * 7, y - 30, cw, 8, i % 2 ? '#fffaf0' : aw); O(c, x + i * 7 + cw / 2, y - 22, cw / 2, 2.4, i % 2 ? '#ece6da' : sh(aw, 0.86)); } }
+  function palm(c, x, y, s) { c.lineCap = 'round'; c.strokeStyle = '#7d5a4a'; c.lineWidth = s * 0.08; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + s * 0.16, y - s * 0.5, x + s * 0.05, y - s * 0.92); c.stroke(); for (var i = 0; i < 9; i++) { var a = Math.PI + i / 8 * Math.PI, tx = x + s * 0.05 + Math.cos(a) * s * 0.5, ty = y - s * 0.92 + Math.sin(a) * s * 0.26 + s * 0.12; c.fillStyle = A.css(A.mul([62, 130, 92], 1.2 - i * 0.07)); c.beginPath(); c.moveTo(x + s * 0.05, y - s * 0.92); c.quadraticCurveTo((x + tx) / 2, ty - s * 0.3, tx, ty); c.quadraticCurveTo((x + tx) / 2 + 2, ty - s * 0.14, x + s * 0.05, y - s * 0.92); c.fill(); } }
+  // 地上（建物の足もと＝y 150。建物といっしょに下がる）
+  function nearLayer(d, k) {
+    return A.layer(420, 262, function (c, w, h) {
+      var i, f = d.near, n = d.night, G0 = 150, au = [[214, 120, 40], [226, 170, 52], [190, 78, 44]], tn = n ? [48, 92, 92] : null, road = f !== 'beach' && f !== 'river';
+      if (f === 'town') { A.house(c, 38, G0, 66, '#c0503a'); A.house(c, 384, G0, 62, '#3f78b5'); }
+      if (f === 'shop' || f === 'biz' || f === 'night') { var z = f === 'night' ? ['#5a5f9a', '#6a5a92'] : f === 'biz' ? ['#d9a48c', '#c98f98'] : ['#f0d9b4', '#d5dfe8']; shop(c, -8, G0, 82, 104, z[0], '#2f8fa8', n || d.eve); shop(c, 346, G0, 86, 86, z[1], '#d2503f', n || d.eve); }
+      if (f === 'port') { [['#d86a4a', 0, 0], ['#3f8fc8', 38, 0], ['#e0a53a', 14, 1], ['#4fae74', 336, 0], ['#d86a4a', 376, 0], ['#3f8fc8', 352, 1]].forEach(function (q) { var y = G0 - 22 - q[2] * 22; R(c, q[1], y, 37, 21, lg(c, 0, y, 0, y + 21, [[0, wh(q[0], 0.25)], [1, sh(q[0], 0.72)]])); for (i = 1; i < 9; i++) R(c, q[1] + i * 4, y + 2, 1, 17, 'rgba(30,20,40,.25)'); }); }
+      if (f === 'resort') { A.house(c, 40, G0, 74, '#7a4a5c', '#d9b0a4', { lit: 1 }); for (i = 0; i < 5; i++) A.tree(c, 340 + i * 18, G0 + (i % 2) * 3, 50 + (i % 3) * 14, 'pine', i + 2, [58, 92, 116]); }
+      if (f === 'park') for (i = 0; i < 9; i++) A.tree(c, [10, 34, 62, 86, 330, 352, 378, 402, 420][i], G0 + i % 2 * 2, 58 + (i * 13) % 26, 'round', i + 4, au[i % 3]);
+      if (f === 'town' || f === 'shop' || f === 'biz') [84, 336].concat(f === 'town' ? [8, 344, 416] : []).forEach(function (x, i) { A.tree(c, x, G0 + 1, 44 + i * 3, 'round', i + 6, d.eve ? [116, 124, 66] : tn); });
+      if (f === 'river') { [18, 52, 86, 336, 372, 408].forEach(function (x, i) { A.tree(c, x, G0 + 1, 52 + (i * 11) % 18, 'round', i + 3, [92, 164, 72]); }); }
+      if (f === 'beach') [[34, 92], [74, 72], [352, 84], [396, 100]].forEach(function (q) { palm(c, q[0], G0 + 4, q[1]); });
+      // 地面
+      if (f === 'beach') { A.fill(c, 'sand', '#e9c79c', 0, G0, w, h - G0); A.mottle(c, 0, G0, w, h - G0, 4, 0.18, 60); [[60, '#ff6f61'], [352, '#37a6c4']].forEach(function (q) { R(c, q[0] - 1, G0 + 26, 2, 30, '#f6f0e4'); for (i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff6ea' : q[1]; c.beginPath(); c.moveTo(q[0], G0 + 12); c.lineTo(q[0] - 27 + i * 9, G0 + 30 - Math.sin(i / 6 * 3.14) * 2); c.lineTo(q[0] - 18 + i * 9, G0 + 30 - Math.sin((i + 1) / 6 * 3.14) * 2); c.fill(); } A.soft(c, q[0] + 8, G0 + 57, 28, 6, 0.4); }); P(c, [[186, G0], [234, G0], [262, h], [158, h]], '#c99e72'); for (i = 0; i < 9; i++) R(c, 184 - i * 3, G0 + 4 + i * 12, 52 + i * 6, 1.6, 'rgba(90,55,30,.4)'); }
+      else {
+        A.fill(c, f === 'park' || f === 'river' || f === 'resort' ? 'grass' : 'concrete', f === 'resort' ? '#6a8a86' : f === 'park' ? '#a8b45c' : f === 'river' ? '#8fc865' : n ? '#7b80a8' : d.eve ? '#d3b3a4' : '#cfcac0', 0, G0, w, 26); R(c, 70, G0, 280, 14, n ? '#9a9cc0' : '#dcd6ca'); for (i = 0; i < 14; i++) R(c, 70 + i * 20, G0, 0.9, 14, 'rgba(40,40,60,.25)'); R(c, 70, G0 + 13, 280, 1.6, 'rgba(40,40,60,.3)');
+        if (road) { R(c, 0, G0 + 26, w, 8, n ? '#a9abc9' : '#e4e0d6'); R(c, 0, G0 + 31, w, 2, 'rgba(20,20,40,.4)'); A.fill(c, 'asphalt', n ? '#474b78' : d.eve ? '#77697a' : '#6d7680', 0, G0 + 33, w, 60); for (i = 0; i < 9; i++) R(c, 6 + i * 50, G0 + 61, 26, 3, n ? '#ffe08a' : '#fff'); R(c, 0, G0 + 93, w, 4, n ? '#a9abc9' : '#e4e0d6'); A.fill(c, 'concrete', n ? '#7b80a8' : d.eve ? '#c9a99c' : '#c6c1b7', 0, G0 + 97, w, 20); }
+        else { R(c, 0, G0 + 26, w, 7, '#e7dfcc'); R(c, 0, G0 + 33, w, 9, '#a9a08c'); for (i = 0; i < 30; i++) R(c, i * 15, G0 + 33, 1, 9, 'rgba(40,40,60,.25)'); A.fill(c, 'water', '#4fb0dc', 0, G0 + 42, w, h - G0 - 42 + 9); R(c, 0, G0 + 42, w, 14, lg(c, 0, G0 + 42, 0, G0 + 56, [[0, 'rgba(20,50,80,.4)'], [1, 'rgba(20,50,80,0)']])); }
+      }
+      R(c, 0, G0, w, 7, lg(c, 0, G0, 0, G0 + 7, [[0, 'rgba(20,20,50,.28)'], [1, 'rgba(20,20,50,0)']]));
+      // 工事のさく・車・人・街灯
+      if (f !== 'beach' && f !== 'river') [[42, '#e2574a', 1, 50], [362, '#3f7fd0', -1, 78], [250, '#f2b63a', -1, 80]].forEach(function (q) { car(c, q[0], G0 + q[3], q[1], q[2]); });
+      if (f === 'river') [[90, '#f4f6f8'], [330, '#e2574a']].forEach(function (q) { P(c, [[q[0] - 26, G0 + 66], [q[0] + 28, G0 + 66], [q[0] + 20, G0 + 76], [q[0] - 20, G0 + 76]], q[1]); R(c, q[0] - 12, G0 + 57, 20, 9, '#d9e8f2'); R(c, q[0] - 26, G0 + 66, 54, 1.6, '#8a5a34'); O(c, q[0], G0 + 78, 28, 3, 'rgba(20,60,100,.3)'); });
+      [[88, '#e8590c', '#ffd43b'], [336, '#2b9a66', '#ffd43b'], [22, '#7a4fd0'], [398, '#e64980']].forEach(function (q, i) { A.person(c, q[0], G0 + 14 + (i > 1 ? 7 : 0), 22, { shirt: q[1], hat: q[2], dir: i % 2 ? -1 : 1 }); });
+      [66, 348].forEach(function (x) { for (i = 0; i < 2; i++) { var q = x + (x < 200 ? -i : i) * 26 - 12; R(c, q + 2, G0 + 2, 2, 13, '#5c6670'); R(c, q + 20, G0 + 2, 2, 13, '#5c6670'); R(c, q, G0 + 3, 24, 6, '#fff8ea'); for (var j = 0; j < 4; j++) P(c, [[q + j * 6, G0 + 9], [q + j * 6 + 3, G0 + 3], [q + j * 6 + 6, G0 + 3], [q + j * 6 + 3, G0 + 9]], '#f0612e'); } });
+      if (f !== 'beach' && f !== 'town') { lamp(c, 104, G0 + 22, n || d.eve); c.save(); c.translate(420, 0); c.scale(-1, 1); lamp(c, 104, G0 + 22, n || d.eve); c.restore(); }
+    });
+  }
+  // 雲：[x, 高さ（小さいほど上空）, 大きさ, 流れる速さ]
+  var CLOUDS = [[60, 210, 38, 5], [330, 160, 48, 7], [190, 330, 30, 4], [20, 20, 56, 8], [280, -60, 66, 9], [120, -150, 60, 7], [390, -130, 46, 6], [220, -230, 70, 9]];
+  function cloudSpr(d, k) { return A.spr('stack_c' + (d.night ? k : d.eve ? 'e' : 'd'), 190, 120, function (c) { if (!d.night && !d.eve) return A.cloud(c, -6, 6, 80, 1); A.cloud(c, -6, 6, 80, 1, 'dark'); c.globalCompositeOperation = 'source-atop'; var t = d.eve ? ['#fff0d8', '#f2a08c'] : k === 8 ? ['#ffe0d4', '#9a7ab8'] : ['#c9cdf4', '#6a70b8']; R(c, -95, -60, 190, 120, lg(c, 0, -34, 0, 34, [[0, t[0]], [1, t[1]]])); A.glow(c, -20, -24, 44, '#ffffff', 0.35); }, 1.4); }
+  // クレーン：腕（ジブ）・台車・フック
+  function jibSpr() { return A.spr('stack_jib', 460, 22, function (c) { var x, y = '#f2b21c'; for (x = -230; x < 230; x += 20) { L(c, [[x, 7], [x + 10, -7]], sh(y, 0.75), 2.2); L(c, [[x + 10, -7], [x + 20, 7]], y, 2.2); } R(c, -230, -9, 460, 3.6, lg(c, 0, -9, 0, -5, [[0, '#ffe58f'], [1, y]])); R(c, -230, 5, 460, 4.4, lg(c, 0, 5, 0, 10, [[0, y], [1, sh(y, 0.6)]])); }); }
+  function hookSpr() { return A.spr('stack_hook', 34, 44, function (c) { c.lineCap = 'round'; A.block(c, -10, -20, 20, 17, 3, '#f2b21c', 'gloss'); P(c, [[-10, -8], [-4, -14], [0, -14], [-6, -8]], '#2a2d33'); P(c, [[0, -8], [6, -14], [10, -14], [4, -8]], '#2a2d33'); [-5, 5].forEach(function (x) { O(c, x, -19, 3, 3, '#66737e'); O(c, x, -19, 1.2, 1.2, '#e8eef3'); }); R(c, -2, -4, 4, 6, '#8895a0'); c.strokeStyle = '#4a5661'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, 1); c.lineTo(0, 4); c.arc(0, 9, 5.4, -1.5, 2.8); c.stroke(); c.strokeStyle = '#b9c5cf'; c.lineWidth = 2; c.stroke(); }); }
+  function trolleySpr() { return A.spr('stack_trol', 40, 22, function (c) { A.block(c, -16, -7, 32, 11, 2, '#c9402f', 'gloss'); [-10, 10].forEach(function (x) { O(c, x, -7, 3.4, 3.4, '#2b333b'); O(c, x, -7, 1.4, 1.4, '#dfe6ec'); }); R(c, -5, 3, 10, 5, '#46525d'); }); }
+  function dustSpr() { return A.spr('stack_dust', 60, 40, function (c) { [[-14, 4, 11], [0, -2, 14], [13, 4, 11], [-4, 9, 11], [7, 9, 10]].forEach(function (q) { var g = c.createRadialGradient(q[0], q[1], 1, q[0], q[1], q[2]); g.addColorStop(0, 'rgba(240,230,212,.85)'); g.addColorStop(1, 'rgba(225,212,195,0)'); c.fillStyle = g; c.fillRect(-30, -20, 60, 40); }); }, 1.5); }
+
   E.run({
     id: 'stack', emoji: '🏗️', STAGES: 10,
     name: { ja: 'タワースタック', en: 'Tower Stack' },
     howto: { ja: '左右に動く階を、タップ（スペースキー）で落としてビルを積み上げよう。はみ出した分は切れて落ちます。<br>細く積めてしまったら、右上の「やり直す」でハートを1つ払って直前の1段をやり直せます。<br>マンション・デパート・オフィスビル・ホテル・電波塔を建てて、全10ステージ！', en: 'Tap (or Space) to drop each sliding floor and build your tower. Anything hanging over is sliced off.<br>Landed a thin floor? Tap UNDO (top right) to spend a heart and retry that floor.<br>Build an apartment, a department store, an office tower, a hotel and a radio tower — 10 stages in all!' },
-    tapStart: true,
+    tapStart: true, look: { hud: 'light' },
     newItems: function (E) {
-      var k = E.stage, out = [], box = function (col) { return function (c, x, y) { c.fillStyle = col; c.fillRect(x - 13, y - 7, 26, 14); }; };
+      var k = E.stage, out = [], box = function (col) { return function (c, x, y) { A.block(c, x - 14, y - 8, 28, 16, 2, col); }; };
       if (k === 2) out.push({ text: T({ ja: 'やり直す：♥1つで直前の1段をやり直し', en: 'UNDO: spend a ♥ to retry the last floor' }), icon: function (c, x, y) { E.drawHeart(c, x, y + 3, 22, true); } }, { text: T({ ja: 'ワイド：置くと幅が少し戻る', en: 'Wide floor: regains some width' }), icon: box('#69db7c') });
-      if (k === 3) out.push({ text: T({ ja: '同じ側から続けて来ることもある！', en: 'Floors may come from the same side!' }), icon: function (c, x, y) { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x - 12, y); c.lineTo(x - 2, y - 7); c.lineTo(x - 2, y + 7); c.fill(); c.beginPath(); c.moveTo(x + 2, y); c.lineTo(x + 12, y - 7); c.lineTo(x + 12, y + 7); c.fill(); } }, { text: T({ ja: 'ゴールド：ぴったり置くと大ボーナス', en: 'Gold floor: a PERFECT drop pays big' }), icon: box('#ffd43b') });
+      if (k === 3) out.push({ text: T({ ja: '同じ側から続けて来ることもある！', en: 'Floors may come from the same side!' }), icon: function (c, x, y) { c.fillStyle = '#2f7de1'; c.beginPath(); c.moveTo(x - 12, y); c.lineTo(x - 2, y - 7); c.lineTo(x - 2, y + 7); c.fill(); c.beginPath(); c.moveTo(x + 2, y); c.lineTo(x + 12, y - 7); c.lineTo(x + 12, y + 7); c.fill(); } }, { text: T({ ja: 'ゴールド：ぴったり置くと大ボーナス', en: 'Gold floor: a PERFECT drop pays big' }), icon: box('#ffd43b') });
       if (k === 4) out.push({ text: T({ ja: '速さが変わる：遅い・普通・速い', en: 'Speeds vary: slow, normal, fast' }), icon: box('#ff8787') });
       if (k === 5) out.push({ text: T({ ja: 'ふりこ：端でゆっくり、真ん中で速い', en: 'Swing: slow at the edges, fast in the middle' }), icon: box('#b197fc') });
       if (k === 7) out.push({ text: T({ ja: 'フェイント：途中で一度だけ折り返す', en: 'Feint: turns back once along the way' }), icon: box('#ffa94d') });
@@ -152,61 +353,20 @@
       s.chips = s.chips.filter(function (c) { return c.y + s.cam < E.H + 200; });
       s.tower.forEach(function (f) { if (f.flash > 0) f.flash -= dt * 2; });
     },
-    /* ---- 建物の描き方（窓は画面の座標にそろえるので、切れた階でも窓の列がまっすぐ並ぶ） ---- */
+    /* ---- 建物の描き方（窓は画面の位置にそろえるので、切れた階でも窓の列がまっすぐ並ぶ） ---- */
     drawFloor: function (c, E, x, y, w, ti, i, lit, gold, flash) {
-      var th = THEMES[ti], j;
-      c.save(); c.beginPath(); c.rect(x, y, w, FH); c.clip();
-      if (ti === 4) { // 電波塔：赤白の鉄骨
-        c.fillStyle = (i % 4 < 2) ? th.wall : th.wall2; c.fillRect(x, y, w, FH);
-        c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 2;
-        for (j = x; j < x + w; j += 30) { c.beginPath(); c.moveTo(j, y); c.lineTo(j + 30, y + FH); c.moveTo(j + 30, y); c.lineTo(j, y + FH); c.stroke(); }
-        c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x, y, w, 3);
-        if (lit && i % 5 === 0) { c.fillStyle = '#ff4d4d'; c.beginPath(); c.arc(x + 6, y + 6, 3, 0, 6.283); c.arc(x + w - 6, y + 6, 3, 0, 6.283); c.fill(); }
-      } else {
-        c.fillStyle = gold ? '#ffd43b' : th.wall; c.fillRect(x, y, w, FH);
-        c.fillStyle = gold ? '#e0a800' : th.wall2; c.fillRect(x, y + FH - 4, w, 4);
-        // 窓はブロックの左端を基準に並べる（ブロックと一緒に動く）
-        for (var wn = 0, j = x + 6; j < x + w; j += 24, wn++) {
-          var on = lit && ((wn * 7 + i * 13) % 5 > 1);
-          if (ti === 0) { // マンション：窓とベランダ
-            c.fillStyle = on ? '#ffe9a8' : th.win; c.fillRect(j, y + 5, 12, 14);
-            c.strokeStyle = th.trim; c.lineWidth = 2; c.beginPath(); c.moveTo(j - 3, y + 21); c.lineTo(j + 15, y + 21); c.stroke();
-            c.lineWidth = 1; for (var q = 0; q < 4; q++) { c.beginPath(); c.moveTo(j - 1 + q * 5, y + 21); c.lineTo(j - 1 + q * 5, y + 26); c.stroke(); }
-          } else if (ti === 1) { // デパート：大きな窓と赤い帯
-            c.fillStyle = on ? '#fff3bf' : th.win; c.fillRect(j - 2, y + 6, 18, 16);
-            c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(j - 2, y + 6, 18, 3);
-          } else if (ti === 2) { // オフィス：ガラス張り
-            c.fillStyle = on ? '#fff6c8' : th.win; c.globalAlpha = 0.85; c.fillRect(j - 4, y + 3, 22, FH - 8); c.globalAlpha = 1;
-            c.fillStyle = th.trim; c.fillRect(j + 18, y, 2, FH);
-          } else { // ホテル：縦長の窓、明かりがまばら
-            c.fillStyle = on ? th.win : '#3b1d17'; c.fillRect(j + 1, y + 5, 10, 18);
-            c.fillStyle = th.trim; c.fillRect(j - 1, y + 23, 14, 2);
-          }
-        }
-        if (ti === 1 && i % 4 === 1) { c.fillStyle = th.trim; c.fillRect(x, y, w, 5); }
-        if (ti === 2) { c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.moveTo(x, y + FH); c.lineTo(x + 30, y); c.lineTo(x + 46, y); c.lineTo(x + 16, y + FH); c.fill(); }
-      }
-      c.restore();
-      c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, FH - 1);
+      slab(c, facade(ti, i, lit, gold), x, y, w, ti, gold);
+      if (ti === 4 && lit && i % 5 === 0) [x + 5, x + w - 5].forEach(function (q) { A.glow(c, q, y + 5, 11, '#ff4d4d', 0.8); O(c, q, y + 5, 2.6, 2.6, '#ffd0c8'); });
       if (flash > 0) { c.fillStyle = 'rgba(255,255,255,' + Math.min(0.8, flash) + ')'; c.fillRect(x, y, w, FH); }
     },
     // 1階：入り口
-    drawLobby: function (c, E, f, y, ti) {
-      var th = THEMES[ti], cx = f.x + f.w / 2;
-      c.fillStyle = ti === 4 ? '#495057' : th.wall2; c.fillRect(f.x, y, f.w, FH);
-      if (ti === 4) { c.fillStyle = '#adb5bd'; c.fillRect(cx - 30, y + 6, 60, FH - 6); return; }
-      c.fillStyle = '#2b2d42'; c.fillRect(cx - 16, y + 8, 32, FH - 8); c.fillStyle = '#ffe9a8'; c.fillRect(cx - 14, y + 10, 13, FH - 10); c.fillRect(cx + 1, y + 10, 13, FH - 10);
-      c.fillStyle = th.trim; c.fillRect(cx - 26, y + 3, 52, 5);
-      if (ti === 1) { c.fillStyle = '#c0392b'; c.fillRect(f.x + 6, y + 8, 22, 16); c.fillRect(f.x + f.w - 28, y + 8, 22, 16); }
-    },
+    drawLobby: function (c, E, f, y, ti) { A.soft(c, f.x + f.w / 2 + 8, y + FH + 3, f.w * 0.66, 9, 0.55); A.stamp(c, lobbySpr(ti, f.w), f.x + f.w / 2, y + FH / 2 + 4); },
     // 完成したときの屋上の飾り
     drawRoof: function (c, E, f, y, ti) {
-      var cx = f.x + f.w / 2;
-      if (ti === 0) { c.fillStyle = '#adb5bd'; c.fillRect(cx + 20, y - 26, 26, 22); c.fillStyle = '#868e96'; c.fillRect(cx + 24, y - 6, 4, 6); c.fillRect(cx + 38, y - 6, 4, 6); c.fillStyle = '#e9ecef'; c.fillRect(cx - 40, y - 4, 50, 4); }
-      else if (ti === 1) { c.fillStyle = '#c0392b'; c.fillRect(cx - 44, y - 24, 88, 22); E.outlined(c, 'DEPT', cx, y - 13, 14, '#fff'); }
-      else if (ti === 2) { c.fillStyle = '#cfe8ff'; c.fillRect(cx - 4, y - 40, 3, 40); c.fillStyle = Math.sin(E.t * 4) > 0 ? '#ff4d4d' : '#7a1f1f'; c.beginPath(); c.arc(cx - 2, y - 42, 4, 0, 6.283); c.fill(); }
-      else if (ti === 3) { c.fillStyle = '#495057'; c.beginPath(); c.ellipse(cx, y - 3, 34, 6, 0, 0, 6.283); c.fill(); E.outlined(c, 'H', cx, y - 4, 12, '#fff'); }
-      else { c.strokeStyle = '#e8590c'; c.lineWidth = 4; c.beginPath(); c.moveTo(cx - 12, y); c.lineTo(cx, y - 70); c.lineTo(cx + 12, y); c.stroke(); c.fillStyle = Math.sin(E.t * 5) > 0 ? '#ff4d4d' : '#ffd43b'; c.beginPath(); c.arc(cx, y - 74, 6, 0, 6.283); c.fill(); }
+      var cx = f.x + f.w / 2, d = LOOK[look(ti)], on = Math.sin(E.t * (ti === 4 ? 5 : 4)) > 0;
+      if (ti !== 4) { R(c, f.x, y - 3, f.w, 4, d.slab); R(c, f.x, y - 3, f.w, 1.2, 'rgba(255,255,255,.7)'); }
+      A.stamp(c, roofSpr(ti), cx, y);
+      if (ti === 2 || ti === 4) { var ly = y - (ti === 2 ? 43 : 74), r = ti === 2 ? 3.4 : 5; A.glow(c, cx - (ti === 2 ? 2 : 0), ly, r * 5, on ? '#ff4d4d' : ti === 4 ? '#ffd43b' : '#ff4d4d', on ? 0.95 : ti === 4 ? 0.95 : 0.3); O(c, cx - (ti === 2 ? 2 : 0), ly, r, r, on ? '#ff6a5a' : ti === 4 ? '#ffe27a' : '#8a2a26'); }
     },
     drawSpecIcon: function (c, E, sp, x, y, w) {
       var col = sp.special === 'gold' ? '#ffd43b' : sp.special === 'wide' ? '#69db7c' : '#fff';
@@ -220,24 +380,22 @@
       if (sp.special) E.outlined(c, sp.special === 'gold' ? 'GOLD' : 'WIDE', x + w / 2, y + 49, 10, col);
     },
     draw: function (c, E) {
-      var s = this, k = E.stage || 1, ti = themeIdx(k), th = THEMES[ti];
-      var g = c.createLinearGradient(0, 0, 0, E.H); g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]); c.fillStyle = g; c.fillRect(-20, -20, E.W + 40, E.H + 40);
+      var s = this, k = E.stage || 1, ti = themeIdx(k), d = SCENE[(k - 1) % 10], W = E.W, H = E.H, i, x, y;
+      if (s._k !== k) { s._k = k; s._sky = s._far = s._near = null; s._sky = skyLayer(d, k); s._far = farLayer(d, k); s._near = nearLayer(d, k); s._hook = null; }
+      var cam = s.tower ? s.cam : 0, gy = BASE_Y + FH + cam;
+      // 空 → 雲 → 遠くの景色 → 地上。のぼるほど下がり方がちがう
+      A.put(c, s._sky, 0, H - SKYH + Math.min(SKYH - H, cam * 0.62));
+      var cs = cloudSpr(d, k), drawC = function (from, to) { for (i = from; i < to; i++) { var q = CLOUDS[i], cy = q[1] + cam * 0.95; if (cy > H + 60 || cy < 40) continue; x = ((q[0] + E.t * q[3]) % (W + 190) + W + 190) % (W + 190) - 95; A.stamp(c, cs, x, cy, q[2] / 80, 0, d.night ? 0.62 : 0.94); } };
+      drawC(0, 5);
+      if (!d.night) { c.strokeStyle = d.eve ? 'rgba(90,50,90,.6)' : 'rgba(60,80,110,.6)'; c.lineWidth = 1.4; for (i = 0; i < 4; i++) { x = ((E.t * 14 + i * 24) % 520) - 50; y = 270 + (i % 2) * 12 - i * 4 + cam * 0.7; var wg = 3 + 2 * Math.sin(E.t * 7 + i); c.beginPath(); c.moveTo(x - 6, y - wg); c.quadraticCurveTo(x - 2, y - wg * 0.6, x, y); c.quadraticCurveTo(x + 2, y - wg * 0.6, x + 6, y - wg); c.stroke(); } }
+      else for (i = 0; i < 12; i++) A.glow(c, (i * 97 + 30) % W, 120 + (i * 61) % 260 + cam * 0.5, 4 + 2.5 * Math.sin(E.t * 2 + i * 1.7), '#ffffff', 0.55 + 0.35 * Math.sin(E.t * 2 + i * 1.7));
+      A.put(c, s._far, 0, FARY + cam * 0.42);
+      drawC(5, 8); if (gy - 150 < H) A.put(c, s._near, 0, gy - 150);
       if (!s.tower) return;
-      var cam = s.cam, i;
-      // 背景：昼は雲、夜は星（決まった並びで流れるだけ）
-      if (ti <= 2) { c.fillStyle = 'rgba(255,255,255,.55)'; for (i = 0; i < 6; i++) { var cy = ((i * 137 + cam * 0.4) % 760) - 40; c.beginPath(); c.ellipse((i * 89) % E.W + 30, cy, 46, 14, 0, 0, 6.283); c.fill(); } }
-      else { c.fillStyle = '#fff'; for (i = 0; i < 40; i++) { c.globalAlpha = 0.3 + (i % 3) * 0.2; c.fillRect((i * 97) % E.W, ((i * 61 + cam * 0.2) % 620) + E.HUD_H, 2, 2); } c.globalAlpha = 1; }
-      // 遠くの街並み（地面の近くだけ）
-      var gy = BASE_Y + FH + cam;
-      if (gy - 160 < E.H) {
-        c.fillStyle = ti >= 3 ? 'rgba(20,16,50,.8)' : 'rgba(60,80,120,.35)';
-        for (i = 0; i < 14; i++) { var bw = 26 + (i * 17) % 30, bh = 40 + (i * 53) % 110, bx = i * 32 - 10; c.fillRect(bx, gy - bh, bw, bh); if (ti >= 3) { c.fillStyle = 'rgba(255,214,102,.5)'; for (var wy = gy - bh + 8; wy < gy - 8; wy += 12) if ((wy + i) % 3) c.fillRect(bx + 6, wy, 4, 5); c.fillStyle = 'rgba(20,16,50,.8)'; } }
-        c.fillStyle = '#3b3b4f'; c.fillRect(0, gy, E.W, E.H - gy); c.fillStyle = '#8ce99a'; c.fillRect(0, gy, E.W, 5);
-      }
       // ゴールの高さ
       var goalY = BASE_Y - s.goal * FH + cam;
       if (goalY > E.HUD_H - 10 && goalY < E.H && !s.done) {
-        c.strokeStyle = 'rgba(255,230,102,.85)'; c.setLineDash([10, 8]); c.lineWidth = 2; c.beginPath(); c.moveTo(0, goalY); c.lineTo(E.W, goalY); c.stroke(); c.setLineDash([]);
+        c.setLineDash([10, 8]); c.strokeStyle = 'rgba(30,24,60,.7)'; c.lineWidth = 6; c.beginPath(); c.moveTo(0, goalY); c.lineTo(E.W, goalY); c.stroke(); c.strokeStyle = '#ffe14d'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(0, goalY); c.lineTo(E.W, goalY); c.stroke(); c.setLineDash([]);
         E.outlined(c, 'GOAL', 12, goalY - 12, 14, '#ffe066', 'left');
       }
       if (s.done) s.lightT += 1 / 60;
@@ -245,32 +403,37 @@
       s.tower.forEach(function (f, i) {
         var y = BASE_Y - i * FH + cam; if (y < E.HUD_H - FH - 80 || y > E.H) return;
         if (i === 0) s.drawLobby(c, E, f, y, ti); else s.drawFloor(c, E, f.x, y, f.w, ti, i, ti >= 3 || i <= litN, f.gold, f.flash);
+        if (i && f.flash > 0 && !s.done) { var q = 1 - Math.min(1, f.flash); [-1, 1].forEach(function (e) { A.stamp(c, dustSpr(), (e < 0 ? f.x : f.x + f.w) + e * (6 + q * 18), y + FH - 4 - q * 5, 0.5 + q * 0.7, 0, Math.min(1, f.flash * 1.6)); }); }
         if (s.done && i === s.tower.length - 1 && litN >= i) s.drawRoof(c, E, f, y, ti);
       });
-      s.chips.forEach(function (ch) { if (ch.dead && E.death && E.death.blown) return; c.save(); c.translate(ch.x + ch.w / 2, ch.y + cam + FH / 2); c.rotate(ch.rot); s.drawFloor(c, E, -ch.w / 2, -FH / 2, ch.w, ch.th, 3, false, false, 0); c.restore(); });
+      // 切れて落ちる分：切り口は鉄筋と割れたコンクリート
+      s.chips.forEach(function (ch) { if (ch.dead && E.death && E.death.blown) return; c.save(); c.translate(ch.x + ch.w / 2, ch.y + cam + FH / 2); c.rotate(ch.rot); s.drawFloor(c, E, -ch.w / 2, -FH / 2, ch.w, ch.th, 3, false, false, 0); if (!ch.dead && ch.vr) { c.scale(ch.vr > 0 ? 1 : -1, 1); A.stamp(c, A.spr('stack_cut', 16, FH + 4, function (g) { P(g, [[0, -15], [5, -15], [2, -9], [6, -4], [2, 2], [5, 8], [1, 15], [0, 15]], '#8d857c'); P(g, [[0, -15], [3, -15], [0.6, -8], [3.4, -3], [0.6, 3], [2.6, 9], [0, 15]], '#d9d2c6'); [-10, -1, 9].forEach(function (y) { L(g, [[1, y], [-7, y + 1.5]], '#8a4a2c', 1.5); }); }), -ch.w / 2 + 1, 0); } c.restore(); });
+      var hk = s._hook || (s._hook = { x: W / 2, y: 330 }), JY = E.HUD_H + 14;
       if (s.cur) {
-        var b = s.cur, y = BASE_Y - s.tower.length * FH + cam, top = s.top(), sp = b.spec;
-        c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(top.x, y, top.w, FH);
-        // 動いている間は無地のブロック（窓などの絵は、止めて積んだときに付く）
-        var th = THEMES[ti]; c.fillStyle = sp.special === 'gold' ? '#ffd43b' : th.wall; c.fillRect(b.x, y, b.w, FH);
-        c.fillStyle = sp.special === 'gold' ? '#e0a800' : th.wall2; c.fillRect(b.x, y + FH - 4, b.w, 4);
-        c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(b.x, y, b.w, 3);
-        var ec = sp.special === 'gold' ? '#ffd43b' : sp.special === 'wide' ? '#69db7c' : sp.speed > 1 ? '#ff8787' : null;
-        if (ec) { c.strokeStyle = ec; c.globalAlpha = 0.6 + 0.4 * Math.sin(E.t * 10); c.lineWidth = 3; c.strokeRect(b.x - 2, y - 2, b.w + 4, FH + 4); c.globalAlpha = 1; }
-        if (sp.move === 'feint' && !b.feinted) E.outlined(c, '!?', b.x + b.w / 2, y - 12, 14, '#ffa94d');
+        var b = s.cur, top = s.top(), sp = b.spec, bx = b.x + b.w / 2; y = BASE_Y - s.tower.length * FH + cam; hk.x = bx; hk.y = y - 40;
+        c.fillStyle = 'rgba(255,255,255,.26)'; c.fillRect(top.x, y, top.w, FH); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.2; c.setLineDash([4, 4]); c.strokeRect(top.x + 0.5, y + 0.5, top.w - 1, FH - 1); c.setLineDash([]);
+        var a = Math.min(b.w * 0.42, 74); [-a, -a * 0.36, a * 0.36, a].forEach(function (q) { L(c, [[bx, y - 26], [bx + q, y]], 'rgba(28,36,48,.9)', 1.6); }); [-a, a].forEach(function (q) { R(c, bx + q - 3, y - 4, 6, 5, '#5c6873'); });
+        // 動いている間は無地の箱（窓などの絵は、止めて積んだときに付く）
+        slab(c, moduleSpr(ti, sp.special === 'gold' ? 'gold' : ''), b.x, y, b.w, ti, sp.special === 'gold');
+        var ec = sp.special === 'gold' ? '#ffd43b' : sp.special === 'wide' ? '#4fe07c' : sp.speed > 1 ? '#ff5f5f' : null;
+        if (ec) { c.globalAlpha = 0.65 + 0.35 * Math.sin(E.t * 10); c.strokeStyle = 'rgba(20,24,44,.5)'; c.lineWidth = 5; c.strokeRect(b.x - 2, y - 2, b.w + 4, FH + 4); c.strokeStyle = ec; c.lineWidth = 3; c.strokeRect(b.x - 2, y - 2, b.w + 4, FH + 4); c.globalAlpha = 1; }
       }
+      if (s.done) return; // 完成したらクレーンは引きあげる
+      L(c, [[hk.x - 4, JY], [hk.x - 4, hk.y - 6]], 'rgba(28,36,48,.85)', 1.3); L(c, [[hk.x + 4, JY], [hk.x + 4, hk.y - 6]], 'rgba(28,36,48,.85)', 1.3); A.stamp(c, hookSpr(), hk.x, hk.y + 6);
+      A.stamp(c, jibSpr(), W / 2, JY - 6); A.stamp(c, trolleySpr(), hk.x, JY + 5);
+      if (s.cur && s.cur.spec.move === 'feint' && !s.cur.feinted) E.outlined(c, '!?', s.cur.x + s.cur.w / 2, BASE_Y - s.tower.length * FH + cam - 12, 14, '#ffa94d');
       if (E.state === 'play' || E.state === 'intro') {
         // やり直しボタン（左上の NEXT 予告はオーナー判断で廃止）
         if (k >= 2) {
           var kb = s.undoBox(E), ok = s.canUndo(E), big = ok && s.undo.lost >= 0.3, glow = big ? 0.5 + 0.5 * Math.sin(E.t * 8) : 0;
-          c.globalAlpha = ok ? 1 : 0.35;
-          c.fillStyle = big ? 'rgba(165,216,255,' + (0.25 + 0.25 * glow) + ')' : 'rgba(255,255,255,.12)'; c.fillRect(kb.x, kb.y + 2, kb.w, 56);
-          c.strokeStyle = big ? '#a5d8ff' : 'rgba(255,255,255,.5)'; c.lineWidth = big ? 3 : 2; c.strokeRect(kb.x, kb.y + 2, kb.w, 56);
+          A.stamp(c, A.spr('stack_undo', 102, 66, function (g) { E.rr(g, -47, -26, 94, 56, 9); g.fillStyle = 'rgba(10,20,40,.35)'; g.fill(); E.rr(g, -47, -28, 94, 56, 9); g.fillStyle = lg(g, 0, -28, 0, 28, [[0, '#3f6fa8'], [1, '#25456f']]); g.fill(); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.6; g.stroke(); }), kb.x + kb.w / 2, kb.y + 30, 1, 0, ok ? 1 : 0.42);
+          c.globalAlpha = ok ? 1 : 0.5;
+          if (big) { c.strokeStyle = 'rgba(165,226,255,' + (0.5 + 0.5 * glow) + ')'; c.lineWidth = 4; E.rr(c, kb.x, kb.y + 2, kb.w, 56, 9); c.stroke(); }
           E.outlined(c, T({ ja: '↶ やり直す', en: '↶ UNDO' }), kb.x + kb.w / 2, kb.y + 22, 15, '#fff');
           E.drawHeart(c, kb.x + kb.w / 2 - 14, kb.y + 48, 24, true); E.outlined(c, '-1', kb.x + kb.w / 2 + 14, kb.y + 45, 17, '#ffa8a8');
           c.globalAlpha = 1;
           if (big) E.outlined(c, T({ ja: '細くなった！やり直す？', en: 'Too thin? Undo?' }), kb.x + kb.w / 2 - 20, kb.y + 76, 12, '#a5d8ff');
-          if (s.undo && s.lives <= 1 && !s.done) E.outlined(c, T({ ja: '♥が1つの時は使えない', en: 'Needs 2+ hearts' }), kb.x + kb.w / 2 - 20, kb.y + 76, 11, 'rgba(255,255,255,.6)');
+          if (s.undo && s.lives <= 1 && !s.done) E.outlined(c, T({ ja: '♥が1つの時は使えない', en: 'Needs 2+ hearts' }), kb.x + kb.w / 2 - 20, kb.y + 76, 11, '#e8eef3');
         }
         if (s.perfectRun > 1) E.outlined(c, 'PERFECT ×' + (1 + Math.min(10, s.perfectRun - 1) * 0.5).toFixed(1), E.W / 2, E.HUD_H + 86, 16, '#ffe066');
         if (s.tower.length === 1 && s.cur && E.state === 'play') E.outlined(c, T({ ja: '画面のどこでもタップで落とす', en: 'Tap anywhere to drop' }), E.W / 2, E.HUD_H + 120, 16, '#fff');
