@@ -1,6 +1,7 @@
-# 新作5本の遊び比べページを作る：python3 make_pages.py 出力先 写真の場所
-import os,sys,shutil
-OUT,SHOT=sys.argv[1:3]; HERE=os.path.dirname(os.path.abspath(__file__))
+# 新作5本の遊び比べページを作る：python3 make_pages.py 出力先 写真の場所 [public 版番号]
+# public を付けると普通に公開する用（検索に出さない・画面を広く使う・読みこみに版番号）
+import os,re,sys,shutil
+OUT,SHOT=sys.argv[1:3]; PUB=sys.argv[3:4]==['public']; VER=sys.argv[4] if PUB else ''; HERE=os.path.dirname(os.path.abspath(__file__))
 G=[
 ("fort","砦くずし","外から落とした火や雷が、砦の中の火薬までつながると、丸ごと崩れ落ちる。",["木は燃え、油は流れ、雷は鉄と水を伝う","砦5つは毎回ちがう形。1手で崩すと大きく加点","勝つたびに、道具か強化を1つ選ぶ"],"#f3a65a","#3a1c08","#c8401f"),
 ("loot","地下の拾い屋","落ちた武器で強くなる。縄で帰れば全部もうけ、倒れたら全部なくす。",["武器は7種類。攻撃のしかたが全部ちがう","階段ごとに、宝・呪い・泉・鍛冶場から行き先を選ぶ","持ち帰った品は蔵に残り、次の回に持って行ける"],"#2a2230","#ffe9c0","#ff7a2f"),
@@ -40,13 +41,27 @@ canvas{{display:block;touch-action:none;user-select:none;-webkit-user-select:non
 </body>
 </html>
 """
-for g in G: open(f"{OUT}/{g[0]}.html","w").write(game(g[0],g[1]))
+def put(f,t):
+    if PUB:
+        t=re.sub(r'<meta name="claude:search"[^>]*>','<meta name="robots" content="noindex, nofollow">',t)
+        t=re.sub(r'(src="js/[a-z]+\.js)"',rf'\1?v={VER}"',t)
+        # 上の帯を細くし、横長の画面では帯を左右のすみに浮かせて、ゲームを上下いっぱいに出す
+        t=t.replace("</style>\n</head>\n<body>\n<header><a","""header{padding:0 6px;font-size:13px}header a,header button{height:28px;line-height:28px;border-radius:0 0 8px 8px}
+@media(min-aspect-ratio:1/1){header{position:fixed;inset:0 0 auto 0;padding:8px;pointer-events:none;justify-content:space-between}header span{display:none}header a,header button{pointer-events:auto;height:40px;line-height:40px;border-radius:10px}}
+</style>
+</head>
+<body>
+<header><a""")
+        t=t.replace("</body>","""<script>(function(){var m=document.querySelector('main');if(m&&document.getElementById('cv')&&window.ResizeObserver)new ResizeObserver(function(){window.dispatchEvent(new Event('resize'))}).observe(m)})()</script>
+</body>""") if 'id="cv"' in t else t
+    open(f"{OUT}/{f}","w").write(t)
+for g in G: put(f"{g[0]}.html",game(g[0],g[1]))
 sec="".join(f"""<section id="{s}" style="--b:{b};--f:{f};--a:{a}"><div class="in">
 <div class="pics"><img src="img/{s}-1.jpg" width="420" height="720" alt="{n}の遊んでいる画面"><img src="img/{s}-2.jpg" width="420" height="720" alt="{n}のもう1つの場面"></div>
 <div class="tx"><h2><b>{i}</b>{n}</h2><p class="pitch">{p}</p><ul>{''.join(f'<li>{x}</li>' for x in pts)}</ul><a class="play" href="{s}.html">{n}を遊ぶ</a></div>
 </div></section>
 """ for i,(s,n,p,pts,b,f,a) in enumerate(G,1))
-open(f"{OUT}/index.html","w").write(f"""<!DOCTYPE html>
+put("index.html",f"""<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
