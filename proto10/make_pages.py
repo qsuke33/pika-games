@@ -58,15 +58,16 @@ nav{{display:flex;align-items:center;gap:6px;padding:4px 6px;background:#1c7fa6;
 nav button{{font:inherit;font-weight:800;font-size:14px;min-height:40px;min-width:44px;padding:0 12px;border:0;border-radius:10px;background:#fff;color:#16506a;cursor:pointer}}nav button:focus-visible{{outline:3px solid #ff8a3d}}
 iframe{{flex:1;width:100%;min-height:0;border:0;display:block;background:#dfe8ee}}
 </style></head><body>
-<div id="list"><header><div><h1>新作ゲーム試作10本</h1><p>どれも1面だけ遊べます。画面をタップすると始まります。</p></div></header>
+<div id="list"><header><div><h1>新作ゲーム試作10本</h1><p>どれも1面だけ遊べます。写真をタップすると始まります。</p></div></header>
 <main><ul>{cards}</ul></main></div>
 <div id="play" hidden><nav><button id="back" type="button">一覧</button><b id="nm"></b><button id="pv" type="button" aria-label="前のゲーム">◀</button><button id="nx" type="button" aria-label="次のゲーム">▶</button></nav><iframe id="f" title="ゲーム"></iframe></div>
 <script>
 {{const G={data};const $=i=>document.getElementById(i);let cur=-1,y=0;
-function show(){{const k=G.findIndex(g=>'#'+g.s===location.hash);if(k===cur)return;if(cur<0)y=scrollY;cur=k;$('play').hidden=k<0;$('list').hidden=k>=0;if(k<0){{$('f').removeAttribute('src');$('f').src='about:blank';scrollTo(0,y);return}}$('nm').textContent=(k+1)+'. '+G[k].n;$('f').src=G[k].s+'.html'}}
-function go(k){{location.hash=G[(k+G.length)%G.length].s}}
+function show(){{open1(G.findIndex(g=>'#'+g.s===location.hash))}}
+function open1(k){{if(k===cur)return;if(cur<0)y=scrollY;cur=k;$('play').hidden=k<0;$('list').hidden=k>=0;if(k<0){{$('f').removeAttribute('src');$('f').src='about:blank';scrollTo(0,y);return}}$('nm').textContent=(k+1)+'. '+G[k].n;$('f').src=G[k].s+'.html'}}
+function go(k){{k=(k+G.length)%G.length;open1(k);try{{location.hash=G[k].s}}catch(e){{}}}}
 document.querySelectorAll('.c').forEach((a,i)=>a.addEventListener('click',e=>{{e.preventDefault();go(i)}}));
-$('back').onclick=()=>{{location.hash='list'}};$('pv').onclick=()=>go(cur-1);$('nx').onclick=()=>go(cur+1);addEventListener('hashchange',show);show();}}
+$('back').onclick=()=>{{open1(-1);try{{location.hash='list'}}catch(e){{}}}};$('pv').onclick=()=>go(cur-1);$('nx').onclick=()=>go(cur+1);addEventListener('hashchange',show);show();}}
 </script></body></html>
 """)
 print("ok")
