@@ -16,7 +16,7 @@
     for (var y = 0; y < cv.height; y++) for (var x = 0; x < cv.width; x++) { var p = fn(x / q, y / q); d[i++] = p[0]; d[i++] = p[1]; d[i++] = p[2]; d[i++] = p[3] === undefined ? 255 : p[3]; }
     c.putImageData(im, 0, 0); cv.lw = w; cv.lh = h; return cv;
   };
-  A.hex = function (h) { var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  A.hex = function (h) { if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   A.mix = function (a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
   A.mul = function (a, k) { return [a[0] * k, a[1] * k, a[2] * k]; };
   A.css = function (a, o) { return 'rgba(' + Math.round(a[0]) + ',' + Math.round(a[1]) + ',' + Math.round(a[2]) + ',' + (o === undefined ? 1 : o) + ')'; };
