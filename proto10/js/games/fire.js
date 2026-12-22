@@ -1,0 +1,84 @@
+/* 森の消防隊（試作・1面）
+   1ターンに2回、木を切るか、飛行艇で水をまく。水は「今の風向きにそって3マス」に落ち、ぬれた木は燃えない。
+   風の予報を先読みして、ぬれた森と切り開いた帯で火を止める。火の広がりに乱数はない。 */
+(function () {
+  'use strict';
+  var C = 10, R = 13, TS = 41, OX = 5, OY = 74, AP = 2, WATER = 3;
+  var MAP = ['TTTTTTTTTT', 'ffTTTTTTTT', 'TTTgTTTHTT', 'TfTTTTTTTT', 'TTTTTTTTTw', 'fTTTTTwwww', 'TgTgTTTTTT', 'gTTTTTTTTT', 'TTTHTTTTTT', 'rrrTTrTTTT', 'TTgTTrTTHT', 'TTTTTrTTTT', 'TgTTTrTTTT'], WIND = 'RRRDDDDRRDDLLLLDDDD', DV = { R: [1, 0], L: [-1, 0], D: [0, 1], U: [0, -1] };
+  var S, ground, SP = {}, tool = 'cut', B = { cut: { x: 8, y: 614, w: 100, h: 46 }, wat: { x: 113, y: 614, w: 112, h: 46 }, undo: { x: 230, y: 614, w: 60, h: 46 }, next: { x: 295, y: 614, w: 117, h: 46 } };
+  // b: 0=まだ 1=燃えはじめ 2=よく燃えている 3=燃えあと 4=消した 5=ぬれている
+  function can(c, r) { return c >= 0 && r >= 0 && c < C && r < R && S.b[r][c] === 0 && 'TgH'.indexOf(S.g[r][c]) >= 0; }
+  function wdir(t) { return DV[WIND[t % WIND.length]]; }
+  function burning() { return S.b.some(function (q) { return q.some(function (b) { return b === 1 || b === 2; }); }); }
+  function trees() { var n = 0; for (var r = 0; r < R; r++) for (var c = 0; c < C; c++) if (S.g[r][c] === 'T' && (S.b[r][c] === 0 || S.b[r][c] === 5)) n++; return n; }
+  function targets(c, r) { var d = wdir(S.t), o = []; for (var i = -1; i <= 1; i++) { var x = c + d[0] * i, y = r + d[1] * i; if (x >= 0 && y >= 0 && x < C && y < R) o.push([x, y]); } return o; }
+  function snap() { return { g: S.g.map(function (q) { return q.slice(); }), b: S.b.map(function (q) { return q.slice(); }), w: S.water, a: S.ap }; }
+  function act(c, r) {
+    if (S.ap <= 0) { E.say({ ja: 'この番の行動は終わり。「次へ」で風がふく', en: 'No actions left. Press Next.' }); E.sfx(180, 0.12, 'square', 0.04); return; }
+    var sv = snap(); if (tool === 'cut') { if (!can(c, r) || S.g[r][c] === 'H') { E.say(S.b[r][c] === 1 || S.b[r][c] === 2 ? { ja: '燃えている木は切れない。水を使おう', en: 'You can’t cut a burning tree. Use water.' } : { ja: '切れるのは木か草だけ', en: 'You can only cut trees or grass' }, 1.8); return; } S.g[r][c] = 'x'; S.fall.push({ c: c, r: r, t: 0 }); E.noise(0.18, 0.2, 1400); E.sfx(150, 0.15, 'triangle', 0.09, 0.6, 0.12); }
+    else { if (S.water <= 0) { E.say({ ja: '水はもうない', en: 'No water left' }); return; } var n = 0, q = targets(c, r); q.forEach(function (p) { var b = S.b[p[1]][p[0]]; if (b === 1 || b === 2) { S.b[p[1]][p[0]] = 4; n++; E.puff(px(p[0]), py(p[1]) - 8, '#fff', 7, 12, 40, 10); } else if (b === 0 && 'TgH'.indexOf(S.g[p[1]][p[0]]) >= 0) { S.b[p[1]][p[0]] = 5; n++; } }); if (!n) { E.say({ ja: 'そこにまいても効果がない', en: 'Water does nothing there' }, 1.6); return; } S.water--; S.plane = { t: 0, d: wdir(S.t), x: px(c), y: py(r) }; E.noise(0.7, 0.2, 2600); q.forEach(function (p) { E.burst(px(p[0]), py(p[1]) - 6, '#8fd3f4', 10, 130, 3); }); }
+    S.ap--; S.hist.push(sv);
+  }
+  function px(c) { return OX + (c + 0.5) * TS; } function py(r) { return OY + (r + 0.5) * TS + 8; }
+  function spread() {
+    var d = wdir(S.t), nw = [], r, c, lost = null; for (r = 0; r < R; r++) for (c = 0; c < C; c++) { var b = S.b[r][c]; if (b !== 1 && b !== 2) continue; if (can(c + d[0], r + d[1])) nw.push([c + d[0], r + d[1], c, r]); if (b === 2) { if (can(c + d[1], r + d[0])) nw.push([c + d[1], r + d[0], c, r]); if (can(c - d[1], r - d[0])) nw.push([c - d[1], r - d[0], c, r]); } }
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++) if (S.b[r][c] === 1) S.b[r][c] = S.g[r][c] === 'g' ? 3 : 2; else if (S.b[r][c] === 2) S.b[r][c] = 3;
+    nw.forEach(function (q) { S.b[q[1]][q[0]] = 1; S.spark.push({ x0: px(q[2]), y0: py(q[3]), x1: px(q[0]), y1: py(q[1]), t: 0 }); if (S.g[q[1]][q[0]] === 'H') lost = q; }); S.t++; S.ap = AP; S.hist = []; S.wt = 0.9; E.noise(0.8, 0.14, 800); if (nw.length) E.sfx(140, 0.5, 'sawtooth', 0.03, 1.4);
+    if (lost) { E.shake(8); E.lose({ ja: '山小屋に火がうつってしまった。', en: 'A cabin caught fire.' }, 1.8); return; }
+    if (!burning()) { var k = Math.round(trees() / S.total * 100); E.win({ stars: k >= 70 ? 3 : k >= 57 ? 2 : 1, wait: 2, lines: [{ ja: S.t + 'ターンで鎮火。残った森は' + k + '%。', en: 'Fire out in ' + S.t + ' turns. Forest saved: ' + k + '%.' }, { ja: '70%以上残すと星3つ。', en: 'Save 70% or more for 3 stars.' }] }); }
+  }
+  E.run({
+    id: 'fire', accent: '#d1432b', name: { ja: '森の消防隊', en: 'Forest Crew' }, msgY: 574,
+    goal: { ja: '山小屋3つを守って火を消す', en: 'Save 3 cabins, stop the fire' },
+    goalLong: { ja: '風の予報を読んで火の行き先に先回りし、山小屋3つと森を守ろう。', en: 'Read the wind forecast, get ahead of the fire and save three cabins and the forest.' },
+    howto: [
+      { ja: '火は<b>風下へ1マスずつ</b>進む。大きな火は左右にも広がる。風上へは行かない。', en: 'Fire moves <b>one square downwind</b> each turn. Big flames also spread sideways, never upwind.' },
+      { ja: '1ターンに<b>2回</b>行動できる。<b>木を切る</b>と、そこは燃えない空き地になる。', en: 'You get <b>two actions</b> a turn. <b>Cutting</b> makes a gap that can’t burn.' },
+      { ja: '<b>水は3回だけ</b>。今の風向きにそって3マスにまかれ、火は消え、木はぬれて燃えなくなる。', en: '<b>Water, 3 times only</b>, covers three squares along the current wind. It puts out fire and soaks trees so they won’t burn.' }],
+    tips: [
+      { ja: '下に4ターン先までの風が出ている。風が変わる前に、次の風下をふさいでおこう。', en: 'The next four winds are shown below. Block the next downwind side before the wind turns.' },
+      { ja: '水は風と同じ向きに細長く落ちる。下向きの風のときにまけば、横から来る火へのたての壁になる。', en: 'Water falls in a line along the wind. Drop it in a downward wind to build a wall against sideways fire.' },
+      { ja: '川・道・草地につながるように切ると、少ない回数で火を囲める。', en: 'Join your cuts to rivers, roads and grass to box the fire in with fewer actions.' }],
+    setup: function () {
+      function t(r, c) { return r < 0 || c < 0 || r >= R || c >= C ? null : MAP[r][c]; }
+      var L = A.pixels(420, 550, function (x, y) { var n = A.fbm(x * 0.04, y * 0.04, 3), a = (A.fbm(x * 0.06, y * 0.06, 9) - 0.5) * 24, b = (A.fbm(x * 0.06, y * 0.06, 14) - 0.5) * 24, c = Math.floor((x - OX + a) / TS), r = Math.floor((y - 4 + b) / TS), q = t(E.clamp(r, 0, R - 1), E.clamp(c, 0, C - 1)), g = A.mix([112, 148, 70], [150, 178, 92], n), f = 0.92 + A.noise(x * 0.7, y * 0.7, 2) * 0.16; if (q === 'w') { var e = 0; [[8, 0], [-8, 0], [0, 8], [0, -8]].forEach(function (d) { if (t(E.clamp(Math.floor((y - 4 + b + d[1]) / TS), 0, R - 1), E.clamp(Math.floor((x - OX + a + d[0]) / TS), 0, C - 1)) !== 'w') e++; }); g = e ? [206, 196, 150] : A.mix([66, 150, 196], [112, 190, 220], A.fbm(x * 0.03, y * 0.12, 5)); } else if (q === 'g') g = A.mix([186, 196, 104], [206, 210, 128], n); return A.mul(g, f); }, 1.3);
+      ground = A.layer(420, 720, function (c) { c.fillStyle = '#31492f'; c.fillRect(0, 0, 420, 720); c.drawImage(L, 0, OY - 4, 420, 550); c.lineCap = 'round'; c.lineJoin = 'round'; [['#a08a62', 19], ['#d8c69a', 15]].forEach(function (s) { c.strokeStyle = s[0]; c.lineWidth = s[1]; for (var r = 0; r < R; r++) for (var q = 0; q < C; q++) if (MAP[r][q] === 'r') { c.beginPath(); c.moveTo(px(q), py(r) - 8); if (t(r, q + 1) === 'r') c.lineTo(px(q + 1), py(r) - 8); c.moveTo(px(q), py(r) - 8); if (t(r + 1, q) === 'r') c.lineTo(px(q), py(r + 1) - 8); c.lineTo(px(q), py(r) - 8); c.stroke(); } }); c.fillStyle = 'rgba(90,110,40,.5)'; var rn = A.rng(3); for (var r = 0; r < R; r++) for (var q = 0; q < C; q++) if (MAP[r][q] === 'g') for (var i = 0; i < 16; i++) { var x = px(q) - 17 + rn() * 34, y = py(r) - 24 + rn() * 32; c.fillRect(x, y, 1.2, 5); } }, 2);
+      function sp(w, h, f) { return A.layer(w, h, f, 2.6); }
+      SP.tree = [0, 1, 2, 3, 4, 5].map(function (i) { return sp(56, 60, function (c) { A.tree(c, 28, 53, i < 3 ? 47 : 43, i < 3 ? 'pine' : 'round', i * 7 + 3, i < 3 ? [[46, 112, 66], [54, 122, 60], [40, 102, 70]][i] : [[84, 142, 54], [104, 152, 58], [74, 132, 62]][i - 3]); }); });
+      SP.wet = [0, 1, 2, 3, 4, 5].map(function (i) { return sp(56, 60, function (c) { A.tree(c, 28, 53, i < 3 ? 47 : 43, i < 3 ? 'pine' : 'round', i * 7 + 3, i < 3 ? [36, 110, 122] : [58, 138, 140]); c.fillStyle = 'rgba(210,244,255,.95)'; [[18, 24], [35, 20], [26, 36], [38, 38], [15, 41]].forEach(function (q) { c.beginPath(); c.arc(q[0], q[1], 2, 0, 6.283); c.fill(); }); }); });
+      SP.stump = sp(40, 30, function (c) { A.shadow(c, 21, 20, 11, 4, 0.25); c.fillStyle = '#7a5632'; c.fillRect(13, 11, 14, 9); c.fillStyle = '#e6c793'; c.beginPath(); c.ellipse(20, 11, 7, 3.6, 0, 0, 6.283); c.fill(); c.strokeStyle = '#a87b46'; c.lineWidth = 0.9; c.beginPath(); c.ellipse(20, 11, 4, 2, 0, 0, 6.283); c.stroke(); c.fillStyle = '#9a7040'; c.fillRect(3, 21, 14, 4); c.fillRect(24, 23, 12, 3.6); });
+      SP.ash = sp(46, 56, function (c) { c.fillStyle = 'rgba(40,34,30,.62)'; c.beginPath(); c.ellipse(23, 46, 19, 8, 0, 0, 6.283); c.fill(); c.strokeStyle = '#2b2522'; c.lineWidth = 3.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(23, 47); c.lineTo(22, 20); c.stroke(); c.lineWidth = 2; c.beginPath(); c.moveTo(22, 34); c.lineTo(32, 26); c.moveTo(22, 29); c.lineTo(13, 22); c.stroke(); });
+      SP.house = sp(56, 60, function (c) { A.house(c, 28, 50, 40, '#b5442e', '#c99a63'); }); SP.houseW = sp(56, 60, function (c) { A.house(c, 28, 50, 40, '#3f7f95', '#b5a58c'); });
+    },
+    init: function () { S = this._ = { g: MAP.map(function (q) { return q.replace(/f/g, 'T').split(''); }), b: MAP.map(function (q) { return q.split('').map(function (z) { return z === 'f' ? 1 : 0; }); }), t: 0, ap: AP, water: WATER, hist: [], fall: [], spark: [], plane: null, wt: 0, aim: null }; S.total = trees() ; this.dbg = { act: function (k, c, r) { tool = k; act(c, r); }, px: px, py: py, B: B, burning: burning }; tool = 'cut'; },
+    hud: function (c) { var i; E.label(c, { ja: S.t + 1 + 'ターン目', en: 'Turn ' + (S.t + 1) }, 12, 48, 12.5, '#33475a', 'left'); E.label(c, { ja: '残った森 ' + Math.round(trees() / S.total * 100) + '%', en: 'Forest ' + Math.round(trees() / S.total * 100) + '%' }, 92, 48, 12.5, '#2f7a45', 'left'); E.label(c, { ja: '行動', en: 'Actions' }, 208, 48, 12.5, '#33475a', 'left'); for (i = 0; i < AP; i++) { c.fillStyle = i < S.ap ? '#e8962a' : 'rgba(30,45,60,.18)'; c.beginPath(); c.arc(E.lang === 'ja' ? 246 + i * 17 : 262 + i * 15, 48, 6.5, 0, 6.283); c.fill(); } },
+    update: function (dt) { anim(dt); }, after: function (dt) { anim(dt); },
+    onDown: function (x, y) {
+      if (E.hit(B.cut, x, y)) { tool = 'cut'; E.sfx(500, 0.06, 'triangle', 0.05); return; } if (E.hit(B.wat, x, y)) { tool = 'wat'; E.sfx(640, 0.06, 'triangle', 0.05); return; }
+      if (E.hit(B.undo, x, y)) { var h = S.hist.pop(); if (h) { S.g = h.g; S.b = h.b; S.water = h.w; S.ap = h.a; S.fall = []; E.sfx(360, 0.1, 'triangle', 0.05); } return; }
+      if (E.hit(B.next, x, y)) { if (S.wt <= 0) spread(); return; } this.onMove(x, y, E, true, true);
+    },
+    onMove: function (x, y, E, dn, first) { if (!dn || !first && !S.aim) return; var c = Math.floor((x - OX) / TS), r = Math.floor((y - OY) / TS); S.aim = c >= 0 && r >= 0 && c < C && r < R ? [c, r] : first ? null : S.aim; if (y > 610) S.aim = null; },
+    onUp: function () { if (S.aim) act(S.aim[0], S.aim[1]); S.aim = null; },
+    draw: function (c) {
+      A.put(c, ground, 0, 0); var r, q, d = wdir(S.t), i;
+      if (S.aim) { var ts = tool === 'wat' ? targets(S.aim[0], S.aim[1]) : [S.aim]; ts.forEach(function (p) { c.fillStyle = tool === 'wat' ? 'rgba(90,190,240,.55)' : 'rgba(255,210,90,.6)'; E.rr(c, OX + p[0] * TS + 1.5, OY + p[1] * TS + 1.5, TS - 3, TS - 3, 8); c.fill(); }); }
+      for (r = 0; r < R; r++) { for (q = 0; q < C; q++) { var g = S.g[r][q], b = S.b[r][q], x = px(q), y = py(r), n = (q * 7 + r * 5 + q * r) % 6; if (b === 5 || b === 4) { c.fillStyle = 'rgba(70,160,205,.4)'; c.beginPath(); c.ellipse(x, y + 1, 19, 11, 0, 0, 6.283); c.fill(); }
+        if (g === 'x') A.put(c, SP.stump, x - 20, y - 17); else if (g === 'T') { if (b === 3 || b === 4) A.put(c, SP.ash, x - 23, y - 45); else { var sw = Math.sin(E.t * 1.6 + q + r * 0.7) * 0.016 + d[0] * 0.02; c.save(); c.translate(x, y + 2); c.transform(1, 0, -sw, 1, 0, 0); A.put(c, b === 5 ? SP.wet[n] : SP.tree[n], -28, -51); c.restore(); } } else if (g === 'H') A.put(c, b === 5 ? SP.houseW : SP.house, x - 28, y - 44); else if (g === 'g' && b === 3) { c.fillStyle = 'rgba(50,42,34,.6)'; c.beginPath(); c.ellipse(x, y - 6, 18, 14, 0, 0, 6.283); c.fill(); }
+        if (b === 1 || b === 2) flame(c, x, y + 1, b === 2 ? 44 : 27, d, q * 3 + r); }
+        S.fall.forEach(function (f) { if (f.r !== r) return; c.save(); c.globalAlpha = 1 - f.t; c.translate(px(f.c), py(f.r) + 2); c.rotate(f.t * f.t * 1.5); A.put(c, SP.tree[(f.c * 7 + f.r * 5 + f.c * f.r) % 6], -28, -51); c.restore(); }); }
+      S.spark.forEach(function (p) { var k = Math.min(1, p.t / 0.5), x = E.lerp(p.x0, p.x1, k), y = E.lerp(p.y0, p.y1, k) - Math.sin(k * 3.14) * 18 - 12; c.fillStyle = '#ffb347'; c.beginPath(); c.arc(x, y, 5 * (1 - k * 0.4), 0, 6.283); c.fill(); c.fillStyle = '#fff2b8'; c.beginPath(); c.arc(x, y, 2.4, 0, 6.283); c.fill(); });
+      // 風の筋
+      c.strokeStyle = 'rgba(255,255,255,' + (S.wt > 0 ? 0.8 : 0.3) + ')'; c.lineWidth = 2; c.lineCap = 'round'; var sp = S.wt > 0 ? 340 : 60; S.wp = (S.wp || 0) + sp * 0.016; for (i = 0; i < 9; i++) { var L = 26, u = ((i * 137 + S.wp) % 520) - 40, v = (i * 71 + 30) % 500, X = d[0] ? (d[0] > 0 ? u : 420 - u) : v * 0.82 + 5, Y = d[1] ? OY + u : OY + v; if (Y < OY || Y > 604) continue; c.beginPath(); c.moveTo(X, Y); c.lineTo(X - d[0] * L, Y - d[1] * L); c.stroke(); }
+      if (S.plane) { var k = S.plane.t / 1.1, e = S.plane.d, x0 = S.plane.x + e[0] * (k - 0.42) * 640, y0 = S.plane.y - 40 + e[1] * (k - 0.42) * 760; c.save(); c.globalAlpha = 0.25; c.fillStyle = '#000'; c.beginPath(); c.ellipse(x0 + 12, y0 + 46, 20, 8, 0, 0, 6.283); c.fill(); c.globalAlpha = 1; c.translate(x0, y0); c.rotate(Math.atan2(e[1], e[0])); plane(c); c.restore(); }
+      // 下の帯：道具・予報・次へ
+      c.fillStyle = 'rgba(30,46,38,.96)'; c.fillRect(0, 607, 420, 113);
+      E.button(c, B.cut, { ja: '木を切る', en: 'Cut' }, { color: tool === 'cut' ? '#c9822b' : '#5d6f66', size: 15 }); E.button(c, B.wat, { ja: '飛行艇の水', en: 'Water' }, { color: tool === 'wat' ? '#2f8fd6' : '#5d6f66', size: 14, sub: { ja: 'あと' + S.water + '回', en: S.water + ' left' }, off: S.water <= 0 }); E.button(c, B.undo, { ja: 'もどす', en: 'Undo' }, { color: '#5d6f66', size: 13, off: !S.hist.length }); E.button(c, B.next, { ja: '次へ ▶', en: 'Next ▶' }, { color: '#d1432b', size: 17, on: S.wt > 0 });
+      var bb = B[tool]; c.strokeStyle = '#fff'; c.lineWidth = 2.6; E.rr(c, bb.x - 2, bb.y - 2, bb.w + 4, bb.h + 8, 14); c.stroke();
+      E.label(c, { ja: '風の予報', en: 'Wind' }, 12, 693, 13, '#dfeae0', 'left', 700); for (i = 0; i < 5; i++) { var w = wdir(S.t + i), wx = i ? 130 + i * 58 : 118, wy = 692, now = i === 0; c.fillStyle = now ? '#fff' : 'rgba(255,255,255,.18)'; E.rr(c, wx - (now ? 34 : 24), wy - 21, now ? 68 : 48, 42, 11); c.fill(); E.label(c, now ? { ja: '今', en: 'now' } : { ja: i + 'つ先', en: '+' + i }, wx, wy - 12, 10.5, now ? '#1f3a2a' : '#dfeae0', 'center', 700); c.save(); c.translate(wx, wy + 6); c.rotate(Math.atan2(w[1], w[0])); c.strokeStyle = c.fillStyle = now ? '#d1432b' : '#fff'; c.lineWidth = 4; c.lineCap = 'butt'; c.beginPath(); c.moveTo(-11, 0); c.lineTo(4, 0); c.stroke(); c.beginPath(); c.moveTo(12, 0); c.lineTo(2, -7); c.lineTo(2, 7); c.fill(); c.restore(); }
+    }
+  });
+  function anim(dt) { S.wt = Math.max(0, S.wt - dt); S.spark = S.spark.filter(function (p) { p.t += dt; return p.t < 0.5; }); S.fall = S.fall.filter(function (p) { p.t += dt * 2.2; return p.t < 1; }); if (S.plane) { S.plane.t += dt; if (S.plane.t > 1.1) S.plane = null; } S.sm = (S.sm || 0) - dt; if (S.sm <= 0) { S.sm = 0.16; var d = wdir(S.t), L = []; for (var r = 0; r < R; r++) for (var c = 0; c < C; c++) if (S.b[r][c] === 2 || S.b[r][c] === 1) L.push([c, r]); if (L.length) { var q = E.pick(L); E.puff(px(q[0]), py(q[1]) - 34, '#6b6460', 1, 10, 34); var p = E.parts[E.parts.length - 1]; p.vx += d[0] * 60; p.vy += d[1] * 30; } } }
+  function flame(c, x, y, s, d, n) { for (var i = 0; i < 3; i++) { var k = 1 - i * 0.29, w = Math.sin(E.t * 8 + n + i * 1.7) * s * 0.08 + d[0] * s * 0.22; c.fillStyle = ['rgba(222,62,32,.93)', 'rgba(255,146,42,.96)', '#ffe48a'][i]; c.beginPath(); c.moveTo(x - s * 0.36 * k, y); c.bezierCurveTo(x - s * 0.5 * k, y - s * 0.5 * k, x - s * 0.1 * k + w * 0.4, y - s * 0.5 * k, x + w, y - s * 1.12 * k); c.bezierCurveTo(x + s * 0.14 * k + w * 0.6, y - s * 0.6 * k, x + s * 0.5 * k, y - s * 0.4 * k, x + s * 0.36 * k, y); c.fill(); } }
+  function plane(c) { c.fillStyle = '#c9431f'; c.fillRect(-7, -31, 13, 62); c.fillStyle = '#f2b134'; c.fillRect(-7, -31, 13, 7); c.fillRect(-7, 24, 13, 7); c.fillStyle = '#f2b134'; c.beginPath(); c.ellipse(0, 0, 27, 6.5, 0, 0, 6.283); c.fill(); c.fillStyle = '#c9431f'; c.beginPath(); c.moveTo(-24, -11); c.lineTo(-17, -11); c.lineTo(-15, 11); c.lineTo(-24, 11); c.fill(); c.fillStyle = '#34566e'; c.beginPath(); c.ellipse(13, 0, 6, 4, 0, 0, 6.283); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; [-15, 15].forEach(function (y) { c.beginPath(); c.ellipse(9, y, 2, 10, 0, 0, 6.283); c.fill(); }); }
+})();
