@@ -1,0 +1,70 @@
+/* 使う物のはたらき：薬・巻物・杖・壺・投げる。 */
+(function () {
+  'use strict';
+  var D = window.D, S = K.S, T = D.T, X = D.X;
+  function R() { return D.R; }
+  function learn(it) { var was = D.known(it); D.know(it.i); if (!was) K.num(D.R.h.x, D.R.h.y - 74, L('正体は「', 'It was: ') + D.CI[it.i].n + L('」！', '!'), '#ffe08a', 17, 1.9); return was; }
+  function foesSeen() { return D.R.en.filter(function (e) { return !e.dead && !e.hid && D.isLit(e.x, e.y) && K.dist(e, D.R.h) < 520; }); }
+  function fire(x, y, r, l, d) { D.R.zn.push({ k: 'fire', own: 1, x: x, y: y, r: r, l: l, d: d }); }
+  function cone(a) { var h = D.R.h, sp = D.sp(), i; S.fire(); S.boom(0.5); K.shake(5); for (i = 0; i < 26; i++) { var q = a + K.rnd(-0.5, 0.5); K.puff(h.x + Math.cos(q) * K.rnd(20, 150), h.y - 10 + Math.sin(q) * K.rnd(20, 150), K.pick(['rgba(255,120,30,.85)', 'rgba(255,190,60,.85)', 'rgba(230,70,30,.8)']), 1, 50, 12, 0.45); } D.foes(h.x, h.y, 165, function (e) { if (Math.abs(K.angd(a, Math.atan2(e.y - h.y, e.x - h.x))) < 0.62 && D.los(h.x, h.y, e.x, e.y)) { D.hurt(e, sp * 2.3, a, 120, { sub: 1, sk: 1 }); e.brn = 2.4; e.brd = Math.max(e.brd || 0, sp * 0.15); } }); D.smashAt(h.x + Math.cos(a) * 80, h.y + Math.sin(a) * 80, 60); }
+
+  /* 使う。戻り値：true 使った / 'pick' 品物を選ぶ必要がある / false 使えない */
+  D.use = function (it) {
+    var r = D.R, h = r.h, P = D.P, C = D.CI[it.i], i = it.i, e, was; if (!r || h.dead) return false;
+    if (C.k === 'jar') return 'pick'; if (i === 'copy' && D.known(it)) return 'pick';
+    if (C.k === 'wand') { if (it.n <= 0) return false; if (i !== 'mole' && i !== 'crow') { e = D.near(h.x, h.y, 340); if (!e) { D.say(L('近くに敵がいない', 'No foe nearby'), '#e8dfe9'); S.bad(); return false; } } it.n--; learn(it); wand(i, e); if (it.n <= 0) { D.take(it); D.say(D.CI[i].n + L('は、くだけ散った', ' crumbles away'), '#b9aebf'); } D.dirty = 1; return true; }
+    D.take(it); was = learn(it); if (C.k === 'potion') { S.gem(); K.sparks(h.x, h.y - 16, D.lookOf(i)[2], 14, 180); drink(i); if (P.L.gulp && i !== 'heal' && i !== 'vigor') D.heal(h.mx * 0.3); }
+    else { S.rare(1); K.ring(h.x, h.y - 14, '#fff2b0', 70, 6, 0.4); if (i === 'copy') { var o = D.S.bag.filter(function (q) { return q.k === 'c'; }); if (o.length && D.S.bag.length < D.BAG) { var c = K.pick(o); D.give(clone(c)); D.say(D.name(c) + L('が2つになった！', ' was duplicated!'), '#ffd84a'); } } else read(i); } D.dirty = 1; return true;
+  };
+  function clone(it) { var c = JSON.parse(JSON.stringify(it)); c.id = D.newId(); if (c.c) c.c = []; return c; }
+  D.copyIt = function (scroll, it) { if (!it || it.k !== 'c' || it === scroll) return false; D.take(scroll); D.give(clone(it)); S.rare(2); D.dirty = 1; D.say(D.name(it) + L('が2つになった！', ' was duplicated!'), '#ffd84a'); return true; };
+  function drink(i) {
+    var r = D.R, h = r.h, P = D.P; if (i === 'heal') D.heal((25 + h.mx * 0.4) * P.pot); if (i === 'vigor') { r.vig += Math.round(15 * P.pot); D.calc(); D.heal(h.mx); K.ring(h.x, h.y - 14, '#7bd66a', 90, 9, 0.6); } if (i === 'rage') { r.bf.rage = 30 * P.pot; K.shake(6); D.say(L('力がみなぎる！', 'Power surges!'), '#ff8a5a'); } if (i === 'swift') { r.bf.swift = 25 * P.pot; D.say(L('体が軽い！', 'Light as a swallow!'), '#8fe3c8'); }
+    if (i === 'flame') { for (var n = 0; n < 3; n++) D.later(0.05 + n * 0.42, function () { if (D.R !== r || h.dead) return; var e = D.near(h.x, h.y, 260), a = e ? Math.atan2(e.y - h.y, e.x - h.x) : Math.atan2(h.ld.y, h.ld.x); cone(a); }); }
+    if (i === 'numb') { h.stk = 2; h.inv = 0.6; D.say(L('しびれて動けない…！', 'You cannot move!'), '#ff9a8a'); S.bad(); } if (i === 'drunk') { r.bf.drunk = 8; D.say(L('目が回る〜', 'The room is spinning…'), '#d9b8ff'); S.bad(); } if (i === 'mist') { r.bf.mist = 12 * P.pot; K.puff(h.x, h.y - 10, 'rgba(235,235,245,.85)', 14, 90, 12, 0.7); D.say(L('姿が消えた', 'You fade from sight'), '#dfe8ff'); } if (i === 'lamp') { r.oil = Math.min(100, r.oil + 50 * P.pot); D.say(L('灯りが明るくなった', 'The lamp burns bright'), '#ffd84a'); D.lookKey = ''; }
+  }
+  function read(i) {
+    var r = D.R, h = r.h, n; if (i === 'ident') { n = 0; D.S.bag.forEach(function (q) { if (q.k === 'c') { if (D.know(q.i)) n++; if (q.c) q.c.forEach(function (z) { if (z.k === 'c' && D.know(z.i)) n++; }); } }); D.say(n ? n + L('種類の正体がわかった！', ' kinds identified!') : L('もう全部わかっている', 'You already knew them all'), '#ffd84a'); }
+    if (i === 'map') { D.seeAll(); r.see = 1; D.lookKey = ''; D.say(L('この階の地図が頭に浮かんだ', 'The floor maps itself in your mind'), '#9fe8a8'); } if (i === 'home') { r.leave = 3; D.say(L('光につつまれる… あと3秒', 'Light gathers… 3 seconds'), '#fff2b0', 3); S.tone(392, 3, 'sine', 0.08, 2); }
+    if (i === 'hone') { up(D.S.eq.w); } if (i === 'harden') { var c = ['s', 'h', 'a', 'g', 'b'].map(function (s) { return D.S.eq[s]; }).filter(Boolean); if (c.length) up(K.pick(c)); else D.say(L('防具を何も着けていなかった…', 'You wear no armor…'), '#b9aebf'); }
+    if (i === 'blaze') { var sp = D.sp(); K.flash('#ff7a2a', 0.45); S.boom(1.1); K.shake(10); foesSeen().forEach(function (e) { fire(e.x, e.y, 20, 1.6, sp * 0.15); D.hurt(e, sp * 3, 0, 60, { sub: 1, sk: 1 }); }); } if (i === 'bind') { K.flash('#c9b8ff', 0.4); S.tone(180, 0.8, 'triangle', 0.2, 1.4); foesSeen().forEach(function (e) { D.stun(e, e.el ? 9 : 6); K.ring(e.x, e.y - 10, '#d9c4ff', 30, 4, 0.5); }); }
+    if (i === 'clean') { n = 0; D.S.bag.concat(D.SLOTS.map(function (s) { return D.S.eq[s]; })).forEach(function (q) { if (q && q.tn) { delete q.tn; n++; } }); D.calc(); D.say(n ? L('いわくが消えた！（', 'Flaws removed: ') + n + L('個）', '') : L('いわくつきの品はなかった', 'Nothing was flawed'), '#9fe8ff'); }
+    if (i === 'call') { S.alert(); D.say(L('敵を呼んでしまった！', 'It called foes!'), '#ff8a6a'); for (n = 0; n < 6; n++) { var a = n * 1.047 + 0.3, p = { x: h.x + Math.cos(a) * 118, y: h.y + Math.sin(a) * 118 }; if (D.solidT(D.atP(p.x, p.y)) || !D.los(h.x, h.y, p.x, p.y)) { p.x = h.x + Math.cos(a) * 46; p.y = h.y + Math.sin(a) * 46; } D.push(p, 13, 0); var e = D.spawn(K.weigh(D.FLOORS[r.f - 1].pool), p.x, p.y, { st: 'go' }); e.cal = 1; e.cd = 1; K.puff(p.x, p.y, 'rgba(120,90,160,.8)', 7, 80, 9, 0.5); } }
+    if (i === 'gather') { n = 0; r.drops.forEach(function (d) { if (D.roomAt(d.x, d.y) && (D.roomAt(d.x, d.y).k === 'boss')) return; d.fly = 1; d.no = 0; n++; }); D.say(n ? L('品物が飛んでくる！', 'Everything flies to you!') : L('もう何も落ちていない', 'Nothing left to gather'), '#ffd84a'); }
+  }
+  function up(it) { it.up = Math.min(20, it.up + 1); D.calc(); S.clang(); S.up(); K.sparks(D.R.h.x, D.R.h.y - 20, '#ffd84a', 24, 300); D.say(D.name(it) + L(' になった！', '!'), '#ffd84a'); }
+  function wand(i, e) {
+    var r = D.R, h = r.h, a = e ? Math.atan2(e.y - h.y, e.x - h.x) : Math.atan2(h.ld.y, h.ld.x), sp = D.sp(); S.zap(); if (e) D.fx({ k: 'beam', x: h.x + Math.cos(a) * 14, y: h.y - 14, x2: e.x, y2: e.y - 12, col: '#ffe9a8' }, 0.25);
+    if (i === 'gustw') { D.hurt(e, sp * 0.8, a, 0, { sub: 1, sk: 1 }); if (!e.dead) { e.vx = Math.cos(a) * 900; e.vy = Math.sin(a) * 900; e.kb = 0.6; e.kd = sp * 4; } S.dash(); } if (i === 'swapw') { var x = h.x, y = h.y; h.x = e.x; h.y = e.y; e.x = x; e.y = y; D.push(h, 11, 0); D.push(e, e.r, 0); D.stun(e, 1.2); h.inv = 0.6; K.puff(h.x, h.y - 10, 'rgba(200,170,255,.8)', 8, 80, 9, 0.4); K.puff(x, y - 10, 'rgba(200,170,255,.8)', 8, 80, 9, 0.4); D.lookKey = ''; }
+    if (i === 'mudw') { e.mud = 1; D.wake(e); K.num(e.x, e.y - 44, L('のろのろ…', 'Sluggish…'), '#b9d08a', 15); K.puff(e.x, e.y, 'rgba(130,110,70,.8)', 8, 60, 8, 0.5); } if (i === 'crow') { var p = { x: h.x + Math.cos(a) * 34, y: h.y + Math.sin(a) * 34 }; D.push(p, 12, 0); r.al.push({ k: 'crow', x: p.x, y: p.y, hp: 60 * D.ds(r.f) + sp * 3, l: 16 }); K.puff(p.x, p.y, 'rgba(230,200,120,.8)', 8, 70, 9, 0.4); }
+    if (i === 'twinw') { var hp = e.hp / 2; D.wake(e); e.hp = hp; var n = D.spawn(e.t === 'boss' ? 'bone' : e.t, e.x + 24, e.y, { st: 'go' }); if (e.t !== 'boss') { n.hp = n.mx = hp; e.mx = Math.max(hp, 1); if (e.el) { n.el = e.el; n.sc = e.sc; n.r = e.r; n.nm = e.nm; n.dmg = e.dmg; } } K.num(e.x, e.y - 50, L('ふえた！', 'Doubled!'), '#ff9a8a', 17); } if (i === 'thunw') { D.fx({ k: 'pillar', x: e.x, y: e.y }, 0.3); K.flash('#e8d9ff', 0.3); K.shake(9); S.boom(0.9); D.hurt(e, sp * 5, a, 60, { sub: 1, sk: 1, p: 2 }); D.foes(e.x, e.y, 60, function (q) { if (q !== e) D.hurt(q, sp * 1.8, 0, 40, { sub: 1, sk: 1 }); }); }
+    if (i === 'mole') { var c = D.dig(h.x, h.y, a); D.lookKey = ''; if (c) { S.boom(0.7); K.shake(7); K.chunks(h.x + Math.cos(a) * 40, h.y + Math.sin(a) * 40, ['#8b7d6a', '#b5a58c'], 14, 200, 6, a, 1); } D.say(c ? L('壁に穴があいた！', 'A tunnel opens!') : L('その先に壁はなかった', 'No wall there'), '#e8d29a'); }
+    if (i === 'morph') { if (e.t === 'boss' || e.t === 'keeper') { K.num(e.x, e.y - 60, L('きかない！', 'No effect!'), '#cfd8e2', 16); return; } var ks = Object.keys(D.ET).filter(function (t) { return t !== e.t && t !== 'boss' && t !== 'keeper' && t !== 'mimic'; }), f = e.hp / e.mx, z; e.dead = true; if (e.it) D.put(e.it, e.x, e.y); z = D.spawn(K.pick(ks), e.x, e.y, { st: 'go', el: e.el, rm: e.rm }); z.hp *= Math.max(0.3, f); K.puff(e.x, e.y - 10, 'rgba(220,170,240,.85)', 12, 90, 11, 0.5); K.num(e.x, e.y - 46, D.ET[z.t].n + L('になった！', '!'), '#ffb8f0', 15); r.en = r.en.filter(function (q) { return q !== e; }); }
+  }
+
+  /* ---- 投げる ---- */
+  D.throwIt = function (it) {
+    var r = D.R, h = r.h, P = D.P, e = D.near(h.x, h.y, 330), a, d; if (e) { a = Math.atan2(e.y - h.y, e.x - h.x); d = K.dist(e, h); } else { a = Math.atan2(h.ld.y, h.ld.x); d = 150; while (d > 20 && D.solidT(D.atP(h.x + Math.cos(a) * d, h.y + Math.sin(a) * d))) d -= 14; }
+    var back = P.L.pitch && Math.random() < 0.5 && it.k === 'c'; if (!back) D.take(it); else K.num(h.x, h.y - 60, L('なくならない！', 'Kept it!'), '#ffe08a', 14); var t = 0.2 + d / 700; S.swing(1); X.sh.push({ k: 'item', it: it, x: h.x, y: h.y, vx: Math.cos(a) * d / t, vy: Math.sin(a) * d / t, r: 8, d: 0, l: 9, own: 1, arc: t, pierce: 0, seen: [], land: function (x, y) { land(it, x, y, back); } }); D.dirty = 1; return true;
+  };
+  function land(it, x, y, back) {
+    var r = D.R, P = D.P, k = P.L.pitch ? 2 : 1, sp = D.sp() * k, C = it.k === 'c' ? D.CI[it.i] : null; if (!r) return;
+    if (!C || C.k !== 'potion') { var hitn = 0; D.foes(x, y, 20, function (e) { if (!hitn++) D.hurt(e, (it.k === 'g' ? sp * 1.3 : sp * 0.5), Math.atan2(e.y - r.h.y, e.x - r.h.x), 160, { sub: 1, sk: 1 }); }); if (!back) { D.put(it, x, y, true); r.drops[r.drops.length - 1].no = 1; } S.clang(); return; }
+    var i = it.i, seen = false, hurtUn = function (m) { D.foes(x, y, 62, function (e) { if (D.ET[e.t].un) { D.hurt(e, sp * m, 0, 60, { sub: 1, sk: 1 }); } else { e.hp = Math.min(e.mx, e.hp + e.mx * 0.5); K.num(e.x, e.y - 40, L('回復した', 'Healed'), '#5fe08a', 14); } seen = true; }); };
+    S.noise(3200, 0.16, 0.3, 0.4); K.chunks(x, y, [D.lookOf(i)[2], '#e6f2ff'], 8, 150, 4); K.ring(x, y, D.lookOf(i)[2], 62, 6, 0.35); K.puff(x, y - 6, 'rgba(255,255,255,.5)', 6, 80, 10, 0.45);
+    if (i === 'heal') hurtUn(5); if (i === 'vigor') hurtUn(12); if (i === 'rage') D.foes(x, y, 62, function (e) { e.rg = 1; seen = true; D.wake(e); K.num(e.x, e.y - 40, L('怒りだした！', 'Enraged!'), '#ff8a5a', 15); }); if (i === 'swift') D.foes(x, y, 62, function (e) { e.fs = 1.5; seen = true; D.wake(e); K.num(e.x, e.y - 40, L('速くなった！', 'Faster!'), '#8fe3c8', 15); });
+    if (i === 'flame') { D.blast(x, y, 88, sp * 3.6, 0, true); fire(x, y, 40, 2.5, sp * 0.2); seen = true; } if (i === 'numb') D.foes(x, y, 74, function (e) { D.stun(e, 5 * k); K.num(e.x, e.y - 40, L('しびれた！', 'Stunned!'), '#ffe27a', 14); seen = true; }); if (i === 'drunk') D.foes(x, y, 74, function (e) { e.cnf = 8 * k; e.st = 'go'; K.num(e.x, e.y - 40, L('ふらふら？', 'Dizzy?'), '#d9b8ff', 14); seen = true; }); if (i === 'mist') D.foes(x, y, 74, function (e) { e.lost = 9 * k; if (e.st === 'wind') e.st = 'go'; K.num(e.x, e.y - 40, L('見失った', 'Lost you'), '#dfe8ff', 14); seen = true; });
+    if (i === 'lamp') { for (var q = 0; q < 7; q++) fire(x + Math.cos(q) * (q ? 34 : 0), y + Math.sin(q) * (q ? 34 : 0), 24, 5, sp * 0.24); S.fire(); seen = true; } if (seen) learn(it);
+  }
+
+  /* ---- 壺に入れる ---- */
+  D.jarOk = function (jar, it) { if (!it || it === jar || it.rust) return false; if (it.k === 'c' && D.CI[it.i].k === 'jar') return false; if (jar.i === 'keep' && D.known(jar)) return jar.c.length < jar.n; if (jar.i === 'merge' && D.known(jar)) return it.k === 'g' && (!jar.a || D.canMerge(jar.a, it)); return true; };
+  // 入れる。戻り値は知らせる文
+  D.jarPut = function (jar, it) {
+    var r = D.R, msg; D.know(jar.i); if (jar.i === 'keep') { if (jar.c.length >= jar.n) return L('いっぱい', 'Full'); D.take(it); jar.c.push(it); S.click(); D.dirty = 1; return D.name(it) + L('をしまった', ' stored'); }
+    if (jar.i === 'merge') { if (it.k !== 'g') { return L('装備しか入らない', 'Only gear fits'); } if (!jar.a) { D.take(it); jar.a = it; S.click(); D.dirty = 1; return L('もう1つ、同じ場所の装備を入れる', 'Now add another of the same slot'); } if (!D.canMerge(jar.a, it)) return L('同じ場所の装備だけ', 'Must be the same slot'); D.take(it); var m = D.merge(jar.a, it); D.take(jar); D.give(m); S.rare(3); D.dirty = 1; return D.name(m) + L('に合わさった！', ' was forged!'); }
+    D.take(it); jar.n--; if (jar.i === 'send') { if (D.S.st.length < D.S.stm) { if (it.k === 'c') it.ok = 1; D.S.st.push(it); msg = D.name(it) + L('が倉庫へとどいた', ' reached your storehouse'); } else { D.S.gold += D.sell(it); msg = L('倉庫がいっぱいで、町の金貨になった', 'Storehouse full: sold for gold'); } S.gem(); } if (jar.i === 'goldj') { var g = D.val(it) * 2; if (r) r.gold += g; else D.S.gold += g; msg = L('金貨 ', '+') + g + L('枚になった！', ' gold!'); S.coin(9); }
+    if (jar.i === 'morphj') { var n = it.k === 'g' ? D.mkGear(it.il, 0.35, { s: it.s, r: Math.min(2, it.r) }) : D.rndUse(D.CI[it.i].k); D.give(n); msg = D.name(n) + L('に変わった！', '!'); S.rare(2); } if (jar.n <= 0) { D.take(jar); msg += L('（壺は割れた）', ' (The jar broke)'); } D.dirty = 1; return msg;
+  };
+  D.jarOut = function (jar, i) { if (D.S.bag.length >= D.BAG) return false; var it = jar.i === 'merge' ? jar.a : jar.c[i]; if (!it) return false; if (jar.i === 'merge') jar.a = null; else jar.c.splice(i, 1); D.S.bag.push(it); D.dirty = 1; S.click(); return true; };
+})();
