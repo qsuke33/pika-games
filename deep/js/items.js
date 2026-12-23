@@ -11,8 +11,9 @@
   function roll(a, il) { var T = D.AF[a], v = K.rnd(T.v[0], T.v[1]) * (T.il ? 1 + T.il * (il - 1) : 1); return { i: a, v: Math.max(1, Math.round(v)) }; }
   D.afFor = function (s) { return Object.keys(D.AF).filter(function (a) { return D.AF[a].s.indexOf(s) >= 0; }); };
   // o: { s:場所, ty:武器の種類, r:最低の珍しさ, lg:伝説の名前 }
+  // 探索中は、闇の濃さの分だけ品が良くなる（o.raw＝そのまま）
   D.mkGear = function (il, luck, o) {
-    o = o || {}; var r = o.exact !== undefined ? o.exact : D.rarity(il, luck, o.r), s = o.s || K.weigh([['w', 34], ['a', 12], ['s', 11], ['h', 11], ['g', 9], ['b', 9], ['n', 6], ['r', 8]]), it = { k: 'g', s: s, r: r, il: il, af: [], up: 0, id: D.newId() }, lg = o.lg;
+    o = o || {}; if (!o.raw) il += D.R ? D.R.dg || 0 : D.S ? D.S.dgs || 0 : 0; var r = o.exact !== undefined ? o.exact : D.rarity(il, luck, o.r), s = o.s || K.weigh([['w', 34], ['a', 12], ['s', 11], ['h', 11], ['g', 9], ['b', 9], ['n', 6], ['r', 8]]), it = { k: 'g', s: s, r: r, il: il, af: [], up: 0, id: D.newId() }, lg = o.lg;
     if (r === 3 || lg) { it.r = r = 3; if (!lg) { var c = Object.keys(D.LG).filter(function (l) { return D.LG[l].s === s && (!o.ty || D.LG[l].ty === o.ty); }), nw = c.filter(function (l) { return !D.S || !D.S.lg[l]; }); lg = K.pick(nw.length && Math.random() < 0.6 ? nw : c); } it.lg = lg; it.s = s = D.LG[lg].s; }
     if (s === 'w') it.ty = lg ? D.LG[lg].ty : o.ty || K.pick(Object.keys(D.WT)); it.pw = +(D.RM[r] * (1 + 0.22 * (il - 1)) * K.rnd(0.92, 1.1)).toFixed(3);
     var n = [0, 1, 2, 2][r]; if (r === 0 && 'nr'.indexOf(s) >= 0) n = 1; if (r === 1 && Math.random() < 0.3) n = 2; if (r === 2 && Math.random() < 0.35) n = 3; it.af = K.shuffle(D.afFor(s)).slice(0, n).map(function (a) { return roll(a, il); }); it.cap = D.CAP[r];

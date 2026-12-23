@@ -4,9 +4,11 @@
   'use strict';
   var D = window.D, S = K.S, T = D.T, X = D.X;
   // f 階の強さ。4階より下でも、この式でそのままのびる
-  D.hs = function (f) { return 1.5 * Math.pow(1 + 0.8 * (f - 1), 1.1); }; D.ds = function (f) { return 1.7 * (1 + 0.38 * (f - 1)); };
+  // 闇の濃さ（大物を倒すたびに1つ上を選べる）で、体力・痛さがどれだけ増えるか
+  D.dgH = function () { return Math.pow(1.42, D.R.dg || 0); }; D.dgD = function () { return 1 + 0.22 * (D.R.dg || 0); };
+  D.hs = function (f) { return 1.5 * Math.pow(1 + 0.8 * (f - 1), 1.1) * D.dgH(); }; D.ds = function (f) { return 2.4 * (1 + 0.75 * (f - 1)) * D.dgD(); };
   D.spawn = function (t, x, y, o) {
-    var r = D.R, E0 = D.ET[t], f = r.f, e = { id: ++r.nid, t: t, x: x, y: y, r: E0.r, hp: E0.hp * (t === 'boss' ? 1 : D.hs(f)) * (r.war ? 1.25 : 1), sp: E0.sp * K.rnd(0.9, 1.1), dmg: E0.dmg * (t === 'boss' ? 1 : D.ds(f)) * (r.war ? 1.15 : 1), vx: 0, vy: 0, st: 'idle', tm: 0, f: Math.random() * 4, face: Math.random() < 0.5 ? 1 : -1, fl: 0, cd: K.rnd(0.3, 1.2), sc: 1, a: Math.random() * 6.28 }; o = o || {};
+    var r = D.R, E0 = D.ET[t], f = r.f, e = { id: ++r.nid, t: t, x: x, y: y, r: E0.r, hp: E0.hp * (t === 'boss' ? D.dgH() : D.hs(f)) * (r.war ? 1.25 : 1), sp: E0.sp * K.rnd(0.9, 1.1), dmg: E0.dmg * (t === 'boss' ? D.dgD() : D.ds(f)) * (r.war ? 1.15 : 1), vx: 0, vy: 0, st: 'idle', tm: 0, f: Math.random() * 4, face: Math.random() < 0.5 ? 1 : -1, fl: 0, cd: K.rnd(0.3, 1.2), sc: 1, a: Math.random() * 6.28 }; o = o || {};
     if (o.el) { e.el = o.el === true ? K.pick(Object.keys(D.EL)) : o.el; e.hp *= 3.4; e.sc = 1.42; e.r *= 1.32; e.dmg *= 1.2; if (e.el === 'fast') e.sp *= 1.45; e.nm = K.irnd(0, D.NICK.length - 1); }
     if (t === 'boss') e.sc = 2.15; ['st', 'rev', 'rm', 'hid', 'tm', 'home'].forEach(function (k) { if (o[k] !== undefined) e[k] = o[k]; }); e.mx = e.hp; r.en.push(e); return e;
   };

@@ -4,8 +4,8 @@
   var D = window.D, S = K.S, T = D.T, X = D.X;
 
   /* ---- 記録全体（町と探索をまとめて1つに入れるので、物が増えたり消えたりしない） ---- */
-  D.fresh = function () { return { v: 1, gold: 0, st: [], bag: [], eq: { w: D.rusty(), s: null, h: null, a: null, g: null, b: null, n: null, r1: null, r2: null }, sk: {}, sp: 0, sl: [null, null, null], runs: 0, back: 0, deep: 0, kills: 0, boss: 0, lg: {}, tips: {}, q: null, shop: null, run: null, stm: 40 }; };
-  function pack(r) { var o = {}, k; for (k in r) o[k] = r[k]; o.m = { w: r.m.w, h: r.m.h, t: r.m.t.join('') }; o.sn = Array.prototype.join.call(r.sn, ''); o.near = null; o.leave = 0; return o; }
+  D.fresh = function () { return { v: 1, gold: 0, st: [], bag: [], eq: { w: D.rusty(), s: null, h: null, a: null, g: null, b: null, n: null, r1: null, r2: null }, sk: {}, sp: 0, sl: [null, null, null], runs: 0, back: 0, deep: 0, kills: 0, boss: 0, dg: 0, dgs: 0, lg: {}, tips: {}, q: null, shop: null, run: null, stm: 40 }; };
+  function pack(r) { var o = {}, k; for (k in r) o[k] = r[k]; o.m = { w: r.m.w, h: r.m.h, t: r.m.t.join('') }; o.sn = Array.prototype.join.call(r.sn, ''); o.near = null; o.leave = 0; o.drops = r.drops.concat(X.sh.filter(function (q) { return q.k === 'item' && !q.dead && q.kept !== 1 && !(q.it.k === 'c' && D.CI[q.it.i].k === 'potion'); }).map(function (q) { return { it: q.it, x: r.h.x, y: r.h.y, z: 0, vx: 0, vy: 0, vz: 0, t: 1, no: 1 }; })); return o; }
   D.save = function () { var S0 = D.S, r = D.R; S0.run = null; if (r && !r.h.dead) { var o = {}, k; for (k in S0) o[k] = S0[k]; o.run = pack(r); K.write(o); } else K.write(S0); D.dirty = 0; };
   D.loadAll = function () { var s = K.read(), f = D.fresh(), k; if (!s || s.v !== 1) return f; for (k in f) if (s[k] === undefined) s[k] = f[k]; return s; };
   D.resume = function () { var r = D.S.run; D.S.run = null; r.m.t = r.m.t.split('').map(Number); r.sn = r.sn.split('').map(Number); X.sh = []; X.fx = []; X.lt = []; K.clearFx(); D.R = r; D.nr = null; if (D.newMap) D.newMap(); D.calc(); D.flow(); D.look(true); D.cam(true); D.mode = 'run'; r.h.inv = 1.5; D.music('run'); };
@@ -14,7 +14,7 @@
   D.dive = function () {
     var S0 = D.S, lk = {}, by = {}; Object.keys(D.CI).forEach(function (i) { var k = D.CI[i].k; (by[k] = by[k] || []).push(i); }); for (var k in by) { var o = K.shuffle(by[k].map(function (_, j) { return j; })); by[k].forEach(function (i, j) { lk[i] = o[j] % D.LOOK[k].length; }); }
     var kn = {}; S0.bag.forEach(function (it) { if (it.k === 'c') { it.ok = 1; kn[it.i] = 1; } }); S0.runs++; S0.shop = null;
-    D.R = { f: 0, t: 0, lv: 1, xp: 0, gold: 0, oil: 100, vig: 0, lk: lk, kn: kn, bf: {}, cdn: {}, al: [], kills: 0, nid: 0, got: 0, by: '', h: { x: 0, y: 0, vx: 0, vy: 0, hp: 0, mx: 0, inv: 0, fl: 0, at: 0, sw: 0, f: 0, fr: 0, face: 1, dash: 0, dcd: 0, an: 0, mv: 0, ld: { x: 0, y: -1 } } };
+    D.R = { f: 0, t: 0, dg: S0.dgs, lv: 1, xp: 0, gold: 0, oil: 100, vig: 0, lk: lk, kn: kn, bf: {}, cdn: {}, al: [], kills: 0, nid: 0, got: 0, by: '', h: { x: 0, y: 0, vx: 0, vy: 0, hp: 0, mx: 0, inv: 0, fl: 0, at: 0, sw: 0, f: 0, fr: 0, face: 1, dash: 0, dcd: 0, an: 0, mv: 0, ld: { x: 0, y: -1 } } };
     if (!S0.bag.some(function (b) { return b.i === 'heal'; })) D.give(Object.assign(D.mkUse('heal'), { ok: 1 })); D.R.h.mx = 0; D.R.h.hp = 100; D.mode = 'run'; D.floor(1); D.R.h.hp = D.R.h.mx; D.music('run'); D.save();
   };
   D.floor = function (f) {
@@ -153,7 +153,7 @@
 
   /* ---- 終わり ---- */
   D.goHome = function (how) {
-    var r = D.R, S0 = D.S, rep = { ok: 1, win: r.won ? 1 : 0, how: how, f: r.f, kills: r.kills, gold: r.gold, lv: r.lv, sp: r.lv - 1, items: S0.bag.slice() }; S0.gold += r.gold; S0.kills += r.kills; S0.back++; S0.bag.forEach(function (it) { if (it.k === 'c') it.ok = 1; if (it.i === 'keep') it.c.forEach(function (q) { q.ok = 1; }); }); D.R = null; S0.shop = null; D.calc(); D.save(); D.mode = 'town'; D.music('town'); D.report(rep);
+    var r = D.R, S0 = D.S, rep = { ok: 1, win: r.won ? 1 : 0, how: how, f: r.f, kills: r.kills, gold: r.gold, lv: r.lv, sp: r.lv - 1, items: S0.bag.slice() }; S0.gold += r.gold; S0.kills += r.kills; S0.back++; if (r.won && r.dg >= S0.dg && S0.dg < 9) { S0.dg = S0.dgs = r.dg + 1; rep.dg = S0.dg; } S0.bag.forEach(function (it) { if (it.k === 'c') it.ok = 1; if (it.i === 'keep') it.c.forEach(function (q) { q.ok = 1; }); }); D.R = null; S0.shop = null; D.calc(); D.save(); D.mode = 'town'; D.music('town'); D.report(rep);
   };
   D.lose = function () {
     var r = D.R, S0 = D.S, lost = S0.bag.concat(D.SLOTS.map(function (s) { return S0.eq[s]; }).filter(function (i) { return i && !i.rust; })), rep = { ok: 0, f: r.f, kills: r.kills, gold: r.gold, lv: r.lv, sp: r.lv - 1, items: lost, by: r.by }; S0.kills += r.kills; S0.bag = []; D.SLOTS.forEach(function (s) { S0.eq[s] = null; }); S0.eq.w = D.rusty(); D.R = null; S0.shop = null; D.calc(); D.save(); D.mode = 'town'; D.music('town'); D.report(rep);

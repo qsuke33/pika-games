@@ -16,7 +16,7 @@
     D.take(it); was = learn(it); if (C.k === 'potion') { S.gem(); K.sparks(h.x, h.y - 16, D.lookOf(i)[2], 14, 180); drink(i); if (P.L.gulp && i !== 'heal' && i !== 'vigor') D.heal(h.mx * 0.3); }
     else { S.rare(1); K.ring(h.x, h.y - 14, '#fff2b0', 70, 6, 0.4); if (i === 'copy') { var o = D.S.bag.filter(function (q) { return q.k === 'c'; }); if (o.length && D.S.bag.length < D.BAG) { var c = K.pick(o); D.give(clone(c)); D.say(D.name(c) + L('が2つになった！', ' was duplicated!'), '#ffd84a'); } } else read(i); } D.dirty = 1; return true;
   };
-  function clone(it) { var c = JSON.parse(JSON.stringify(it)); c.id = D.newId(); if (c.c) c.c = []; return c; }
+  function clone(it) { var c = JSON.parse(JSON.stringify(it)); c.id = D.newId(); if (c.c) c.c = []; delete c.a; return c; }
   D.copyIt = function (scroll, it) { if (!it || it.k !== 'c' || it === scroll) return false; D.take(scroll); D.give(clone(it)); S.rare(2); D.dirty = 1; D.say(D.name(it) + L('が2つになった！', ' was duplicated!'), '#ffd84a'); return true; };
   function drink(i) {
     var r = D.R, h = r.h, P = D.P; if (i === 'heal') D.heal((25 + h.mx * 0.4) * P.pot); if (i === 'vigor') { r.vig += Math.round(15 * P.pot); D.calc(); D.heal(h.mx); K.ring(h.x, h.y - 14, '#7bd66a', 90, 9, 0.6); } if (i === 'rage') { r.bf.rage = 30 * P.pot; K.shake(6); D.say(L('力がみなぎる！', 'Power surges!'), '#ff8a5a'); } if (i === 'swift') { r.bf.swift = 25 * P.pot; D.say(L('体が軽い！', 'Light as a swallow!'), '#8fe3c8'); }
@@ -45,7 +45,7 @@
   /* ---- 投げる ---- */
   D.throwIt = function (it) {
     var r = D.R, h = r.h, P = D.P, e = D.near(h.x, h.y, 330), a, d; if (e) { a = Math.atan2(e.y - h.y, e.x - h.x); d = K.dist(e, h); } else { a = Math.atan2(h.ld.y, h.ld.x); d = 150; while (d > 20 && D.solidT(D.atP(h.x + Math.cos(a) * d, h.y + Math.sin(a) * d))) d -= 14; }
-    var back = P.L.pitch && Math.random() < 0.5 && it.k === 'c'; if (!back) D.take(it); else K.num(h.x, h.y - 60, L('なくならない！', 'Kept it!'), '#ffe08a', 14); var t = 0.2 + d / 700; S.swing(1); X.sh.push({ k: 'item', it: it, x: h.x, y: h.y, vx: Math.cos(a) * d / t, vy: Math.sin(a) * d / t, r: 8, d: 0, l: 9, own: 1, arc: t, pierce: 0, seen: [], land: function (x, y) { land(it, x, y, back); } }); D.dirty = 1; return true;
+    var back = P.L.pitch && Math.random() < 0.5 && it.k === 'c'; if (!back) D.take(it); else K.num(h.x, h.y - 60, L('なくならない！', 'Kept it!'), '#ffe08a', 14); var t = 0.2 + d / 700; S.swing(1); X.sh.push({ k: 'item', it: it, kept: back ? 1 : 0, x: h.x, y: h.y, vx: Math.cos(a) * d / t, vy: Math.sin(a) * d / t, r: 8, d: 0, l: 9, own: 1, arc: t, pierce: 0, seen: [], land: function (x, y) { land(it, x, y, back); } }); D.dirty = 1; return true;
   };
   function land(it, x, y, back) {
     var r = D.R, P = D.P, k = P.L.pitch ? 2 : 1, sp = D.sp() * k, C = it.k === 'c' ? D.CI[it.i] : null; if (!r) return;
@@ -64,7 +64,7 @@
     var r = D.R, msg; D.know(jar.i); if (jar.i === 'keep') { if (jar.c.length >= jar.n) return L('いっぱい', 'Full'); D.take(it); jar.c.push(it); S.click(); D.dirty = 1; return D.name(it) + L('をしまった', ' stored'); }
     if (jar.i === 'merge') { if (it.k !== 'g') { return L('装備しか入らない', 'Only gear fits'); } if (!jar.a) { D.take(it); jar.a = it; S.click(); D.dirty = 1; return L('もう1つ、同じ場所の装備を入れる', 'Now add another of the same slot'); } if (!D.canMerge(jar.a, it)) return L('同じ場所の装備だけ', 'Must be the same slot'); D.take(it); var m = D.merge(jar.a, it); D.take(jar); D.give(m); S.rare(3); D.dirty = 1; return D.name(m) + L('に合わさった！', ' was forged!'); }
     D.take(it); jar.n--; if (jar.i === 'send') { if (D.S.st.length < D.S.stm) { if (it.k === 'c') it.ok = 1; D.S.st.push(it); msg = D.name(it) + L('が倉庫へとどいた', ' reached your storehouse'); } else { D.S.gold += D.sell(it); msg = L('倉庫がいっぱいで、町の金貨になった', 'Storehouse full: sold for gold'); } S.gem(); } if (jar.i === 'goldj') { var g = D.val(it) * 2; if (r) r.gold += g; else D.S.gold += g; msg = L('金貨 ', '+') + g + L('枚になった！', ' gold!'); S.coin(9); }
-    if (jar.i === 'morphj') { var n = it.k === 'g' ? D.mkGear(it.il, 0.35, { s: it.s, r: Math.min(2, it.r) }) : D.rndUse(D.CI[it.i].k); D.give(n); msg = D.name(n) + L('に変わった！', '!'); S.rare(2); } if (jar.n <= 0) { D.take(jar); msg += L('（壺は割れた）', ' (The jar broke)'); } D.dirty = 1; return msg;
+    if (jar.i === 'morphj') { var n = it.k === 'g' ? D.mkGear(it.il, 0.35, { raw: 1, s: it.s, r: Math.min(2, it.r) }) : D.rndUse(D.CI[it.i].k); D.give(n); msg = D.name(n) + L('に変わった！', '!'); S.rare(2); } if (jar.n <= 0) { D.take(jar); msg += L('（壺は割れた）', ' (The jar broke)'); } D.dirty = 1; return msg;
   };
   D.jarOut = function (jar, i) { if (D.S.bag.length >= D.BAG) return false; var it = jar.i === 'merge' ? jar.a : jar.c[i]; if (!it) return false; if (jar.i === 'merge') jar.a = null; else jar.c.splice(i, 1); D.S.bag.push(it); D.dirty = 1; S.click(); return true; };
 })();

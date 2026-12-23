@@ -193,7 +193,7 @@
     wisp: { n: L('壁ぬけ火', 'Wallwisp'), hp: 20, sp: 58, r: 11, dmg: 9, fly: 2, xp: 3, co: 2, un: 1 }, horn: { n: L('角とかげ', 'Hornback'), hp: 58, sp: 42, r: 16, dmg: 18, xp: 6, co: 3.2 },
     shield: { n: L('盾兵', 'Shieldbearer'), hp: 56, sp: 44, r: 14, dmg: 14, reach: 34, xp: 6, co: 3 }, shaman: { n: L('呪術師', 'Hexer'), hp: 32, sp: 46, r: 13, dmg: 9, xp: 6, co: 3 },
     mimic: { n: L('大口箱', 'Gulpbox'), hp: 70, sp: 88, r: 16, dmg: 17, xp: 9, co: 4 }, keeper: { n: L('怒った行商人', 'Furious Peddler'), hp: 420, sp: 128, r: 14, dmg: 34, reach: 36, xp: 40, co: 99 },
-    boss: { n: L('鐘つき番ゴーン', 'Gorn the Bellringer'), hp: 8200, sp: 50, r: 30, dmg: 44, xp: 40, co: 99, un: 1 }
+    boss: { n: L('鐘つき番ゴーン', 'Gorn the Bellringer'), hp: 11000, sp: 50, r: 30, dmg: 64, xp: 40, co: 99, un: 1 }
   };
   D.EL = { fast: [L('韋駄天', 'Fleet'), '#2f9ad8'], split: [L('分かれ身', 'Splitting'), '#5aa82a'], fire: [L('火の足', 'Fiery'), '#e8541a'], tough: [L('岩肌', 'Stoneskin'), '#8a7a66'], drain: [L('灯り食い', 'Lamp-eater'), '#a040d0'] };
 
