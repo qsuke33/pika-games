@@ -16,15 +16,15 @@ main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 canvas{display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 header{padding:0 6px;font-size:13px}header a,header button{height:28px;line-height:28px;border-radius:0 0 8px 8px}
 html{height:100dvh;touch-action:none}body{position:fixed;left:0;top:0;right:0}header,header *,main{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-@media(min-aspect-ratio:1/1){header{position:fixed;inset:0 0 auto 0;padding:8px;pointer-events:none;justify-content:space-between}header span{display:none}header a,header button{pointer-events:auto;height:40px;line-height:40px;border-radius:10px}}
+@media(min-aspect-ratio:1/1){header{position:fixed;inset:0 0 auto 0;padding:8px;pointer-events:none;justify-content:flex-end}header span{display:none}header a{margin-right:auto}header a,header button{pointer-events:auto;height:40px;line-height:40px;border-radius:10px}}
 </style>
 </head>
 <body>
-<header><a href="index.html">◀ 一覧</a><span>虫の巣戦争</span><button id="mute" type="button">音 入</button></header>
+<header><a href="index.html">◀ 一覧</a><span>虫の巣戦争</span><button id="help" type="button">やり方</button><button id="mute" type="button">音 入</button></header>
 <main><canvas id="cv" aria-label="虫の巣戦争"></canvas></main>
-<script src="js/core.js?v=1222a"></script>
-<script src="js/art.js?v=1222a"></script>
-<script src="js/nest.js?v=1222a"></script>
+<script src="js/core.js?v=1223a"></script>
+<script src="js/art.js?v=1223a"></script>
+<script src="js/nest.js?v=1223a"></script>
 <script>(function(){var m=document.querySelector('main');if(m&&document.getElementById('cv')&&window.ResizeObserver)new ResizeObserver(function(){window.dispatchEvent(new Event('resize'))}).observe(m)})()</script>
 <script>(function(){ // どこをなぞってもページを動かさない（iPhone）。一覧へのリンクと音のボタンは、押すだけなら効く
 var o={passive:false};function no(e){if(e.cancelable)e.preventDefault()}

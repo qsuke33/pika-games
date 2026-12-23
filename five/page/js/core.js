@@ -1,5 +1,5 @@
 /* 新作5本の試作だけで使う共通の土台（画面・入力・手応え・音・選ぶ札・結果画面・記録）。
-   ゲームは K.run({ id, name, how, reset, update, draw, ... }) で登録する。絵の部品は art.js（A）。
+   ゲームは K.run({ id, name, stages, guide, help, reset, update, draw, ... }) で登録する。絵の部品は art.js（A）。
    手応え：K.stop（当たった瞬間に止める）、K.slow（スロー）、K.shake、K.sparks、K.chunks、K.num。 */
 (function () {
   'use strict';
@@ -136,23 +136,70 @@
   var mem = {}; K.load = function (k, d) { k = 'five-' + G.id + '-' + k; try { var v = localStorage.getItem(k); if (v != null) return JSON.parse(v); } catch (e) {} return k in mem ? mem[k] : d; };
   K.save = function (k, v) { k = 'five-' + G.id + '-' + k; mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
+  /* ---- 面 ----
+     G.stages[i] = { n:名前, goal:目標の1行, nw:{ t:新しい物の名前, d:1行の説明, icon(c,x,y) } }。K.sg＝今の面（1〜5）。
+     どの面からでも遊べる。面ごとに星（1〜3）と最高点を覚える。 */
+  K.sg = 1; function nStage() { return G.stages.length; }
+  K.stars = function (n) { return K.load('star', {})[n] || 0; };
+  function nextStage() { for (var i = 1; i <= nStage(); i++) if (!K.stars(i)) return i; return 1; }
+  K.play = function (n) { K.sg = K.clamp(n, 1, nStage()); K.gd = null; (G.enter || begin)(); };
+  K.toTitle = function () { K.sel = nextStage(); if (K.res && K.res.win) K.sel = Math.min(nStage(), K.sg + 1); K.state = 'title'; K.gd = null; K.card = null; K.down = false; if (G.toTitle) G.toTitle(); };
+  function star(c, x, y, r, on) { c.beginPath(); for (var i = 0; i < 10; i++) { var a = i * 0.62832 - 1.5708, q = i % 2 ? r * 0.46 : r; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fillStyle = on ? '#ffc62e' : 'rgba(120,120,135,.35)'; c.fill(); c.lineWidth = Math.max(1, r / 8); c.strokeStyle = on ? '#7a4a00' : 'rgba(60,60,75,.4)'; c.lineJoin = 'round'; c.stroke(); }
+  K.star = star;
+  // 始まりの札：何面か、目標、新しい物を絵で1つ
+  function openIntro() { K.state = 'intro'; K.it = 0; K.down = false; K.stick.on = false; K.stick.m = 0; }
+  K.openIntro = openIntro;
+  function goStage() { K.state = 'play'; K.guard = 0.15; S.up(); if (K.sg === 1 && G.guide && (!K.load('guided', 0) || K.again)) { K.again = 0; startGuide(G.guide()); } else if (G.onGo) G.onGo(); }
+  function drawIntro(c) {
+    var s = G.stages[K.sg - 1], k = Math.min(1, K.it / 0.25), nw = s.nw, h = nw ? 330 : 214, y = 346 - h / 2; k = 1 - (1 - k) * (1 - k); c.fillStyle = 'rgba(8,12,22,' + 0.58 * k + ')'; c.fillRect(0, 0, W, H); c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 30);
+    K.panel(c, 24, y, W - 48, h, 20, '#fbf7ec', '#caa24a'); c.fillStyle = '#c4551f'; K.rr(c, W / 2 - 46, y - 17, 92, 34, 17); c.fill(); K.text(c, L(K.sg + '面', 'Stage ' + K.sg), W / 2, y + 1, 20, '#fff'); K.text(c, s.n, W / 2, y + 44, 28, '#23202c', 'center', null, W - 84);
+    if (nw) { c.fillStyle = '#efe6cd'; K.rr(c, 40, y + 72, W - 80, 150, 14); c.fill(); c.fillStyle = '#d8402a'; K.rr(c, 40, y + 72, 74, 25, 12); c.fill(); K.text(c, L('新登場', 'NEW'), 77, y + 85, 14, '#fff'); c.save(); nw.icon(c, 100, y + 156); c.restore(); K.text(c, nw.t, 168, y + 112, 20, '#a03a10', 'left', null, 196); K.wrap(c, nw.d, 168, y + 139, 14.5, '#3a3442', 200, 20, 'left', 800); }
+    var gy = y + (nw ? 243 : 84); K.text(c, L('目標：', 'Goal: ') + s.goal, W / 2, gy, 16.5, '#23202c', 'center', null, W - 76);
+    K.btn(c, 'go', W / 2 - 105, gy + 24, 210, 50, L('はじめる', 'Start'), { size: 22 }, function () { if (K.it > 0.3) goStage(); }); c.restore();
+  }
+
+  /* ---- 手本：1面で、指の動きを絵で見せながら1つずつ ----
+     step = { say:1行（または関数）, hand():{ k:'drag'|'tap'|'hold', p:[[x,y]…] }, done():できたか, y:札の高さ, enter() } */
+  function startGuide(st) { K.gd = { st: st, i: 0, t: 0, ok: 0 }; if (st[0].enter) st[0].enter(); }
+  K.startGuide = startGuide;
+  function stepGuide(dt) { var g = K.gd; if (!g) return; g.t += dt; var s = g.st[g.i]; if (g.ok > 0) { g.ok -= dt; if (g.ok <= 0) { g.i++; g.t = 0; if (g.i >= g.st.length) { K.gd = null; K.save('guided', 1); if (G.onGuided) G.onGuided(); return; } if (g.st[g.i].enter) g.st[g.i].enter(); } return; } if (g.t > (s.min || 0.35) && s.done()) { g.ok = s.last ? 1.6 : 0.75; S.gem(); } }
+  function handSpr() { return K.spr('hand', 60, 70, function (c) { c.lineJoin = 'round'; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-5, -28); c.quadraticCurveTo(0, -34, 5, -28); c.lineTo(5, -6); c.quadraticCurveTo(12, -10, 13, -3); c.quadraticCurveTo(20, -6, 20, 2); c.quadraticCurveTo(26, 1, 25, 8); c.quadraticCurveTo(24, 24, 14, 30); c.lineTo(-6, 30); c.quadraticCurveTo(-14, 20, -21, 8); c.quadraticCurveTo(-21, 0, -13, 3); c.lineTo(-5, 10); c.closePath(); c.fill(); c.strokeStyle = 'rgba(70,80,110,.45)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(5, -4); c.lineTo(5, 6); c.moveTo(13, -1); c.lineTo(13, 7); c.moveTo(20, 4); c.lineTo(19, 9); c.stroke(); }, '#1b2238', 2); }
+  function drawHand(c, x, y, press) { if (press) { c.strokeStyle = 'rgba(255,226,90,.95)'; c.lineWidth = 3.5; c.beginPath(); c.arc(x, y, 13 + 7 * ((K.t * 1.7) % 1), 0, 6.283); c.stroke(); } K.stamp(c, handSpr(), x + 1, y + 30 + (press ? 0 : 7), press ? 0.92 : 1); }
+  function drawGuide(c) {
+    var g = K.gd, s = g.st[g.i], y = s.y || 92, ok = g.ok > 0, txt = typeof s.say === 'function' ? s.say() : s.say, h = 50; var hd = !ok && s.hand && s.hand();
+    var mk = !ok && s.mark && s.mark(); if (mk) { c.strokeStyle = '#ffe25a'; c.lineWidth = 4; c.beginPath(); c.arc(mk[0], mk[1], 25 + 3 * Math.sin(K.t * 6), 0, 6.283); c.stroke(); var my = mk[1] - 44 - 7 * Math.abs(Math.sin(K.t * 4)); c.fillStyle = '#ff8a1e'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); c.moveTo(mk[0] - 13, my - 14); c.lineTo(mk[0] + 13, my - 14); c.lineTo(mk[0], my + 6); c.closePath(); c.stroke(); c.fill(); }
+    if (hd) { c.save(); c.globalAlpha = K.down && !K.press ? 0.28 : 1; var p = hd.p, n = p.length; if (hd.k === 'tap') drawHand(c, p[0][0], p[0][1], (K.t * 1.1) % 1 > 0.5); else if (hd.k === 'hold') drawHand(c, p[0][0], p[0][1], true); else { var q = (K.t * (hd.v || 0.5)) % 1.35, u = K.clamp((q - 0.12) / 0.8, 0, 1), L2 = 0, seg = [], i; for (i = 1; i < n; i++) { seg.push(Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); L2 += seg[i - 1]; } var d = u * u * (3 - 2 * u) * L2, X = p[0][0], Y = p[0][1]; c.strokeStyle = 'rgba(20,28,50,.55)'; c.lineWidth = 9; c.lineCap = 'round'; c.lineJoin = 'round'; for (var w = 0; w < 2; w++) { var r = d; c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (i = 1; i < n; i++) { var k = Math.min(1, r / (seg[i - 1] || 1)); X = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k; Y = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k; c.lineTo(X, Y); r -= seg[i - 1]; if (r <= 0) break; } c.stroke(); c.strokeStyle = '#ffe25a'; c.lineWidth = 4.5; } c.strokeStyle = '#fff'; c.lineWidth = 3; c.setLineDash([4, 5]); c.beginPath(); c.arc(p[n - 1][0], p[n - 1][1], 17, 0, 6.283); c.stroke(); c.setLineDash([]); drawHand(c, X, Y, q > 0.06 && q < 1.02); } c.restore(); }
+    var pop = ok ? 1 + 0.06 * Math.sin(Math.min(1, (0.75 - Math.min(0.75, g.ok)) * 5) * 3.14) : 1; c.save(); c.translate(W / 2, y + h / 2); c.scale(pop, pop); c.translate(-W / 2, -y - h / 2); K.panel(c, 14, y, W - 28, h, 14, ok ? '#dff7e2' : '#fffbe9', ok ? '#2f9a5a' : '#ff8a1e'); c.strokeStyle = ok ? '#2f9a5a' : '#ff8a1e'; c.lineWidth = 3; K.rr(c, 14, y, W - 28, h, 14); c.stroke(); c.fillStyle = ok ? '#2f9a5a' : '#ff8a1e'; c.beginPath(); c.arc(40, y + h / 2, 15, 0, 6.283); c.fill(); if (ok) { c.strokeStyle = '#fff'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(33, y + h / 2); c.lineTo(38, y + h / 2 + 6); c.lineTo(48, y + h / 2 - 7); c.stroke(); } else K.text(c, g.i + 1, 40, y + h / 2 + 1, 16, '#fff'); K.text(c, ok ? s.ok || L('そう、それでいい！', 'That\'s it!') : txt, 64, y + h / 2 + 1, 17, '#23202c', 'left', null, W - 28 - 116); for (i = 0; i < g.st.length; i++) { c.fillStyle = i < g.i || ok && i === g.i ? '#2f9a5a' : i === g.i ? '#ff8a1e' : '#cfc7b2'; c.beginPath(); c.arc(W - 28 - (g.st.length - 1 - i) * 10, y + h / 2, 3.4, 0, 6.283); c.fill(); } c.restore();
+  }
+
+  /* ---- やり方の札（いつでも開ける。開いている間は止まる）。G.help = [{ s:何面から, t:1行, icon(c,x,y) }] ---- */
+  K.openHelp = function () { if (K.state === 'help') { closeHelp(); return; } if (K.state !== 'play' && K.state !== 'title' && K.state !== 'intro') return; K.hp0 = K.state; K.state = 'help'; K.ht = 0; K.down = false; K.stick.on = false; K.stick.m = 0; S.click(); };
+  function closeHelp() { K.state = K.hp0; K.guard = 0.15; S.click(); }
+  function drawHelp(c) {
+    var sg = K.hp0 === 'title' ? K.sel : K.sg, a = G.help.filter(function (h) { return h.s <= sg; }), n = a.length, rh = Math.min(62, 480 / n), h = 74 + n * rh + 74, y = (H - h) / 2; c.fillStyle = 'rgba(8,12,22,.72)'; c.fillRect(0, 0, W, H); K.panel(c, 18, y, W - 36, h, 18, '#fbf7ec', '#caa24a'); K.text(c, L('やり方', 'How to play'), W / 2, y + 32, 24, '#a03a10'); a.forEach(function (q, i) { var yy = y + 60 + i * rh; c.fillStyle = i % 2 ? '#f3ebd6' : '#efe4c8'; K.rr(c, 28, yy, W - 56, rh - 5, 10); c.fill(); c.save(); K.rr(c, 28, yy, W - 56, rh - 5, 10); c.clip(); c.translate(60, yy + (rh - 5) / 2); var z = Math.min(1, rh / 62) * (q.z || 0.8); c.scale(z, z); q.icon(c, 0, 0); c.restore(); K.font(c, 15, 800); var two = c.measureText(q.t).width > W - 56 - 78; K.wrap(c, q.t, 96, yy + (rh - 5) / 2 - (two ? 9 : 0) + 1, two ? 14 : 15, '#23202c', W - 56 - 74, 18, 'left', 800); });
+    K.btn(c, 'hclose', W / 2 - 90, y + h - 62, 180, 46, L('とじる', 'Close'), { size: 19, col: '#5a6478' }, closeHelp);
+  }
+
   /* ---- 結果 ---- */
-  // { win, title, sub, score, unit, lines:[[左, 右]], tip }
-  K.end = function (r) { if (K.state === 'end') return; K.state = 'end'; K.res = r; r.t = 0; var b = K.load('best', 0); r.isNew = r.score > b; r.best = Math.max(b, r.score); if (r.isNew) K.save('best', r.score); K.save('plays', K.load('plays', 0) + 1); K.down = false; (r.win ? S.win : S.lose)(); };
+  // { win, title, sub, score, unit, lines:[[左, 右]], tip, stars, half:クリアではないが良い終わり }
+  K.end = function (r) { if (K.state === 'end') return; K.state = 'end'; K.res = r; r.t = 0; K.gd = null; var key = 'best' + K.sg, b = K.load(key, 0); r.isNew = r.score > b; r.best = Math.max(b, r.score); if (r.isNew) K.save(key, r.score); if (r.win) { r.stars = K.clamp(r.stars || 1, 1, 3); var st = K.load('star', {}); st[K.sg] = Math.max(st[K.sg] || 0, r.stars); K.save('star', st); r.all = K.sg === nStage(); } K.down = false; (r.win || r.half ? S.win : S.lose)(); };
   function drawEnd(c) {
-    var r = K.res, k = Math.min(1, r.t / 0.3), n = r.lines.length, h = 268 + n * 25 + (r.tip ? 44 : 0), y = (H - h) / 2 - 10; c.fillStyle = 'rgba(8,12,22,' + 0.6 * k + ')'; c.fillRect(0, 0, W, H); c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 40);
-    K.panel(c, 24, y, W - 48, h, 20, '#fbf7ec', r.win ? '#d79a1e' : '#8c93a3'); K.text(c, r.title, W / 2, y + 36, 29, r.win ? '#c46a00' : '#4a5164', 'center', null, W - 80); if (r.sub) K.text(c, r.sub, W / 2, y + 64, 14, '#5a5666', 'center', null, W - 76);
-    var v = Math.round(r.score * Math.min(1, Math.max(0, (r.t - 0.25) / 0.7))); K.text(c, v.toLocaleString() + (r.unit || ''), W / 2, y + 104, 42, '#23202c'); if (r.isNew && r.t > 0.95) { c.save(); c.translate(W / 2 + 108, y + 82); c.rotate(-0.12); c.scale(1 + 0.06 * Math.sin(K.t * 7), 1 + 0.06 * Math.sin(K.t * 7)); c.fillStyle = '#e0483e'; K.rr(c, -42, -13, 84, 26, 13); c.fill(); K.text(c, L('新記録！', 'NEW BEST'), 0, 1, 14, '#fff'); c.restore(); } else K.text(c, L('ベスト ', 'Best ') + r.best.toLocaleString() + (r.unit || ''), W / 2, y + 137, 13, '#7b7787');
-    r.lines.forEach(function (l, i) { var yy = y + 164 + i * 25; c.globalAlpha = k * Math.min(1, Math.max(0, (r.t - 0.35 - i * 0.1) / 0.2)); K.text(c, l[0], 50, yy, 14, '#5a5666', 'left', null, 210); K.text(c, l[1], W - 50, yy, 15, '#23202c', 'right', null, 150); }); c.globalAlpha = k;
-    if (r.tip) { c.fillStyle = '#efe6cd'; K.rr(c, 40, y + 160 + n * 25, W - 80, 42, 10); c.fill(); K.wrap(c, r.tip, 52, y + 173 + n * 25, 12, '#5a4a20', W - 104, 16); }
-    K.btn(c, 'again', W / 2 - 110, y + h - 74, 220, 52, r.again || L('もう一度', 'Play again'), { size: 21 }, function () { if (r.t > 0.5) { S.click(); (r.onAgain || begin)(); } }); c.restore();
+    var r = K.res, k = Math.min(1, r.t / 0.3), n = r.lines.length, st = r.win ? 58 : 0, h = 326 + st + n * 24 + (r.tip ? 44 : 0), y = (H - h) / 2 - 4, i; c.fillStyle = 'rgba(8,12,22,' + 0.6 * k + ')'; c.fillRect(0, 0, W, H);
+    if (r.win) { var q = A.rng(K.sg * 7 + 3); for (i = 0; i < (r.all ? 90 : 46); i++) { var fx = q() * W, sp = 90 + q() * 150, ph = q() * 900, yy = ((r.t * sp + ph) % 900) - 60; c.save(); c.translate(fx + Math.sin(r.t * 2 + i) * 14, yy); c.rotate(r.t * (2 + q() * 4) + i); c.fillStyle = ['#ffce3d', '#ff6a5a', '#5fd0ff', '#7ef0a0', '#d98aff'][i % 5]; c.globalAlpha = 0.9 * k; c.fillRect(-4, -2.5, 8, 5); c.restore(); } c.globalAlpha = 1; }
+    c.save(); c.globalAlpha = k; c.translate(0, (1 - k) * 40); K.panel(c, 24, y, W - 48, h, 20, '#fbf7ec', r.win || r.half ? '#d79a1e' : '#8c93a3'); K.text(c, r.title, W / 2, y + 36, 27, r.win || r.half ? '#c46a00' : '#4a5164', 'center', null, W - 80); if (r.sub) K.text(c, r.sub, W / 2, y + 63, 14, '#5a5666', 'center', null, W - 76);
+    if (r.win) for (i = 0; i < 3; i++) { var a = K.clamp((r.t - 0.4 - i * 0.28) / 0.22, 0, 1), sz = (i === 1 ? 27 : 22) * (a < 1 ? 1.6 - 0.6 * a : 1), X = W / 2 + (i - 1) * 62, Y = y + 104 - (i === 1 ? 4 : 0); star(c, X, Y, i === 1 ? 27 : 22, false); if (i < r.stars && a > 0) { c.globalAlpha = k * a; star(c, X, Y, sz, true); c.globalAlpha = k; if (a >= 1 && !(r.pt > i)) { r.pt = i + 1; S.coin(6 + i * 4); } } }
+    var v = Math.round(r.score * Math.min(1, Math.max(0, (r.t - 0.25) / 0.7))), y1 = y + st; K.text(c, v.toLocaleString() + (r.unit || ''), W / 2, y1 + 100, 36, '#23202c'); if (r.isNew && r.t > 0.95) { c.save(); c.translate(W / 2 + 116, y1 + 88); c.rotate(-0.12); c.fillStyle = '#e0483e'; K.rr(c, -42, -13, 84, 26, 13); c.fill(); K.text(c, L('新記録！', 'NEW BEST'), 0, 1, 14, '#fff'); c.restore(); } else K.text(c, L('この面のベスト ', 'Stage best ') + r.best.toLocaleString() + (r.unit || ''), W / 2, y1 + 128, 13, '#7b7787');
+    r.lines.forEach(function (l, i) { var yy = y1 + 154 + i * 24; c.globalAlpha = k * Math.min(1, Math.max(0, (r.t - 0.35 - i * 0.1) / 0.2)); K.text(c, l[0], 50, yy, 14, '#5a5666', 'left', null, 210); K.text(c, l[1], W - 50, yy, 15, '#23202c', 'right', null, 150); }); c.globalAlpha = k;
+    if (r.tip) { c.fillStyle = '#efe6cd'; K.rr(c, 40, y1 + 148 + n * 24, W - 80, 42, 10); c.fill(); K.wrap(c, r.tip, 52, y1 + 161 + n * 24, 12.5, '#5a4a20', W - 104, 16); }
+    var next = r.win && !r.all, by = y + h - 126; function again() { if (r.t > 0.5) { S.click(); K.play(K.sg); } } function pick() { if (r.t > 0.5) { S.click(); K.toTitle(); } }
+    K.btn(c, 'again', W / 2 - 120, by, 240, 54, next ? L('次の面へ', 'Next stage') : r.all ? L('面を選ぶ', 'Choose a stage') : r.again || L('もう一度', 'Try again'), { size: 21 }, next ? function () { if (r.t > 0.5) { S.up(); K.play(K.sg + 1); } } : r.all ? pick : again); K.btn(c, 'alt2', W / 2 - 90, by + 66, 180, 40, r.win ? L('この面をもう一度', 'Replay stage') : L('面を選ぶ', 'Choose a stage'), { size: 15, col: '#5a6478' }, r.win ? again : pick); c.restore();
   }
 
   /* ---- 画面 ---- */
   var cv, ctx, G, last = 0, scale = 1, dpr = 1;
   function fit() { var b = cv.parentNode.getBoundingClientRect(); scale = Math.min(b.width / W, b.height / H); dpr = Math.min(2, window.devicePixelRatio || 1); cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px'; cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr); }
   function pt(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
-  function begin() { K.parts = []; K.nums = []; K.rings = []; K.debris = []; K.shakeA = K.flashA = K.stopT = K.slowT = 0; K.stick.on = false; K.stick.m = 0; K.down = false; K.card = null; K.state = 'play'; K.playT = 0; K.guard = 0.15; G.reset(); }
+  function begin() { K.parts = []; K.nums = []; K.rings = []; K.debris = []; K.shakeA = K.flashA = K.stopT = K.slowT = 0; K.stick.on = false; K.stick.m = 0; K.down = false; K.card = null; K.state = 'play'; K.playT = 0; K.guard = 0.15; K.gd = null; G.reset(); if (!G.noIntro) openIntro(); }
   K.begin = begin;
   function hit(x, y) { for (var i = K.hits.length - 1; i >= 0; i--) { var b = K.hits[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b; } return null; }
   function onDown(e) {
@@ -169,19 +216,21 @@
   K.drawStick = function (c) { var s = K.stick; if (!s.on || K.mouse || !K.down) return; c.globalAlpha = 0.5; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(s.ax, s.ay, 38, 0, 6.283); c.stroke(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(s.ax + s.x * s.m * 30, s.ay + s.y * s.m * 30, 15, 0, 6.283); c.fill(); c.globalAlpha = 1; };
 
   function drawTitle(c) {
-    var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,12,22,.15)'); g.addColorStop(0.45, 'rgba(8,12,22,.35)'); g.addColorStop(1, 'rgba(8,12,22,.82)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,12,22,.12)'); g.addColorStop(0.45, 'rgba(8,12,22,.35)'); g.addColorStop(1, 'rgba(8,12,22,.84)'); c.fillStyle = g; c.fillRect(0, 0, W, H); if (!K.sel) K.sel = nextStage(); var n = nStage(), s = G.stages[K.sel - 1], i, b = K.load('best' + K.sel, 0);
     K.text(c, G.name, W / 2, 214 + Math.sin(K.t * 1.6) * 3, 44, '#ffe39a', 'center', '#2b1706', W - 40); K.text(c, G.pitch, W / 2, 256, 15, '#fff', 'center', '#101622', W - 32);
-    var y = 372 - (G.how.length - 3) * 16; G.how.forEach(function (h, i) { var yy = y + i * 50; c.fillStyle = 'rgba(250,246,234,.95)'; K.rr(c, 28, yy - 20, W - 56, 42, 12); c.fill(); c.fillStyle = '#c4551f'; c.beginPath(); c.arc(52, yy + 1, 13, 0, 6.283); c.fill(); K.text(c, i + 1, 52, yy + 2, 15, '#fff'); K.text(c, h, 74, yy + 1, 14.5, '#23202c', 'left', null, W - 56 - 58); });
-    var b = K.load('best', 0), e = G.titleExtra ? G.titleExtra(c) : 0; if (b) K.text(c, L('ベスト ', 'Best ') + b.toLocaleString() + (G.unit || ''), W / 2, 566, 16, '#ffe39a', 'center', '#101622');
-    if (!e) K.btn(c, 'start', W / 2 - 115, 596, 230, 60, L('はじめる', 'Start'), { size: 25 }, function () { S.up(); (G.onStart || begin)(); });
+    K.panel(c, 18, 296, W - 36, 246, 18, 'rgba(250,246,234,.97)', '#caa24a'); c.strokeStyle = '#d8c79a'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(62, 340); c.lineTo(W - 62, 340); c.stroke(); c.lineCap = 'butt';
+    for (i = 1; i <= n; i++) { var x = 62 + (i - 1) * (W - 124) / (n - 1), on = i === K.sel, st = K.stars(i), r = on ? 26 : 21; c.fillStyle = on ? '#c4551f' : st ? '#3f9a5f' : '#8d8a96'; c.beginPath(); c.arc(x, 340, r, 0, 6.283); c.fill(); c.strokeStyle = on ? '#ffd84a' : '#fff'; c.lineWidth = on ? 4 : 2.5; c.stroke(); K.text(c, i, x, 341, on ? 26 : 20, '#fff'); for (var j = 0; j < 3; j++) star(c, x + (j - 1) * 14, 378 + (j === 1 ? 2 : 0), 7, j < st); (function (i, x) { K.hits.push({ id: 'st' + i, x: x - 33, y: 308, w: 66, h: 82, cb: function () { K.sel = i; S.click(); } }); })(i, x); }
+    K.text(c, L(K.sel + '面　', 'Stage ' + K.sel + ': ') + s.n, W / 2, 414, 20, '#23202c', 'center', null, W - 70); if (s.nw) { c.save(); c.translate(76, 474); c.scale(0.72, 0.72); s.nw.icon(c, 0, 0); c.restore(); K.text(c, L('新登場：', 'New: ') + s.nw.t, 122, 450, 16, '#a03a10', 'left', null, 262); K.wrap(c, s.nw.d, 122, 473, 13.5, '#4b4757', 262, 18, 'left', 700); } else { K.text(c, L('指の動きを、絵を見ながら覚えられます', 'Learn the moves step by step'), W / 2, 456, 15, '#4b4757', 'center', null, W - 70); if (K.load('guided', 0)) K.btn(c, 'guide', W / 2 - 82, 474, 164, 36, L('手本をもう一度見る', 'Replay the lesson'), { size: 14, col: '#5a6478' }, function () { K.again = 1; K.play(1); }); }
+    if (b) K.text(c, L('ベスト ', 'Best ') + b.toLocaleString() + (G.unit || ''), W / 2, 528, 14, '#8a5a10');
+    K.btn(c, 'start', W / 2 - 125, 566, 250, 62, L(K.sel + '面をはじめる', 'Start stage ' + K.sel), { size: 23 }, function () { S.up(); K.play(K.sel); });
   }
   function frame(ts) {
     var raw = Math.min(0.033, Math.max(0, (ts - last) / 1000 || 0)); last = ts; K.t += raw; K.guard = Math.max(0, (K.guard || 0) - raw); var dt = raw;
-    if (K.state === 'play') { K.playT += raw; if (K.stopT > 0) { K.stopT -= raw; dt = 0; } else if (K.slowT > 0) { K.slowT -= raw; dt *= K.slowK; } if (dt > 0) G.update(dt); } else if (K.state === 'choose') { K.card.t += raw; dt = 0; } else if (K.state === 'end') { K.res.t += raw; if (G.idle) G.idle(raw); } else if (G.idle) G.idle(raw);
-    if (dt > 0) stepFx(dt); K.shakeA *= Math.pow(0.0009, raw); if (K.shakeA < 0.25) K.shakeA = 0; K.flashA = Math.max(0, K.flashA - raw * 2.4); runMusic();
+    if (K.state === 'play') { K.playT += raw; if (K.stopT > 0) { K.stopT -= raw; dt = 0; } else if (K.slowT > 0) { K.slowT -= raw; dt *= K.slowK; } if (dt > 0) G.update(dt); } else if (K.state === 'choose') { K.card.t += raw; dt = 0; } else if (K.state === 'intro') { K.it += raw; dt = 0; } else if (K.state === 'help') { K.ht += raw; dt = 0; } else if (K.state === 'end') { K.res.t += raw; if (G.idle) G.idle(raw); } else if (G.idle) G.idle(raw);
+    if (dt > 0) stepFx(dt); if (K.state === 'play' && K.gd) stepGuide(raw); K.shakeA *= Math.pow(0.0009, raw); if (K.shakeA < 0.25) K.shakeA = 0; K.flashA = Math.max(0, K.flashA - raw * 2.4); runMusic();
     K.hits = []; ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0); K.shx = (Math.random() * 2 - 1) * K.shakeA; K.shy = (Math.random() * 2 - 1) * K.shakeA; ctx.save(); G.draw(ctx); ctx.restore();
     if (K.flashA > 0) { ctx.globalAlpha = Math.min(0.75, K.flashA); ctx.fillStyle = K.flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-    if (K.state !== 'title' && G.hud) { ctx.save(); G.hud(ctx); ctx.restore(); } if (K.state !== 'play') K.hits = []; if (K.state === 'title') drawTitle(ctx); else if (K.state === 'choose') drawChoose(ctx); else if (K.state === 'end') drawEnd(ctx);
+    if (K.state !== 'title' && !(K.state === 'help' && K.hp0 === 'title') && G.hud) { ctx.save(); G.hud(ctx); ctx.restore(); } if (K.state === 'play' && K.gd) drawGuide(ctx); if (K.state !== 'play') K.hits = []; if (K.state === 'title') drawTitle(ctx); else if (K.state === 'intro') drawIntro(ctx); else if (K.state === 'help') drawHelp(ctx); else if (K.state === 'choose') drawChoose(ctx); else if (K.state === 'end') drawEnd(ctx);
     requestAnimationFrame(frame);
   }
   // 揺れは物の層だけにかける（上の帯は揺らさない）
@@ -222,9 +271,9 @@
 
   K.setMute = function (v) { muted = v; try { localStorage.setItem('five-mute', v ? '1' : '0'); } catch (e) {} }; K.isMuted = function () { return muted; };
   K.run = function (game) {
-    G = K.G = game; cv = document.getElementById('cv'); ctx = cv.getContext('2d'); var mb = document.getElementById('mute'); function mt() { mb.textContent = muted ? L('音 切', 'Sound off') : L('音 入', 'Sound on'); } mb.addEventListener('click', function () { K.setMute(!muted); audio(); mt(); }); mt(); fit(); window.addEventListener('resize', fit);
+    G = K.G = game; cv = document.getElementById('cv'); ctx = cv.getContext('2d'); var mb = document.getElementById('mute'); function mt() { mb.textContent = muted ? L('音 切', 'Sound off') : L('音 入', 'Sound on'); } mb.addEventListener('click', function () { K.setMute(!muted); audio(); mt(); }); mt(); var hb = document.getElementById('help'); if (hb) { hb.textContent = L('？ やり方', '? Help'); hb.addEventListener('click', function () { audio(); K.openHelp(); }); } fit(); window.addEventListener('resize', fit);
     cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp); cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    document.addEventListener('keydown', function (e) { audio(); var k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (/^(Arrow| |Enter)/.test(k)) e.preventDefault(); if (e.repeat) return; K.keys[k] = true; if (K.state === 'play') { if (G.onKey) G.onKey(k); } else if (K.state === 'choose' && /^[1-9]$/.test(k)) { var o = K.card, i = +k - 1; if (o.opts[i] && !o.opts[i].off) { closeCard(); S.up(); o.cb(i); } } else if (k === 'Enter' || k === ' ') { var b = K.hits.filter(function (h) { return h.id === (K.state === 'title' ? 'start' : 'again'); })[0]; if (b && b.cb) b.cb(); } });
+    document.addEventListener('keydown', function (e) { audio(); var k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (/^(Arrow| |Enter)/.test(k)) e.preventDefault(); if (e.repeat) return; K.keys[k] = true; if (K.state === 'play') { if (G.onKey) G.onKey(k); } else if (K.state === 'choose' && /^[1-9]$/.test(k)) { var o = K.card, i = +k - 1; if (o.opts[i] && !o.opts[i].off) { closeCard(); S.up(); o.cb(i); } } else if (k === 'Enter' || k === ' ') { var b = K.hits.filter(function (h) { return h.id === (K.state === 'title' ? 'start' : K.state === 'intro' ? 'go' : K.state === 'help' ? 'hclose' : 'again'); })[0]; if (b && b.cb) b.cb(); } });
     document.addEventListener('keyup', function (e) { K.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; }); window.addEventListener('blur', function () { K.keys = {}; });
     if (G.setup) G.setup(); requestAnimationFrame(frame);
   };

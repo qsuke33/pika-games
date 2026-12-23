@@ -3,11 +3,11 @@
 import os,re,sys,shutil
 OUT,SHOT=sys.argv[1:3]; PUB=sys.argv[3:4]==['public']; VER=sys.argv[4] if PUB else ''; HERE=os.path.dirname(os.path.abspath(__file__))
 G=[
-("fort","砦くずし","外から落とした火や雷が、砦の中の火薬までつながると、丸ごと崩れ落ちる。",["木は燃え、油は流れ、雷は鉄と水を伝う","砦5つは毎回ちがう形。1手で崩すと大きく加点","勝つたびに、道具か強化を1つ選ぶ"],"#f3a65a","#3a1c08","#c8401f"),
-("loot","地下の拾い屋","落ちた武器で強くなる。縄で帰れば全部もうけ、倒れたら全部なくす。",["武器は7種類。攻撃のしかたが全部ちがう","階段ごとに、宝・呪い・泉・鍛冶場から行き先を選ぶ","持ち帰った品は蔵に残り、次の回に持って行ける"],"#2a2230","#ffe9c0","#ff7a2f"),
-("night","夜の盗賊","馬車から盗むほど袋が重くなり、足が遅くなる。欲ばるか、逃げるか。",["しげみに隠れ、衛兵はうしろからゴツン","木を倒して馬車を止める。荷物はおとりにもなる","まとめて運ぶほど1.5倍、2倍、3倍"],"#18305c","#eaf2ff","#ffce3d"),
-("nest","虫の巣戦争","引いた線のとおりに虫の大群が進む。敵の巣を全部うばえば勝ち。",["アリ、カブト、ハチの三すくみ","線が自分の巣を通ると兵が合流、蜜を通ると増える","3連戦。敵の作戦と庭は毎回変わる"],"#cfd68f","#26331a","#1f86c4"),
-("bend","曲がる弾丸","撃った1発を指で曲げて、敵を次々に抜く。残した敵は撃ち返してくる。",["抜くと勢いが戻り、曲げるとへる","弾の線で輪を作ると、中の敵をまとめて倒せる","10場面。1場面ごとに弾を1つ強くする"],"#ecc98a","#3a1f0c","#b8321f"),
+("fort","砦くずし","外から落とした火や雷が、砦の中の火薬までつながると、丸ごと崩れ落ちる。",["面ごとに、油、雷と水、沼のガス、火をはね返す結界石がふえる","砦は毎回ちがう形。少ない手数で崩すほど星がふえる","勝つたびに、道具か強化を1つ選ぶ"],"#f3a65a","#3a1c08","#c8401f"),
+("loot","地下の拾い屋","落ちた武器で強くなり、いちばん下の大物を倒す。倒れたら持ち物は全部なくなる。",["面ごとに、毒ガマ、火薬コウモリ、噴き出す床、呪術師がふえる","大物は面ごとに別の技を使う","持ち帰った品は蔵に残り、次の面に持って行ける"],"#2a2230","#ffe9c0","#ff7a2f"),
+("night","夜の盗賊","馬車から盗むほど袋が重くなり、足が遅くなる。夜明けまでに目標の額を運ぶ。",["面ごとに、番犬、見張り塔、金庫馬車、騎馬兵がふえる","5面は王の金馬車から王冠を盗みだす","まとめて運ぶほど1.5倍、2倍、3倍"],"#18305c","#eaf2ff","#ffce3d"),
+("nest","虫の巣戦争","引いた線のとおりに虫の大群が進む。敵の巣を全部うばえば勝ち。",["面ごとに、カブトとハチ、クモと水、砲台の巣、女王がふえる","1面はアリだけ。三すくみは2面から","どの面も3連戦。庭は毎回変わる"],"#cfd68f","#26331a","#1f86c4"),
+("bounce","跳ねる弾丸","壁や岩に跳ね返して、1発で何人も倒す。撃つ前に、跳ねる線が見える。",["弾は曲がらず、線のとおりに飛ぶ","面ごとに、火薬樽、盾の男、弾が3つに分かれる水晶、親分がふえる","ねらいは何度でも直せて、「撃つ」を押すまで飛ばない"],"#ecc98a","#3a1f0c","#b8321f"),
 ]
 for d in ("js","img"): os.makedirs(f"{OUT}/{d}",exist_ok=True)
 for f in ["core.js","art.js"]+[g[0]+".js" for g in G]: shutil.copy(f"{HERE}/js/{f}",f"{OUT}/js/")
@@ -33,7 +33,7 @@ canvas{{display:block;touch-action:none;user-select:none;-webkit-user-select:non
 </style>
 </head>
 <body>
-<header><a href="index.html">◀ 一覧</a><span>{n}</span><button id="mute" type="button">音 入</button></header>
+<header><a href="index.html">◀ 一覧</a><span>{n}</span><button id="help" type="button">やり方</button><button id="mute" type="button">音 入</button></header>
 <main><canvas id="cv" aria-label="{n}"></canvas></main>
 <script src="js/core.js"></script>
 <script src="js/art.js"></script>
@@ -48,7 +48,7 @@ def put(f,t):
         # 上の帯を細くし、横長の画面では帯を左右のすみに浮かせて、ゲームを上下いっぱいに出す
         t=t.replace("</style>\n</head>\n<body>\n<header><a","""header{padding:0 6px;font-size:13px}header a,header button{height:28px;line-height:28px;border-radius:0 0 8px 8px}
 html{height:100dvh;touch-action:none}body{position:fixed;left:0;top:0;right:0}header,header *,main{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-@media(min-aspect-ratio:1/1){header{position:fixed;inset:0 0 auto 0;padding:8px;pointer-events:none;justify-content:space-between}header span{display:none}header a,header button{pointer-events:auto;height:40px;line-height:40px;border-radius:10px}}
+@media(min-aspect-ratio:1/1){header{position:fixed;inset:0 0 auto 0;padding:8px;pointer-events:none;justify-content:flex-end}header span{display:none}header a{margin-right:auto}header a,header button{pointer-events:auto;height:40px;line-height:40px;border-radius:10px}}
 </style>
 </head>
 <body>
@@ -64,6 +64,8 @@ window.addEventListener('scroll',function(){if(window.scrollX||window.scrollY)wi
 </body>""") if 'id="cv"' in t else t
     open(f"{OUT}/{f}","w").write(t)
 for g in G: put(f"{g[0]}.html",game(g[0],g[1]))
+# 前の「曲がる弾丸」のアドレスから、作り直した「跳ねる弾丸」へ送る
+open(f"{OUT}/bend.html","w").write('<!DOCTYPE html>\n<html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta http-equiv="refresh" content="0;url=bounce.html"><title>跳ねる弾丸</title></head><body><a href="bounce.html">跳ねる弾丸へ</a></body></html>\n')
 sec="".join(f"""<section id="{s}" style="--b:{b};--f:{f};--a:{a}"><div class="in">
 <div class="pics"><img src="img/{s}-1.jpg" width="420" height="720" alt="{n}の遊んでいる画面"><img src="img/{s}-2.jpg" width="420" height="720" alt="{n}のもう1つの場面"></div>
 <div class="tx"><h2><b>{i}</b>{n}</h2><p class="pitch">{p}</p><ul>{''.join(f'<li>{x}</li>' for x in pts)}</ul><a class="play" href="{s}.html">{n}を遊ぶ</a></div>
@@ -75,7 +77,7 @@ put("index.html",f"""<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>新作5本の遊び比べ</title>
-<meta name="claude:search" content="ブラウザゲームの試作5本を遊び比べるページ。砦くずし、地下の拾い屋、夜の盗賊、虫の巣戦争、曲がる弾丸。それぞれ写真と短い説明と、遊ぶボタンがある。スマホとパソコンで遊べる。">
+<meta name="claude:search" content="ブラウザゲームの試作5本を遊び比べるページ。砦くずし、地下の拾い屋、夜の盗賊、虫の巣戦争、跳ねる弾丸。それぞれ写真と短い説明と、遊ぶボタンがある。スマホとパソコンで遊べる。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
@@ -94,7 +96,7 @@ h2{{font-size:clamp(30px,8vw,46px);display:flex;align-items:center;gap:12px}}h2 
 </style>
 </head>
 <body>
-<header class="top"><h1>新作5本の遊び比べ</h1><p>1回はどれも3分ほど。敵も落とし物も毎回変わります。スマホは指で、パソコンはマウスで遊べます。</p><nav>{''.join(f'<a href="#{g[0]}">{i} {g[1]}</a>' for i,g in enumerate(G,1))}</nav></header>
+<header class="top"><h1>新作5本の遊び比べ</h1><p>どれも5面まで。1面は、指の動かし方を絵で見ながら進みます。どの面からでも遊べます。スマホは指で、パソコンはマウスで。</p><nav>{''.join(f'<a href="#{g[0]}">{i} {g[1]}</a>' for i,g in enumerate(G,1))}</nav></header>
 {sec}</body>
 </html>
 """)
