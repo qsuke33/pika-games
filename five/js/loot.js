@@ -70,10 +70,10 @@
   // 大物：near 近い時の技、far はなれた時の技
   var BOSS = [
     { n: L('骨の大将', 'Bone General'), hp: 860, sc: 2, near: ['slam', 'slam', 'rush'], far: ['rush', 'call'], call: 'bone', cn: 2, man: 1, bl: ['#f3eedf', '#d9a441'] },
-    { n: L('沼の主ガマ', 'Swamp Toad King'), hp: 900, sc: 3.1, near: ['jump', 'fan'], far: ['jump', 'fan', 'jump'], bl: ['#8fd04a', '#9b4fc4'] },
-    { n: L('火薬の女王', 'Powder Queen'), hp: 1150, sc: 2.8, near: ['bombs', 'rocks', 'jump'], far: ['bombs', 'call', 'rocks'], call: 'bat', cn: 3, bl: ['#8a4fc4', '#ff7a2f'] },
-    { n: L('溶岩の大角', 'Lava Hornlord'), hp: 1700, sc: 2.5, near: ['slam', 'rush', 'lava'], far: ['rush', 'rush', 'lava'], bl: ['#ff8a3d', '#a8431a'] },
-    { n: L('地下の王', 'King Below'), hp: 2600, sc: 2.4, near: ['slam', 'slam', 'rush', 'rocks'], far: ['rush', 'rocks', 'call', 'bombs'], call: 'shaman', cn: 1, man: 1, bl: ['#7b3f9e', '#f0b429'] }];
+    { n: L('沼の主ガマ', 'Swamp Toad King'), hp: 780, sc: 3.1, near: ['jump', 'fan'], far: ['jump', 'fan', 'jump'], bl: ['#8fd04a', '#9b4fc4'] },
+    { n: L('火薬の女王', 'Powder Queen'), hp: 1400, sc: 2.8, near: ['bombs', 'rocks', 'jump'], far: ['bombs', 'call', 'rocks'], call: 'bat', cn: 3, bl: ['#8a4fc4', '#ff7a2f'] },
+    { n: L('溶岩の大角', 'Lava Hornlord'), hp: 1500, sc: 2.5, near: ['slam', 'rush', 'lava'], far: ['rush', 'rush', 'lava'], bl: ['#ff8a3d', '#a8431a'] },
+    { n: L('地下の王', 'King Below'), hp: 2100, sc: 2.4, near: ['slam', 'slam', 'rush', 'rocks'], far: ['rush', 'rocks', 'call', 'bombs'], call: 'shaman', cn: 1, man: 1, bl: ['#7b3f9e', '#f0b429'] }];
   function B() { return BOSS[K.sg - 1]; }
   function enemySpr(t, f) {
     if (t === 'bone') return K.man('bone', { body: '#e9e2cf', ribs: 1, pants: '#d8cfb8', boot: '#b9ae94', skin: '#f3eedf', helm: 'skull' }, f, '#2a1720');
@@ -160,7 +160,7 @@
   }
   function targets(x, y, r, f) { G.en.slice().forEach(function (e) { if (!e.dead && e.st !== 'in' && Math.hypot(e.x - x, e.y - y) < r + e.r) f(e); }); G.pots.forEach(function (p) { if (!p.dead && Math.hypot(p.x - x, p.y - y) < r + p.r) smash(p); }); }
   function smash(p) {
-    p.dead = true; S.noise(2600, 0.16, 0.3, 0.4); S.tone(700, 0.1, 'triangle', 0.08, 0.5); K.stop(0.02); if (p.chest) { K.chunks(p.x, p.y, ['#a8713c', '#e8b93a', '#7a4a22'], 16, 200, 6); K.flash('#ffe9a0', 0.35); coins(p.x, p.y, 6); drop(mkGear(1, 1, 1, 'w'), p.x, p.y); return; }
+    p.dead = true; S.noise(2600, 0.16, 0.3, 0.4); S.tone(700, 0.1, 'triangle', 0.08, 0.5); K.stop(0.02); if (p.chest) { K.chunks(p.x, p.y, ['#a8713c', '#e8b93a', '#7a4a22'], 16, 200, 6); K.flash('#ffe9a0', 0.35); coins(p.x, p.y, 6); drop(mkGear(G.lv, 1, 1, 'w'), p.x, p.y); return; }
     K.chunks(p.x, p.y, ['#c96f3f', '#e39a68', '#8f4826'], 9, 170, 5); var r = Math.random(); coins(p.x, p.y, K.irnd(1, 3)); if (r < 0.13) drop({ heart: 1 }, p.x, p.y); else if (r < 0.2) drop(treas(), p.x, p.y);
   }
 
@@ -258,7 +258,7 @@
         if (i === 0) { G.eq[it.slot] = it; if (cur && !cur.rust) stash(cur); refresh(); K.ring(G.hero.x, G.hero.y - 14, RC[it.r], 60, 7, 0.5); K.sparks(G.hero.x, G.hero.y - 14, RC[it.r], 20, 260); if (it.r === 3) { K.flash(RC[3], 0.5); K.shake(8); } } else { stash(it); S.coin(4); } G.hero.inv = Math.max(G.hero.inv, 0.7);
       } });
   }
-  function refresh() { var h = G.hero, o = h.mx; h.mx = 100 + 12 * (K.sg - 1) + 15 * G.up.hp + (G.eq.a ? G.eq.a.hp : 0); if (o && h.mx > o) h.hp += h.mx - o; h.hp = Math.min(h.hp, h.mx); }
+  function refresh() { var h = G.hero, o = h.mx; h.mx = 100 + 20 * (K.sg - 1) + 15 * G.up.hp + (G.eq.a ? G.eq.a.hp : 0); if (o && h.mx > o) h.hp += h.mx - o; h.hp = Math.min(h.hp, h.mx); }
 
   /* ---- 出口 ---- */
   var XK = { norm: [L('ふつうの階', 'Plain floor'), '#8d95a3', L('敵も宝もふつう', 'Nothing special')], gold: [L('宝の階', 'Treasure'), '#f2b705', L('落とし物2倍、敵も多い', 'Double loot, more foes')], curse: [L('呪いの階', 'Cursed'), '#b04ad6', L('強敵が3体、希少な品が必ず', '3 elites, rare loot sure')], heal: [L('泉の階', 'Fountain'), '#3fb6e8', L('倒しきると、体力が半分戻る', 'Heals half when cleared')], forge: [L('鍛冶場', 'Forge'), '#ff7a2f', L('倒しきると、武器を1段強化', 'Upgrades your weapon')], boss: [L('大物の部屋', 'Boss room'), '#e0355a', L('倒せば、この面クリア', 'Beat it to clear')] };
