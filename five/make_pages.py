@@ -47,12 +47,20 @@ def put(f,t):
         t=re.sub(r'(src="js/[a-z]+\.js)"',rf'\1?v={VER}"',t)
         # 上の帯を細くし、横長の画面では帯を左右のすみに浮かせて、ゲームを上下いっぱいに出す
         t=t.replace("</style>\n</head>\n<body>\n<header><a","""header{padding:0 6px;font-size:13px}header a,header button{height:28px;line-height:28px;border-radius:0 0 8px 8px}
+html{height:100dvh;touch-action:none}body{position:fixed;left:0;top:0;right:0}header,header *,main{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 @media(min-aspect-ratio:1/1){header{position:fixed;inset:0 0 auto 0;padding:8px;pointer-events:none;justify-content:space-between}header span{display:none}header a,header button{pointer-events:auto;height:40px;line-height:40px;border-radius:10px}}
 </style>
 </head>
 <body>
 <header><a""")
         t=t.replace("</body>","""<script>(function(){var m=document.querySelector('main');if(m&&document.getElementById('cv')&&window.ResizeObserver)new ResizeObserver(function(){window.dispatchEvent(new Event('resize'))}).observe(m)})()</script>
+<script>(function(){ // どこをなぞってもページを動かさない（iPhone）。一覧へのリンクと音のボタンは、押すだけなら効く
+var o={passive:false};function no(e){if(e.cancelable)e.preventDefault()}
+document.addEventListener('touchmove',no,o);
+document.addEventListener('touchstart',function(e){if(!(e.target.closest&&e.target.closest('a,button')))no(e)},o);
+document.addEventListener('gesturestart',no,o);
+window.addEventListener('scroll',function(){if(window.scrollX||window.scrollY)window.scrollTo(0,0)});
+})()</script>
 </body>""") if 'id="cv"' in t else t
     open(f"{OUT}/{f}","w").write(t)
 for g in G: put(f"{g[0]}.html",game(g[0],g[1]))
