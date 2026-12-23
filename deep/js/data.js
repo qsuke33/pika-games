@@ -83,7 +83,7 @@
     soul: { s: 'w', ty: 'scythe', n: L('魂送り', 'Soulsender'), d: L('倒した敵の魂が、ほかの敵へ飛んでいく', 'Souls of the slain hunt other foes') },
     brier: { s: 'w', ty: 'whip', n: L('いばらの尾', 'Briartail'), d: L('先っぽで当てると、はじけて巻きこむ', 'Tip hits burst in an explosion') },
     snake: { s: 'w', ty: 'whip', n: L('へび使い', 'Snakecharmer'), d: L('当てた敵を引き寄せて、動けなくする', 'Yanks foes to you and stuns them') },
-    twin: { s: 'w', ty: 'flail', n: L('双子星', 'Twin Stars'), d: L('玉が2つになり、大きく回る', 'Two balls in a wider circle') },
+    twin: { s: 'w', ty: 'flail', n: L('双子星', 'Twin Stars'), d: L('玉が2つになり、近くと遠くを回る', 'Two balls: one circles close, one wide') },
     comet: { s: 'w', ty: 'flail', n: L('ほうき星', 'Comet'), d: L('玉の通った所が燃える', 'The ball leaves a burning trail') },
     swallow: { s: 'w', ty: 'bow', n: L('雨つばめ', 'Rainswallow'), d: L('3本の矢が、敵を貫く', 'Three piercing arrows') },
     bank: { s: 'w', ty: 'bow', n: L('返し矢', 'Ricochet'), d: L('矢が、敵と壁で3回はね返る', 'Arrows bounce 3 times off foes and walls') },
