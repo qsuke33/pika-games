@@ -54,3 +54,9 @@ a { color: var(--acc); }
 .ov-win { color: var(--acc2); font-size: 2.2rem !important; }
 #ov.win { background: rgba(10,8,25,.55); }
 #ov.win { backdrop-filter: none; }
+/* 新しい5本（core.js のゲーム）：ページごと動かないように固定し、ゲームの画面を大きく出す */
+.game-body.fix { position: fixed; left: 0; top: 0; right: 0; touch-action: none; }
+.fix .bar { padding: 4px 8px; }
+.fix .bar, .fix .bar *, .fix .stage { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.fix .bar button { flex: none; height: 30px; padding: 0 10px; border-radius: 8px; background: #2a2450; color: var(--fg); font: inherit; font-size: .82rem; font-weight: 800; white-space: nowrap; }
+@media (max-width: 480px) { .fix .bar { gap: 6px; } .fix .bar .lang { margin-left: auto; order: 1; } .fix .bar button { order: 2; } }

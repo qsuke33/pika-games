@@ -38,7 +38,19 @@ GAMES = [
      {"ja": "数秒のループをくり返し、前の回の「過去の自分」と協力するパズル。過去の自分にスイッチを踏ませて、今の自分が宝石へ。レーザーやワープも登場する全15ステージ。", "en": "A puzzle where you team up with your past selves. Each loop replays your earlier moves — let a past you hold the switch while the present you grabs the gem. Lasers and warps join in over 15 stages."}),
     ("season", "🍂", {"ja": "きせつスイッチ", "en": "Season Switch"},
      {"ja": "ハリネズミのコロは自分で歩く。季節を切りかえて池を凍らせ、つたを伸ばし、落ち葉やキノコで道を作って巣穴まで導こう。全15ステージ。", "en": "Koro the hedgehog walks on its own. Switch the seasons to freeze ponds, grow vines and pile up leaves and mushrooms to guide it home. 15 stages."}),
+    ("fort", "🏰", {"ja": "砦くずし", "en": "Fort Breaker"},
+     {"ja": "たいまつや火薬を外から落とし、連鎖で砦を丸ごと崩す。木は燃え、油は流れ、雷は鉄と水を伝う。沼のガスや結界石も出てくる全5ステージ。砦は毎回ちがう形。", "en": "Drop torches and powder from above and let the chain bring the whole fort down. Wood burns, oil runs, lightning travels through iron and water. 5 stages, with swamp gas and ward stones, and a new fort every time."}),
+    ("loot", "🗝️", {"ja": "地下の拾い屋", "en": "Cellar Scavenger"},
+     {"ja": "なぞって歩けば、攻撃は自動。落ちた武器で強くなり、いちばん下の大物を倒そう。途中で帰れば品は残り、倒れたら全部なくなる。全5ステージ。", "en": "Drag to walk and you attack on your own. Grow stronger with the weapons you find and beat the boss at the bottom. Go home early to keep your loot, or fall and lose it all. 5 stages."}),
+    ("night", "🌙", {"ja": "夜の盗賊", "en": "Night Raiders"},
+     {"ja": "馬車から盗むほど袋が重くなり、足が遅くなる。しげみに隠れ、衛兵はうしろからゴツン。番犬や見張り塔をかわし、最後は王冠をねらう全5ステージ。", "en": "The more you steal from the coaches, the slower you run. Hide in bushes and bonk guards from behind. Slip past watchdogs and towers, then go for the crown. 5 stages."}),
+    ("nest", "🐜", {"ja": "虫の巣戦争", "en": "Nest Wars"},
+     {"ja": "線を引けば、虫の大群がそのとおりに進む。敵の巣を全部うばえば勝ち。アリ・カブト・ハチの三すくみ、クモの巣や砲台も出てくる全5ステージ。", "en": "Draw a line and the swarm follows it. Take every enemy nest to win. Ants, beetles and wasps beat one another in turn, and webs and turrets get in the way. 5 stages."}),
+    ("bounce", "🎯", {"ja": "跳ねる弾丸", "en": "Bouncing Bullet"},
+     {"ja": "壁や岩に跳ね返して、1発で何人も倒す。跳ねる線は撃つ前に見えるので、じっくりねらえる。火薬樽、盾の男、弾が分かれる水晶も出てくる全5ステージ。", "en": "Bank one bullet off walls and rocks to take down as many as you can. You see the bounces before you fire, so take your time. 5 stages, with powder kegs, shieldmen and crystals that split the bullet."}),
 ]
+# js/core.js で動くゲーム（得点・面・ベストはゲームの画面の中に出る）。ほかは js/engine.js
+CORE = {"fort", "loot", "night", "nest", "bounce"}
 BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "5acc8ae70fee4fbda4fb04f641d2e52f"}\'></script>'
 e = html.escape
 
@@ -100,6 +112,25 @@ for lang in ("ja", "en"):
         gp = "../" + prefix
         title = f"{n[lang]}｜PIKA GAMES" if lang == "ja" else f"{n[lang]} | PIKA GAMES"
         desc = d[lang] + (" 無料・登録不要、ブラウザですぐ遊べます。" if lang == "ja" else " Free, no sign-up — play right in your browser.")
+        if slug in CORE:
+            write(lp + slug + "/index.html", head(lang, title, desc, slug, gp) + f"""<body class="game-body fix">
+<header class="bar">
+  <a class="home" href="../" aria-label="{'ゲーム一覧へ' if lang == 'ja' else 'All games'}">◀ PIKA</a>
+  <span class="ttl">{em} {e(n[lang])}</span>
+  <button id="help" type="button">{'？ やり方' if lang == 'ja' else '? Help'}</button>
+  <button id="mute" type="button">{'音 入' if lang == 'ja' else 'Sound on'}</button>
+  {langsw(lang, slug, gp)}
+</header>
+<div class="stage"><canvas id="cv" aria-label="{e(n[lang])}"></canvas></div>
+<script src="{gp}js/core.js?v={V}"></script>
+<script src="{gp}js/art.js?v={V}"></script>
+<script src="{gp}js/games/{slug}.js?v={V}"></script>
+<script src="{gp}js/hold.js?v={V}"></script>
+{BEACON}
+</body>
+</html>
+""")
+            continue
         write(lp + slug + "/index.html", head(lang, title, desc, slug, gp) + f"""<body class="game-body">
 <header class="bar">
   <a class="home" href="../" aria-label="{'ゲーム一覧へ' if lang == 'ja' else 'All games'}">◀ PIKA</a>
