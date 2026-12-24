@@ -5,7 +5,7 @@
   var W = 420, H = 720, S = K.S, G, FX0 = 16, FX1 = 404, FY0 = 82, FY1 = 624, CAMP = 610, ST = 8, FR = 0.87, PI = Math.PI;
   // cost：1人はねるごとに減る勢い、w：向きを変える速さ、v：歩く速さ
   var TY = { spear: { cost: 0.0165, w: 0.22, v: 9.5, front: 1 }, arch: { cost: 0.011, w: 0.5, v: 7 }, shield: { cost: 0.03, w: 0.3, v: 10, front: 1 }, guard: { cost: 0.027, w: 0.34, v: 6.5, front: 1 } };
-  var SLOT = []; (function () { [1, 2, 3, 4, 5, 5].forEach(function (n, j) { for (var i = 0; i < n; i++) SLOT.push({ b: j * 20 + Math.abs(i - (n - 1) / 2) * 5, l: (i - (n - 1) / 2) * 19 }); }); SLOT.sort(function (a, b) { return a.b - b.b || Math.abs(a.l) - Math.abs(b.l); }); })();
+  var SLOT = []; (function () { [1, 2, 3, 4, 5, 5].forEach(function (n, j) { for (var i = 0; i < n; i++) SLOT.push({ b: j * 27 + Math.abs(i - (n - 1) / 2) * 6, l: (i - (n - 1) / 2) * 23 }); }); SLOT.sort(function (a, b) { return a.b - b.b || Math.abs(a.l) - Math.abs(b.l); }); })();
   var MAXR = SLOT.length; // 20 騎
   function snd() { return !G.demo; }
   function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
