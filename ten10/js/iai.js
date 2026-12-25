@@ -335,7 +335,7 @@
     if (pl.kv) { pl.x -= -pl.kd * pl.kv * dt; pl.x = cl(pl.x, G.a0 + 60, G.a0 + 360); pl.kv *= Math.pow(0.004, dt); if (pl.kv < 6) pl.kv = 0; }
     pl.v = lerp(pl.v, (pl.x - ox) / dt, 0.25); pl.wv = lerp(pl.wv, cl(pl.v * pl.dir * 0.1, -30, 50), 0.16);
     for (i = 0; i < fs.length; i++) foeStep(fs[i], dt);
-    G.cam = lerp(G.cam, camT(), 1 - Math.pow(G.st === 'cut' ? 0.0004 : 0.004, dt)); var z = 0;
+    G.cam = lerp(G.cam, camT(), 1 - Math.pow(G.st === 'cut' ? 0.0004 : 0.004, dt)); if (G.st !== 'cut') G.cam = Math.min(G.cam, pl.x - 80); var z = 0;
     switch (G.st) {
       case 'enter': G.en += dt; if (live()[0]) face(live()[0]); if (live().every(function (f) { return f.act === 'idle'; })) { G.st = 'duel'; newDeck(); if (G.act = live()[0]) G.dt0 = 0; if (pl.m === 'cut') { pl.m = 'stand'; setA(pl, [[0.2, PO.stand]]); } if (G.hold) { grab(); gripP(); } X.taiko(0.7); } else if (pl.m !== 'grip' && pl.m !== 'stand' && pl.t > 0.3) { pl.m = 'stand'; setA(pl, [[0.25, PO.stand]]); } break;
       case 'duel': f = G.act && G.act.act !== 'dead' ? G.act : live()[0]; G.act = f; if (f) { face(f); z = zone(f); } if (!G.hold && pl.m === 'back' && !pl.an) pl.m = 'stand'; if (G.hold) G.idleT = 0; else if (!G.tut) G.idleT += dt; if (G.also) { G.also.t -= dt; if (G.also.t <= 0) { if (G.also.f.act === 'idle') beginFeint(G.also.f, G.also.k); G.also = null; } }
@@ -348,7 +348,11 @@
     if (G.hpT > 0) G.hpT -= dt; G.pflip = (G.pflip || 0) + dt;
   }
   function grabK() { G.gpx = G.pl.x; G.gfx = K.px; }
-  function camT() { if (G.st === 'cut' && G.cf && G.cf.k !== 'ninja') return (G.pl.x + G.cf.x) / 2 - 196; if (G.st === 'hurt') return Math.min(G.a0, G.pl.x - 96); return G.a0; }
+  function camT() { // 主人公は必ず画面の中（左90〜右96）。相手も、入るだけ入れる
+    var pl = G.pl, t = G.a0; if (G.st === 'cut') return G.cf && G.cf.k !== 'ninja' ? (pl.x + G.cf.x) / 2 - 196 : t;
+    G.fs.forEach(function (f) { if (f.act !== 'dead' && f.act !== 'enter') t = Math.max(t, f.x - 372); }); G.fs.forEach(function (f) { if (f.act !== 'dead' && f.act !== 'enter') t = Math.min(t, f.x - 60); });
+    return Math.min(Math.max(t, pl.x - 324), pl.x - 90);
+  }
   function cutStep(dt) {
     G.ct += dt; var pl = G.pl, T = G.ctf, i = G.cinfo; if (!G.cs && G.ct > T - 0.34) { G.cs = 1; setA(pl, [[0.2, PO.sheath, es], [0.14, PO.noto, es]]); } if (!G.cd && G.ct >= T) { G.cd = 1; X.chin(); G.sil = 0; G.dim = Math.min(G.dim, 0.5); K.music(MUS); var g = GR[i.v]; cap(g[0], (G.multi ? L(G.multi + '人まとめて！  ', G.multi + ' in one cut!  ') : i.v < 3 && !G.tut ? L('刃まで ', 'Blade was ') + i.tl.toFixed(3) + L('秒', 's away') + '   ' : '') + (G.tut ? '' : '+' + i.p + (i.z ? L('（近い ×', ' (close x') + ZM[i.z] + L('）', ')') : '')), g[2], 1.35, 2); if (i.v >= 2) S.coin(6 + i.v * 3); }
     if (G.ct > T + (G.last && !live().length ? 1.9 : 0.95)) { G.cs = 0; if (live().length) { G.st = 'duel'; G.act = live()[0]; newDeck(); if (G.pair) { G.left = 0; G.wait = 0.7; } if (G.hold) { grab(); gripP(); } else { pl.m = 'stand'; setA(pl, [[0.2, PO.stand]]); } } else if (K.gd && K.gd.ok > 0) { return; } else nextWave(); }
