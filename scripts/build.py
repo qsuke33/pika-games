@@ -48,9 +48,25 @@ GAMES = [
      {"ja": "線を引けば、虫の大群がそのとおりに進む。敵の巣を全部うばえば勝ち。アリ・カブト・ハチの三すくみ、クモの巣や砲台も出てくる全5ステージ。", "en": "Draw a line and the swarm follows it. Take every enemy nest to win. Ants, beetles and wasps beat one another in turn, and webs and turrets get in the way. 5 stages."}),
     ("bounce", "🎯", {"ja": "跳ねる弾丸", "en": "Bouncing Bullet"},
      {"ja": "壁や岩に跳ね返して、1発で何人も倒す。跳ねる線は撃つ前に見えるので、じっくりねらえる。火薬樽、盾の男、弾が分かれる水晶も出てくる全5ステージ。", "en": "Bank one bullet off walls and rocks to take down as many as you can. You see the bounces before you fire, so take your time. 5 stages, with powder kegs, shieldmen and crystals that split the bullet."}),
+    ("trap", "🪤", {"ja": "地下の罠師", "en": "Trap Master"},
+     {"ja": "敵を罠から罠へ飛ばして、空中でつなぐアクション。敵が乗った瞬間にバネ床や斧の罠を押して、宝を守ろう。つなぐほど、威力も金も倍になる。落とし戸、井戸、油と火などのしかけがふえて、最後は鋼のよろい王が来る全10面。", "en": "Launch raiders from trap to trap and keep them in the air. Trigger spring floors and swinging axes the moment an enemy steps on them, and guard the treasure. Every link doubles your damage and gold. Trapdoors, a deep well, oil and fire join in before the Iron King arrives. 10 stages."}),
+    ("flood", "🌊", {"ja": "水攻め", "en": "Flood Siege"},
+     {"ja": "湖の土手を切って溝を掘り、ためた水で敵の陣を押し流すパズル。水はためるほど強くなるけれど、その間も敵は進む。味方の村はぬらさないように。水門、橋、かわいた砂、大雨も出てくる全10面。", "en": "Cut the lake bank, dig a channel and wash the enemy camps away. The longer you hold the water back, the harder it hits, but the enemy keeps marching. Keep your own village dry. Stone gates, bridges, dry sand and a rainstorm change the way over 10 stages."}),
+    ("charge", "🐎", {"ja": "騎馬突撃", "en": "Cavalry Charge"},
+     {"ja": "描いた線のとおりに騎馬隊が走るアクション。長くまっすぐ走って勢いをつけ、敵の列をなぎ倒そう。森、川と橋、丘の弓兵、火と風。地形で走り方が変わる。味方の救出もある全10面。", "en": "Your riders follow the line you draw. Run long and straight to build speed, then smash through the enemy ranks. Forests, a river, archers on a hill, and fire and wind change how you ride, and one stage is a rescue in the snow. 10 stages."}),
+    ("iai", "🗡️", {"ja": "居合", "en": "Iai"},
+     {"ja": "指を置いて構え、離せば一太刀。だましの動きに耐えて、本物の瞬間だけ斬る、墨絵のタイミングゲーム。引きつけるほど高得点。二刀、槍、左右の忍び、鎖がまと、相手ごとに手が変わる全10面。", "en": "Hold to get ready, release to strike. Ignore the tricks and cut only at the real moment in this ink-painting timing game. The closer you let him come, the higher the score. Twin swords, a spear, paired shadows and a chain and sickle: every foe fights differently. 10 stages."}),
+    ("sub", "⚓", {"ja": "闇の潜水艦", "en": "Silent Depths"},
+     {"ja": "音を出すと敵の船が見える。でも、自分の場所もばれる。暗い海で先を読み、魚雷を撃つゲーム。島かげ、機雷、海流、氷山を使って近づこう。最後は空母のいる大艦隊が相手の全10面。", "en": "A ping shows the enemy ships, and gives you away too. Read the dark sea ahead and fire your torpedoes. Use islands, mines, currents and icebergs to get close. The last stage is an armada with a carrier. 10 stages."}),
+    ("maw", "🐛", {"ja": "砂漠の大口", "en": "Desert Maw"},
+     {"ja": "砂の中の怪物になって飛び出し、車も飛行艇も丸のみにする爽快アクション。深くもぐるほど高く飛び出せて、空中でのむと連続になる。長い列車、銛の車、もう1匹の大口、最後は歩く要塞。全10面。", "en": "Be the monster under the sand: burst out and swallow trucks and airships whole. The deeper you dive, the higher you leap, and eating in midair keeps the chain going. Long trains, harpoon trucks, a rival maw and a walking fortress wait over 10 stages."}),
+    ("lasso", "🐂", {"ja": "投げ縄", "en": "Lasso"},
+     {"ja": "牛や馬を指でぐるっと囲み、引いて走る向きを曲げ、柵の中へ放りこむアクション。まとめて捕まえるほど高得点。羊の群れ、暴れ牛、どろんこ豚、牛どろぼうも出てくる全10面。", "en": "Circle cattle and horses with your finger, pull to turn them, and fling them into the pen. The more you catch at once, the higher the score. Sheep, wild bulls, muddy pigs and moonlight rustlers turn up over 10 stages."}),
 ]
 # js/core.js で動くゲーム（得点・面・ベストはゲームの画面の中に出る）。ほかは js/engine.js
 CORE = {"fort", "loot", "night", "nest", "bounce"}
+# js/core10.js で動くゲーム（全10ステージ。面えらびと、新しい物の動く絵の札つき）
+CORE10 = {"trap", "flood", "charge", "iai", "sub", "maw", "lasso"}
 BEACON = '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "5acc8ae70fee4fbda4fb04f641d2e52f"}\'></script>'
 e = html.escape
 
@@ -112,7 +128,7 @@ for lang in ("ja", "en"):
         gp = "../" + prefix
         title = f"{n[lang]}｜PIKA GAMES" if lang == "ja" else f"{n[lang]} | PIKA GAMES"
         desc = d[lang] + (" 無料・登録不要、ブラウザですぐ遊べます。" if lang == "ja" else " Free, no sign-up — play right in your browser.")
-        if slug in CORE:
+        if slug in CORE or slug in CORE10:
             write(lp + slug + "/index.html", head(lang, title, desc, slug, gp) + f"""<body class="game-body fix">
 <header class="bar">
   <a class="home" href="../" aria-label="{'ゲーム一覧へ' if lang == 'ja' else 'All games'}">◀ PIKA</a>
@@ -122,7 +138,7 @@ for lang in ("ja", "en"):
   {langsw(lang, slug, gp)}
 </header>
 <div class="stage"><canvas id="cv" aria-label="{e(n[lang])}"></canvas></div>
-<script src="{gp}js/core.js?v={V}"></script>
+<script src="{gp}js/{'core10' if slug in CORE10 else 'core'}.js?v={V}"></script>
 <script src="{gp}js/art.js?v={V}"></script>
 <script src="{gp}js/games/{slug}.js?v={V}"></script>
 <script src="{gp}js/hold.js?v={V}"></script>
