@@ -113,11 +113,11 @@
     if (t === 'thug') return K.man('b_thug', { body: '#7c4a9e', trim: '#e9d3ff', pants: '#3b2f4a', belt: '#4a2f1c', mask: '#e0302a', helm: 'hat', helmC: '#3a2a4a', skin: '#e0a878' }, f, '#2a0f1c'); if (t === 'shield') return K.man('b_sh', { body: '#46618a', pants: '#2c3850', belt: '#8a5a2c', mask: '#e0302a', helm: 'iron', skin: '#e0a878' }, f, '#2a0f1c'); if (t === 'dyna') return K.man('b_dy', { body: '#d8482a', trim: '#ffd35a', pants: '#4a2a22', mask: '#1f1a1a', helm: 'cap', helmC: '#1f1a1a', skin: '#e0a878' }, f, '#2a0f1c');
     if (t === 'boss') return K.man('b_bo', { body: '#1f1d2a', trim: '#ffce3d', cape: '#b01f2f', pants: '#1a1822', belt: '#ffce3d', helm: 'hat', helmC: '#1a1822', beard: '#2a1a12', wide: 1.15, skin: '#d99a6c' }, f, '#ffe27a'); if (t === 'host') return K.man('b_ho', { body: '#fff6e0', trim: '#5fd08a', pants: '#e8d9b8', hair: '#c9862a', belt: '#5fd08a', skin: '#f7d0a8' }, f, '#1f7a4a'); return K.man('b_he', { body: '#2f78c8', trim: '#ffd35a', pants: '#5a4630', belt: '#3a2412', helm: 'hat', helmC: '#b9793a', skin: '#f3c79f' }, f, '#ffffff');
   }
-  /* 敵の銃：撃ち返す時だけ抜く。e.q＝0（しまっている）→1（ねらいずみ）。腰から抜いて上へ振り上げ、こちらへ向ける。撃つと e.kk の間、反動で腕と体が引ける。親分は2丁で、1発ずつかわるがわる撃つ */
+  /* 敵の銃：撃ち返す時だけ抜く。e.q＝0（しまっている）→1（ねらいずみ）。腰から抜いて上へ振り上げ、こちらへ向ける。しまう時は、振り上げずにそのまま下ろす。撃つと e.kk の間、反動で腕と体が引ける。親分は2丁で、1発ずつかわるがわる撃つ */
   var KT = 0.22;
   function ease(k) { return k * k * (3 - 2 * k); }
   function foeArm(e, side, kick) {
-    var s = e.t === 'boss' ? 1.25 : 0.94, q = e.q || 0, x = e.x + side * (e.t === 'shield' ? 10 : 7.5) * s, y = e.y - 21 * s, T = Math.atan2(HY - 12 - y, HX - x), up = side > 0 ? -1.25 : Math.PI + 1.25, a = q < 0.45 ? Math.PI / 2 + (up - Math.PI / 2) * ease(q / 0.45) : up + (T - up) * ease((q - 0.45) / 0.55); a -= side * 0.16 * kick;
+    var s = e.t === 'boss' ? 1.25 : 0.94, q = e.q || 0, x = e.x + side * (e.t === 'shield' ? 10 : 7.5) * s, y = e.y - 21 * s, T = Math.atan2(HY - 12 - y, HX - x), up = side > 0 ? -1.25 : Math.PI + 1.25, a = G.st !== 'back' && G.st !== 'end' ? Math.PI / 2 + (T - Math.PI / 2) * q : q < 0.45 ? Math.PI / 2 + (up - Math.PI / 2) * ease(q / 0.45) : up + (T - up) * ease((q - 0.45) / 0.55); a -= side * 0.16 * kick;
     var l = (4 + 6 * q - 6 * kick) * s, hx = x + Math.cos(a) * l, hy = y + Math.sin(a) * l, m = 15 * s; return { x: x, y: y, hx: hx, hy: hy, a: a, s: s, mx: hx + Math.cos(a) * m, my: hy + Math.sin(a) * m };
   }
   function limb(c, x, y, x1, y1, w, col, rim) { c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(x1, y1); c.strokeStyle = rim; c.lineWidth = w + 2.8; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.lineCap = 'butt'; }
